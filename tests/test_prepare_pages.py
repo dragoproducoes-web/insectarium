@@ -36,19 +36,40 @@ export function normalizeSession(input) {
 
 
 class PreparePagesTests(unittest.TestCase):
-    def test_extracts_and_patches_the_application(self):
+    def _write_archive(self, archive, *, already_patched=False):
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr(
+                "INSECTARIUM_WINDOWS/index.html",
+                '<input id="ambienceSeconds" type="number" min="5" max="60" value="30">'
+                if already_patched else
+                '<input id="ambienceSeconds" type="number" min="5" max="120" value="30">'
+            )
+            audio = (
+                "    const filter = this.ctx.createBiquadFilter();\n"
+                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
+                "    output.connect(filter);\n"
+                "    filter.connect(envelope);\n"
+                if already_patched else
+                "    output.connect(envelope);\n"
+                "    const filter = this.ctx.createBiquadFilter();\n"
+                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
+            )
+            zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
+            zf.writestr(
+                "INSECTARIUM_WINDOWS/src/app.js",
+                "    const sampleRate = buffer.sampleRate;" if already_patched else "    const sampleRate = 44100;"
+            )
+            zf.writestr("INSECTARIUM_WINDOWS/src/core.js", LEGACY_CORE)
+            zf.writestr("INSECTARIUM_WINDOWS/src/storage.js", "export const storage = true;\n")
+            zf.writestr("INSECTARIUM_WINDOWS/src/recorder-worklet.js", "export const recorder = true;\n")
+            zf.writestr("INSECTARIUM_WINDOWS/styles.css", "body {}\n")
+            zf.writestr("INSECTARIUM_WINDOWS/manifest.webmanifest", "{}\n")
+
+    def test_extracts_and_patches_legacy_application(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             archive = root / "package.zip"
-            with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("INSECTARIUM_WINDOWS/index.html", '<input id="ambienceSeconds" type="number" min="5" max="120" value="30">')
-                zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();\\n    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n")
-                zf.writestr("INSECTARIUM_WINDOWS/src/app.js", "const sampleRate = 44100;")
-                zf.writestr("INSECTARIUM_WINDOWS/src/core.js", LEGACY_CORE)
-                zf.writestr("INSECTARIUM_WINDOWS/src/storage.js", "export const storage = true;\\n")
-                zf.writestr("INSECTARIUM_WINDOWS/src/recorder-worklet.js", "export const recorder = true;\\n")
-                zf.writestr("INSECTARIUM_WINDOWS/styles.css", "body {}\\n")
-                zf.writestr("INSECTARIUM_WINDOWS/manifest.webmanifest", "{}\\n")
+            self._write_archive(archive)
             output = prepare_pages(archive, root / "site")
             self.assertIn('max="60"', (output / "index.html").read_text())
             audio = (output / "src/audio.js").read_text()
@@ -62,6 +83,15 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("Number(source.version ?? 1) < 2", core)
             self.assertIn("version: 2", core)
             self.assertTrue((output / "src/recorder-worklet.js").is_file())
+
+    def test_accepts_already_patched_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "package.zip"
+            self._write_archive(archive, already_patched=True)
+            output = prepare_pages(archive, root / "site")
+            self.assertIn("filter.connect(envelope)", (output / "src/audio.js").read_text())
+            self.assertIn("buffer.sampleRate", (output / "src/app.js").read_text())
 
     def test_rejects_archive_without_an_index(self):
         with tempfile.TemporaryDirectory() as tmp:
