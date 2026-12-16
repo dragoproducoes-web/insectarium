@@ -7,11 +7,13 @@ import zipfile
 from pathlib import Path
 
 
-def _replace_once(path: Path, old: str, new: str, *, label: str) -> None:
+def _ensure_patch(path: Path, old: str, new: str, applied_marker: str, *, label: str) -> None:
     content = path.read_text(encoding="utf-8")
+    if applied_marker in content:
+        return
     count = content.count(old)
     if count != 1:
-        raise ValueError(f"Expected exactly one {label} marker in {path}, found {count}.")
+        raise ValueError(f"Expected one unapplied {label} marker in {path}, found {count}.")
     path.write_text(content.replace(old, new, 1), encoding="utf-8")
 
 
@@ -50,39 +52,44 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         shutil.copytree(app_root, output_dir)
 
     audio_js = output_dir / "src/audio.js"
-    _replace_once(
+    _ensure_patch(
         audio_js,
-        "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();",
+        "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();",
         "    const filter = this.ctx.createBiquadFilter();",
+        "    output.connect(filter);",
         label="audio filter connection",
     )
-    _replace_once(
+    _ensure_patch(
         audio_js,
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n",
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n    output.connect(filter);\\n    filter.connect(envelope);\\n",
+        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n",
+        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n    output.connect(filter);\n    filter.connect(envelope);\n",
+        "    filter.connect(envelope);",
         label="filter setup",
     )
-    _replace_once(
+    _ensure_patch(
         output_dir / "src/app.js",
         "    const sampleRate = 44100;",
         "    const sampleRate = buffer.sampleRate;",
+        "const sampleRate = buffer.sampleRate;",
         label="granular sample rate",
     )
-    _replace_once(
+    _ensure_patch(
         output_dir / "index.html",
         'id="ambienceSeconds" type="number" min="5" max="120"',
+        'id="ambienceSeconds" type="number" min="5" max="60"',
         'id="ambienceSeconds" type="number" min="5" max="60"',
         label="ambience duration limit",
     )
 
     core_js = output_dir / "src/core.js"
-    _replace_once(
+    _ensure_patch(
         core_js,
         "function normalizeTrack(track, index) {",
         "function normalizeTrack(track, index, { migrateLegacyDefaults = false } = {}) {",
+        "function normalizeTrack(track, index, { migrateLegacyDefaults = false } = {}) {",
         label="track normalizer signature",
     )
-    _replace_once(
+    _ensure_patch(
         core_js,
         "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);",
         """  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) {
@@ -95,18 +102,21 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     }
     params[key] = clamp(value, ...bounds);
   }""",
+        "const explicitValue = input.params?.[key] ?? input[key];",
         label="track parameter defaults",
     )
-    _replace_once(
+    _ensure_patch(
         core_js,
-        "export function createDefaultSession() {\\n  return {\\n    version: 1,",
-        "export function createDefaultSession() {\\n  return {\\n    version: 2,",
+        "export function createDefaultSession() {\n  return {\n    version: 1,",
+        "export function createDefaultSession() {\n  return {\n    version: 2,",
+        "export function createDefaultSession() {\n  return {\n    version: 2,",
         label="default session version",
     )
-    _replace_once(
+    _ensure_patch(
         core_js,
-        "  const fallback = createDefaultSession();\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));\\n  return {\\n    version: 1,",
-        "  const fallback = createDefaultSession();\\n  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index, { migrateLegacyDefaults }));\\n  return {\\n    version: 2,",
+        "  const fallback = createDefaultSession();\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));\n  return {\n    version: 1,",
+        "  const fallback = createDefaultSession();\n  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index, { migrateLegacyDefaults }));\n  return {\n    version: 2,",
+        "const migrateLegacyDefaults = Number(source.version ?? 1) < 2;",
         label="legacy session migration",
     )
 
