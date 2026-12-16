@@ -2,7 +2,9 @@
 
 Sintetizador bioacústico experimental e sequenciador de 16 passos.
 
-A aplicação roda no navegador. O pacote portátil para Windows/Linux é mantido em `INSECTARIUM_WINDOWS.zip`; a publicação web extrai esse pacote e o disponibiliza pelo GitHub Pages.
+**Abrir o instrumento:** https://dragoproducoes-web.github.io/insectarium/
+
+A página inicial carrega a aplicação diretamente do pacote `INSECTARIUM_WINDOWS.zip`. O áudio, samples, padrões e gravações são processados e guardados no navegador/dispositivo.
 
 ## Recursos
 
@@ -30,24 +32,15 @@ Na pasta extraída, execute:
 bash ABRIR_INSECTARIUM_LINUX.sh
 ```
 
-## Publicar pelo GitHub Pages
+## GitHub Pages
 
-O workflow em `.github/workflows/pages.yml` extrai o ZIP, aplica as correções de áudio auditadas, valida a sintaxe JavaScript e publica o conteúdo estático.
+O site usa a publicação da branch `main`, pasta `/(root)`. Em **Settings → Pages → Build and deployment**, deixe **Deploy from a branch**, branch `main`, pasta `/(root)`.
 
-Depois de integrar esta branch à `main`:
-
-1. Abra **Settings → Pages** no repositório.
-2. Em **Build and deployment → Source**, selecione **GitHub Actions**.
-3. Aguarde o workflow **Publish INSECTARIUM** concluir.
-4. O site ficará disponível em:
-
-   https://dragoproducoes-web.github.io/insectarium/
-
-A hospedagem é estática. O áudio, samples, padrões e gravações continuam sendo processados/armazenados localmente no navegador; não são enviados para o GitHub Pages.
+O arquivo `index.html` na raiz carrega a interface e os módulos de áudio do ZIP existente. Não é necessário descompactar manualmente os fontes no repositório.
 
 ## Armazenamento e exportação
 
-A biblioteca é local ao navegador/dispositivo. Limpar os dados do site pode apagar padrões e takes. Exporte os WAVs importantes para uma pasta do computador ou do iPhone.
+A biblioteca é local ao navegador/dispositivo. Limpar os dados do site pode apagar padrões, samples e takes. Exporte os WAVs importantes para uma pasta do computador ou do iPhone.
 
 ## Auditoria
 
