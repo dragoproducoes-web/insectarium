@@ -4,15 +4,14 @@ Sintetizador bioacústico experimental e sequenciador de 16 passos.
 
 **Abrir o instrumento:** https://dragoproducoes-web.github.io/insectarium/
 
-A página inicial carrega a aplicação diretamente do pacote `INSECTARIUM_WINDOWS.zip`. O áudio, samples, padrões e gravações são processados e guardados no navegador/dispositivo.
+O GitHub Actions publica o conteúdo do pacote no GitHub Pages a cada atualização da branch `main`. A interface publicada apresenta o sequenciador de 8 pistas × 16 passos, controles de síntese, gravação e biblioteca local.
 
 ## Recursos
 
-- Sequenciador de 8 pistas × 16 passos.
 - Sete motores de síntese: PULSE, TONE, NOISE, FM, ADD, SUB e GRANULAR.
 - Controles de frequência, envelope, pan, volume, filtro, ressonância, parciais e modulação FM.
 - Importação de áudio para síntese granular e renderização de ambiências.
-- Gravação de takes, biblioteca local, salvar/carregar padrões JSON e exportação WAV estéreo PCM 24-bit.
+- Gravação de takes, biblioteca local, padrões JSON e exportação WAV estéreo PCM 24-bit.
 
 ## Windows 10/11
 
@@ -34,9 +33,7 @@ bash ABRIR_INSECTARIUM_LINUX.sh
 
 ## GitHub Pages
 
-O site usa a publicação da branch `main`, pasta `/(root)`. Em **Settings → Pages → Build and deployment**, deixe **Deploy from a branch**, branch `main`, pasta `/(root)`.
-
-O arquivo `index.html` na raiz carrega a interface e os módulos de áudio do ZIP existente. Não é necessário descompactar manualmente os fontes no repositório.
+O workflow `.github/workflows/pages.yml` extrai o ZIP, aplica as correções auditadas, valida o JavaScript e publica o site. Em **Settings → Pages → Build and deployment → Source**, a opção deve ser **GitHub Actions**.
 
 ## Armazenamento e exportação
 
@@ -44,4 +41,4 @@ A biblioteca é local ao navegador/dispositivo. Limpar os dados do site pode apa
 
 ## Auditoria
 
-Consulte [AUDITORIA.md](AUDITORIA.md) para os defeitos encontrados, correções e limites dos testes.
+Consulte [AUDITORIA.md](AUDITORIA.md) para os defeitos encontrados, correções e verificações.
