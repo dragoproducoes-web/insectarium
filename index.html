@@ -91,13 +91,22 @@
       const response = await fetch(ARCHIVE_URL, { cache: 'no-store' });
       if (!response.ok) throw new Error('Não foi possível obter o pacote do instrumento (HTTP ' + response.status + ').');
       const files = await unzip(await response.arrayBuffer());
-      const html = textDecoder.decode(bySuffix(files, 'index.html'));
+      let html = textDecoder.decode(bySuffix(files, 'index.html'));
+      html = html.replace('id="ambienceSeconds" type="number" min="5" max="120"', 'id="ambienceSeconds" type="number" min="5" max="60"');
       const css = textDecoder.decode(bySuffix(files, 'styles.css'));
       const core = bySuffix(files, 'src/core.js');
-      const audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
+      let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
       const storage = bySuffix(files, 'src/storage.js');
       let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
+      appText = appText.replace("    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;");
       const worklet = bySuffix(files, 'src/recorder-worklet.js');
+      const oldFilterStart = "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();";
+      const newFilterStart = "    const filter = this.ctx.createBiquadFilter();";
+      audioText = audioText.replace(oldFilterStart, newFilterStart);
+      const filterSetup = "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n";
+      if (!audioText.includes("output.connect(filter);")) {
+        audioText = audioText.replace(filterSetup, filterSetup + "    output.connect(filter);\n    filter.connect(envelope);\n");
+      }
       const parsed = new DOMParser().parseFromString(html, 'text/html');
       parsed.querySelectorAll('link[rel="stylesheet"], link[rel="manifest"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(node => node.remove());
       parsed.querySelectorAll('script[src]').forEach(node => node.remove());
