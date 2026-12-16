@@ -1,0 +1,64 @@
+name: Publish INSECTARIUM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Test the Pages preparation script
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Extract and patch the application archive
+        run: |
+          python3 - <<'PY'
+          from scripts.prepare_pages import prepare_pages
+          prepare_pages("INSECTARIUM_WINDOWS.zip", "_site")
+          PY
+          cp README.md _site/README.md
+          cp AUDITORIA.md _site/AUDITORIA.md
+          touch _site/.nojekyll
+
+      - name: Validate JavaScript syntax
+        run: |
+          for file in app.js audio.js core.js storage.js recorder-worklet.js; do
+            node --check "_site/src/$file"
+          done
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
