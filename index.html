@@ -150,8 +150,7 @@
       const coreUrl = blobUrl(core, 'text/javascript');
       const storageUrl = blobUrl(storage, 'text/javascript');
       const workletUrl = blobUrl(worklet, 'text/javascript');
-      audioText = audioText.replace(/from\\s+['"]\\.\\/core\\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
-      audioText = audioText.replace(/from\\s+['"]\\.\\/core\\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
+      audioText = audioText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
       const patchedAudio = audioText.replace("new URL('./recorder-worklet.js', import.meta.url)", JSON.stringify(workletUrl));
       const audioUrl = blobUrl(patchedAudio, 'text/javascript');
       appText = appText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
