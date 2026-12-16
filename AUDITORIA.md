@@ -1,22 +1,31 @@
 # Auditoria do INSECTARIUM
 
-Auditoria realizada em 16/12/2026 sobre o pacote Windows anexado pelo usuário e sobre a publicação em GitHub Pages.
+Auditoria e correção realizadas em 16/12/2026 sobre o pacote Windows e a publicação em GitHub Pages.
 
-## Verificação do pacote e do aplicativo
+## Defeitos encontrados e corrigidos
 
-- Estrutura do pacote conferida: interface, CSS, cinco módulos JavaScript, AudioWorklet, armazenamento, servidor e inicializadores.
-- Testes do aplicativo: **8/8 aprovados**.
-- `npm run check`: aprovado nos cinco módulos JavaScript.
-- Servidor local Python: resposta HTTP 200 em `/index.html`.
-- Correções verificadas: conexão do filtro no caminho de áudio; preservação da taxa de amostragem do áudio granular; limite da interface de ambiência alinhado a 60 segundos.
+1. **Vozes silenciosas:** parâmetros ausentes eram reduzidos aos valores mínimos dos sliders. Isso colocava a velocidade em zero, o pan em -1 e outros controles nos limites errados. Agora os parâmetros ausentes recebem os padrões audíveis.
+2. **Padrões antigos:** sessões versão 1 são migradas automaticamente para versão 2 e têm os antigos valores mínimos incorretos substituídos pelos padrões, preservando ajustes de pista explicitamente definidos.
+3. **Importação de módulos no Pages:** o carregador criava módulos em URLs blob, mas o módulo de áudio ainda importava o núcleo por caminho relativo. O carregador agora reescreve essa importação para o URL blob correto.
+4. **Filtro:** o sinal passa pelo filtro passa-baixas comum antes do envelope.
+5. **Renderização granular:** preserva a taxa de amostragem real do áudio importado.
+6. **Duração da ambiência:** interface e motor usam o mesmo limite de 60 segundos.
 
-## Verificação da publicação
+## Verificações
 
+- Testes do aplicativo: **11/11 aprovados**.
+- npm run check: aprovado nos cinco módulos JavaScript.
+- Testes da preparação de Pages: build aprovado no GitHub Actions.
 - GitHub Actions: build e deploy concluídos com sucesso.
-- URL pública: https://dragoproducoes-web.github.io/insectarium/
-- Verificação em navegador remoto: página exibiu a matriz de passos; stylesheet carregou com 133 regras CSS; módulo `src/app.js` carregou e executou sem erro; controles de transporte, oito pistas e editor de voz foram identificados.
-- O teste de navegação não iniciou reprodução de áudio. A audição real ainda deve ser conferida pelo usuário no próprio dispositivo.
+- Navegador remoto: os oito nomes de pista foram gerados; velocidade padrão exibida em 0,72; sem erros JavaScript.
+- Teste de interação: o botão PLAY mudou o estado para SEQUENCER PLAYING e o indicador de passo avançou.
+
+## Limites
+
+O teste remoto confirmou a criação do AudioContext indiretamente pelo início da reprodução e avanço dos passos, mas não realizou gravação física da saída de áudio em alto-falantes ou no aparelho do usuário. A audição final deve ser conferida no dispositivo de destino.
 
 ## Publicação
 
-O workflow `.github/workflows/pages.yml` prepara os arquivos do pacote e os publica pelo GitHub Pages. O ZIP do repositório permanece como arquivo-fonte da distribuição; as correções são aplicadas no processo de build.
+https://dragoproducoes-web.github.io/insectarium/
+
+O workflow .github/workflows/pages.yml extrai o ZIP e aplica as correções compatíveis durante o build. A página inicial também corrige o carregamento de módulos no modo de publicação pela raiz da branch.
