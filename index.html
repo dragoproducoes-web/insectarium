@@ -95,36 +95,41 @@
       html = html.replace('id="ambienceSeconds" type="number" min="5" max="120"', 'id="ambienceSeconds" type="number" min="5" max="60"');
       const css = textDecoder.decode(bySuffix(files, 'styles.css'));
       let coreText = textDecoder.decode(bySuffix(files, 'src/core.js'));
-      const replaceCorePatch = (oldText, newText, appliedMarker, label) => {
+      const ensureCorePatch = (oldText, newText, appliedMarker, label) => {
         if (coreText.includes(appliedMarker)) return;
         const count = coreText.split(oldText).length - 1;
         if (count !== 1) throw new Error('Não foi possível corrigir ' + label + ' no núcleo do sintetizador.');
         coreText = coreText.replace(oldText, newText);
       };
-      replaceCorePatch(
-        "function normalizeTrack(track, index) {",
-        "function normalizeTrack(track, index, { migrateLegacyDefaults = false } = {}) {",
-        "function normalizeTrack(track, index, { migrateLegacyDefaults = false } = {}) {",
-        "a inicialização das vozes"
-      );
-      replaceCorePatch(
+      ensureCorePatch(
         "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);",
-        "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) {\\n    const explicitValue = input.params?.[key] ?? input[key];\\n    let value = explicitValue ?? base[key] ?? DEFAULT_PARAMS[key];\\n    if (migrateLegacyDefaults && explicitValue !== undefined && explicitValue !== null\\n      && base[key] === undefined && Number(explicitValue) === bounds[0]) {\\n      value = DEFAULT_PARAMS[key];\\n    }\\n    params[key] = clamp(value, ...bounds);\\n  }",
-        "const explicitValue = input.params?.[key] ?? input[key];",
+        "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key] ?? base[key] ?? DEFAULT_PARAMS[key], ...bounds);",
+        "base[key] ?? DEFAULT_PARAMS[key]",
         "os parâmetros padrão"
       );
-      replaceCorePatch(
-        "export function createDefaultSession() {\\n  return {\\n    version: 1,",
-        "export function createDefaultSession() {\\n  return {\\n    version: 2,",
-        "export function createDefaultSession() {\\n  return {\\n    version: 2,",
-        "a versão do padrão"
-      );
-      replaceCorePatch(
-        "  const fallback = createDefaultSession();\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));\\n  return {\\n    version: 1,",
-        "  const fallback = createDefaultSession();\\n  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index, { migrateLegacyDefaults }));\\n  return {\\n    version: 2,",
+      const oldTracksLine = "  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));";
+      const migratedTracksBlock = [
+        "  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;",
+        "  const tracks = Array.from({ length: 8 }, (_, index) => {",
+        "    const track = source.tracks?.[index];",
+        "    if (migrateLegacyDefaults && track?.params) {",
+        "      const base = DEFAULT_TRACKS[index] ?? {};",
+        "      const params = { ...track.params };",
+        "      for (const [key, bounds] of Object.entries(TRACK_LIMITS)) {",
+        "        if (base[key] === undefined && Number(params[key]) === bounds[0]) params[key] = DEFAULT_PARAMS[key];",
+        "      }",
+        "      return normalizeTrack({ ...track, params }, index);",
+        "    }",
+        "    return normalizeTrack(track, index);",
+        "  });"
+      ].join('\n');
+      ensureCorePatch(
+        oldTracksLine,
+        migratedTracksBlock,
         "const migrateLegacyDefaults = Number(source.version ?? 1) < 2;",
         "a migração dos padrões antigos"
       );
+      coreText = coreText.replace(/version: 1,/g, "version: 2,");
       const core = new TextEncoder().encode(coreText);
       let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
       const storage = bySuffix(files, 'src/storage.js');
@@ -145,6 +150,7 @@
       const coreUrl = blobUrl(core, 'text/javascript');
       const storageUrl = blobUrl(storage, 'text/javascript');
       const workletUrl = blobUrl(worklet, 'text/javascript');
+      audioText = audioText.replace(/from\\s+['"]\\.\\/core\\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
       audioText = audioText.replace(/from\\s+['"]\\.\\/core\\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
       const patchedAudio = audioText.replace("new URL('./recorder-worklet.js', import.meta.url)", JSON.stringify(workletUrl));
       const audioUrl = blobUrl(patchedAudio, 'text/javascript');
