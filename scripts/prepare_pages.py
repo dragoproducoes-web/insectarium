@@ -1,4 +1,4 @@
-"""Prepare the INSECTARIUM archive for a GitHub Pages deployment."""
+"""Prepare and repair the INSECTARIUM archive for GitHub Pages."""
 from __future__ import annotations
 
 import shutil
@@ -52,14 +52,14 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     audio_js = output_dir / "src/audio.js"
     _replace_once(
         audio_js,
-        "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();",
+        "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();",
         "    const filter = this.ctx.createBiquadFilter();",
         label="audio filter connection",
     )
     _replace_once(
         audio_js,
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n",
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n    output.connect(filter);\n    filter.connect(envelope);\n",
+        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n",
+        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n    output.connect(filter);\\n    filter.connect(envelope);\\n",
         label="filter setup",
     )
     _replace_once(
@@ -74,5 +74,41 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         'id="ambienceSeconds" type="number" min="5" max="60"',
         label="ambience duration limit",
     )
+
+    core_js = output_dir / "src/core.js"
+    _replace_once(
+        core_js,
+        "function normalizeTrack(track, index) {",
+        "function normalizeTrack(track, index, { migrateLegacyDefaults = false } = {}) {",
+        label="track normalizer signature",
+    )
+    _replace_once(
+        core_js,
+        "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);",
+        """  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) {
+    const explicitValue = input.params?.[key] ?? input[key];
+    let value = explicitValue ?? base[key] ?? DEFAULT_PARAMS[key];
+    // Version 1 normalized absent settings to each parameter's minimum.
+    if (migrateLegacyDefaults && explicitValue !== undefined && explicitValue !== null
+      && base[key] === undefined && Number(explicitValue) === bounds[0]) {
+      value = DEFAULT_PARAMS[key];
+    }
+    params[key] = clamp(value, ...bounds);
+  }""",
+        label="track parameter defaults",
+    )
+    _replace_once(
+        core_js,
+        "export function createDefaultSession() {\\n  return {\\n    version: 1,",
+        "export function createDefaultSession() {\\n  return {\\n    version: 2,",
+        label="default session version",
+    )
+    _replace_once(
+        core_js,
+        "  const fallback = createDefaultSession();\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));\\n  return {\\n    version: 1,",
+        "  const fallback = createDefaultSession();\\n  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;\\n  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index, { migrateLegacyDefaults }));\\n  return {\\n    version: 2,",
+        label="legacy session migration",
+    )
+
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
     return output_dir
