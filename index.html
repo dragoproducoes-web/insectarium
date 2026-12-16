@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101713">
+  <title>INSECTARIUM — carregando instrumento</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background:#101713; color:#e9eee4; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 50% -20%,#293b2b 0,transparent 55%),#101713; }
+    .loading { width:min(520px,100%); border:1px solid #435342; border-radius:12px; padding:28px; background:#18221c; box-shadow:0 20px 60px #0007; }
+    h1 { color:#d4ed68; font:800 22px/1.2 system-ui,sans-serif; letter-spacing:.14em; margin:0 0 9px; }
+    p { color:#aab6a7; font-size:12px; line-height:1.6; margin:8px 0; }
+    .meter { height:4px; background:#2b392f; border-radius:8px; overflow:hidden; margin:20px 0 12px; }
+    .meter span { display:block; width:35%; height:100%; background:#d4ed68; animation:load 1.2s ease-in-out infinite alternate; }
+    @keyframes load { to { transform:translateX(185%); } }
+    .error { color:#f18a70; white-space:pre-wrap; }
+    a { color:#d4ed68; }
+  </style>
+</head>
+<body>
+  <main class="loading" id="loading" role="status" aria-live="polite">
+    <h1>INSECTARIUM</h1>
+    <p>Carregando o sintetizador bioacústico…</p>
+    <div class="meter"><span></span></div>
+    <p>Preparando motores de síntese, sequenciador e biblioteca local.</p>
+  </main>
+  <script>
+  (() => {
+    const ARCHIVE_URL = './INSECTARIUM_WINDOWS.zip?v=3';
+    const PREFIX = 'INSECTARIUM_WINDOWS/';
+    const textDecoder = new TextDecoder();
+    const bySuffix = (files, suffix) => {
+      const value = files.get(PREFIX + suffix);
+      if (!value) throw new Error('Arquivo ausente no pacote: ' + suffix);
+      return value;
+    };
+    function findEndOfCentralDirectory(bytes, view) {
+      const min = Math.max(0, bytes.length - 65557);
+      for (let i = bytes.length - 22; i >= min; i -= 1) {
+        if (view.getUint32(i, true) === 0x06054b50) return i;
+      }
+      throw new Error('O pacote ZIP está incompleto ou inválido.');
+    }
+    async function inflateRaw(bytes) {
+      if (!('DecompressionStream' in window)) throw new Error('Este navegador não oferece suporte à descompactação necessária. Atualize o navegador ou use o pacote Windows.');
+      let stream;
+      try { stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); }
+      catch (error) { throw new Error('Este navegador não suporta ZIP/deflate-raw. Atualize o navegador ou use o pacote Windows.'); }
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function unzip(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      const eocd = findEndOfCentralDirectory(bytes, view);
+      const entries = view.getUint16(eocd + 10, true);
+      let cursor = view.getUint32(eocd + 16, true);
+      const files = new Map();
+      for (let n = 0; n < entries; n += 1) {
+        if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error('Diretório central do ZIP inválido.');
+        const method = view.getUint16(cursor + 10, true);
+        const compressedSize = view.getUint32(cursor + 20, true);
+        const nameLength = view.getUint16(cursor + 28, true);
+        const extraLength = view.getUint16(cursor + 30, true);
+        const commentLength = view.getUint16(cursor + 32, true);
+        const localOffset = view.getUint32(cursor + 42, true);
+        const name = textDecoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+        cursor += 46 + nameLength + extraLength + commentLength;
+        if (!name.startsWith(PREFIX) || name.endsWith('/')) continue;
+        if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('Cabeçalho ZIP inválido: ' + name);
+        const localNameLength = view.getUint16(localOffset + 26, true);
+        const localExtraLength = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+        const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+        let content;
+        if (method === 0) content = compressed.slice();
+        else if (method === 8) content = await inflateRaw(compressed);
+        else throw new Error('Método ZIP não suportado (' + method + '): ' + name);
+        files.set(name, content);
+      }
+      return files;
+    }
+    function blobUrl(bytes, type) { return URL.createObjectURL(new Blob([bytes], { type })); }
+    function showError(error) {
+      const box = document.getElementById('loading');
+      box.innerHTML = '<h1>INSECTARIUM</h1><p class="error"></p><p>O instrumento não conseguiu abrir automaticamente. Você ainda pode baixar o <a href="./INSECTARIUM_WINDOWS.zip">pacote completo para Windows</a>.</p>';
+      box.querySelector('.error').textContent = error?.message || String(error);
+    }
+    async function boot() {
+      const response = await fetch(ARCHIVE_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Não foi possível obter o pacote do instrumento (HTTP ' + response.status + ').');
+      const files = await unzip(await response.arrayBuffer());
+      const html = textDecoder.decode(bySuffix(files, 'index.html'));
+      const css = textDecoder.decode(bySuffix(files, 'styles.css'));
+      const core = bySuffix(files, 'src/core.js');
+      const audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
+      const storage = bySuffix(files, 'src/storage.js');
+      let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
+      const worklet = bySuffix(files, 'src/recorder-worklet.js');
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      parsed.querySelectorAll('link[rel="stylesheet"], link[rel="manifest"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(node => node.remove());
+      parsed.querySelectorAll('script[src]').forEach(node => node.remove());
+      const style = parsed.createElement('style'); style.textContent = css; parsed.head.append(style);
+      const coreUrl = blobUrl(core, 'text/javascript');
+      const storageUrl = blobUrl(storage, 'text/javascript');
+      const workletUrl = blobUrl(worklet, 'text/javascript');
+      const patchedAudio = audioText.replace("new URL('./recorder-worklet.js', import.meta.url)", JSON.stringify(workletUrl));
+      const audioUrl = blobUrl(patchedAudio, 'text/javascript');
+      appText = appText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
+      appText = appText.replace(/from\s+['"]\.\/audio\.js['"]/g, 'from ' + JSON.stringify(audioUrl));
+      appText = appText.replace(/from\s+['"]\.\/storage\.js['"]/g, 'from ' + JSON.stringify(storageUrl));
+      appText = appText.replace(/if \('serviceWorker' in navigator && location\.protocol\.startsWith\('http'\)\) \{\s*navigator\.serviceWorker\.register\('\.\/sw\.js'\)\.catch\(error => console\.warn\('Offline cache unavailable:', error\)\);\s*\}/, '/* Service worker disabled in ZIP-backed Pages launcher. */');
+      const appUrl = blobUrl(appText, 'text/javascript');
+      document.documentElement.replaceWith(parsed.documentElement);
+      document.title = 'INSECTARIUM — Bioacoustic Sequencer';
+      await import(appUrl);
+    }
+    boot().catch(showError);
+  })();
+  </script>
+</body>
+</html>
