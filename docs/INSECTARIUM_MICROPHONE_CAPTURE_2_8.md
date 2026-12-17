@@ -32,4 +32,4 @@ A captura só ocorre após ação explícita do usuário e concessão de permiss
 
 ## Verificação
 
-Testes unitários cobrem constraints de captura e junção de blocos mono/estéreo. A etapa só deve ser marcada como concluída após CI verde, revisão do fluxo de permissão/encerramento, teste auditivo e teste físico em Windows e Safari iOS.
+GitHub Actions run 78: 5 testes Python de preparação Pages aprovados, suíte Node 187/187 aprovada, npm run check aprovado e artifact criado. O job de deploy foi ignorado no PR. A captura real de microfone, revisão auditiva e teste físico em Windows e Safari iOS continuam pendentes; portanto, CI verde não equivale a validação de hardware.
