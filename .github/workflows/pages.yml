@@ -30,6 +30,9 @@ jobs:
           PY
           cp README.md _site/README.md
           cp AUDITORIA.md _site/AUDITORIA.md
+          mkdir -p _site/docs/superpowers/plans
+          cp docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md _site/docs/
+          cp docs/superpowers/plans/2026-12-16-insectarium-generative-music-engine.md _site/docs/superpowers/plans/
           touch _site/.nojekyll
       - name: Validate JavaScript syntax
         run: |
