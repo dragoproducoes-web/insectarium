@@ -58,6 +58,13 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         _ensure_patch(app_js,
             "    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;",
             "const sampleRate = buffer.sampleRate;", label="granular sample rate")
+    _ensure_patch(
+        app_js,
+        "$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });",
+        "$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });",
+        "$('#playBtn').classList.remove('is-playing'); playingStep = -1;",
+        label="stop button visual state",
+    )
     app_content = app_js.read_text(encoding="utf-8")
     if "const stepsPerBeat = 16 / session.beatUnit;" in app_content or "const primaryGroupSteps =" in app_content:
         _ensure_patch(app_js,
