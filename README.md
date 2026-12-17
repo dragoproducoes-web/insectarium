@@ -23,6 +23,7 @@ INSECTARIUM transforma padrões rítmicos, ruídos e gravações de campo em mat
 - **SOUND BANKS / Etapa 2.6:** dois bancos autorais — BioPunkPrei e Dragon Fly — com 17 patches de pista, kit e objetos bioacústicos; quatro macros por patch e carregamento explícito no editor correspondente.
 - **MIXER FX / Etapa 2.7:** channel strips independentes por pista, DRUM BUS e MASTER, com EQ de sete bandas, compressor, reverb, delay sincronizável, limiter master e medidor estéreo sample-peak/RMS.
 - **MICROPHONE → GRANULAR / Etapa 2.8:** captura direta de microfone independente do master, takes estéreo PCM, revisão antes de salvar, biblioteca local e carregamento direto como fonte granular.
+- **DOCUMENTED RHYTHM STUDIES / Etapa 2.9:** estudos de Agbadza Ewe, son clave 3–2/2–3, ponto fixo do partido-alto e tīntāl, com contexto, guia de escuta, transcrição declarada, limites e fontes acadêmicas/primárias; carregamento confirmado no DRUM KIT.
 - Interface instalável como PWA em navegadores compatíveis.
 
 ## Windows 10/11
@@ -82,6 +83,8 @@ npm run render:sound-banks
 - `src/drum-audio.js` — cache de AudioBuffers, scheduler de peças e choke groups.
 - `src/bioacoustics.js` — dez objetos de síntese procedural, parâmetros, normalização, renderer determinístico e preview isolado.
 - `src/sound-banks.js` — catálogo imutável BioPunkPrei/Dragon Fly, 17 patches e macros limitados.
+- `src/rhythm-studies.js` — catálogo documentado de estudos rítmicos, validação de padrões e adaptador para o sequenciador.
+- `docs/INSECTARIUM_RHYTHM_STUDIES_2_9.md` — contexto cultural, transcrições, limitações e bibliografia da Etapa 2.9.
 - `src/sound-bank-renderer.js` — renderizador offline determinístico de audition, separado do motor Web Audio ao vivo.
 - `src/mixer-fx.js` / `src/mixer-fx-audio.js` / `src/mixer-fx-ui.js` — schema v4, channel strips, DSP Web Audio e controles do mixer.
 - `src/limiter-core.js` / `src/limiter-worklet.js` / `src/peak-meter.js` — limiter linked-stereo, worklet e medição sample-peak/RMS.
