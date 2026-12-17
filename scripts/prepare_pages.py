@@ -74,6 +74,11 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
             "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
             "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
             label="compound meter step accents")
+    _ensure_patch(app_js,
+        "  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);",
+        "  const pitch = selected().pitch;\\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));",
+        "pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId",
+        label="mode-aware set analysis")
     styles = output_dir / "styles.css"
     css = styles.read_text(encoding="utf-8")
     if ".step.beat-start { border-left-color:#6b7d53; }" not in css:
