@@ -12,7 +12,7 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 | 2.5 | Dez objetos bioacústicos sintetizados, editor, preview e documentação | **Concluída no pacote local; 138/138 testes; 10 WAVs e audition renderizados; GitHub/Pages e browser/device smoke pendentes** |
 | 2.6 | Bancos autorais BioPunkPrei e Dragon Fly | **Concluída localmente; 17 patches, 4 macros por patch, audition renderizado; GitHub/Pages e browser/device smoke pendentes** |
 | 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Pendente |
-| 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Implementação em branch isolada; aguardando CI e revisão |
+| 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Implementada em branch isolada; CI 187/187 + syntax check aprovados; aguardando merge e teste físico |
 | 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Pendente |
 | 2.10 | Consolidação dos ZIPs Windows/Pages, testes de navegador e dispositivos, publicação | Pendente |
 
@@ -159,7 +159,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 - Painel MICROPHONE → GRANULAR no editor: RECORD MIC, STOP & REVIEW, DISCARD CAPTURE; após a tomada, confirmação explícita para salvar apenas ou salvar e carregar como fonte granular.
 - Takes de microfone entram na biblioteca local e podem ser carregados posteriormente em qualquer pista granular; WAV PCM 24-bit; nenhuma gravação é enviada a servidor.
 - Captura independente do REC master; não inicia nem interrompe o transporte.
-- Testes novos cobrem constraints sem processamento automático, junção estéreo e duplicação mono. CI e teste físico ainda pendentes.
+- Testes novos cobrem constraints sem processamento automático, junção estéreo, duplicação mono e ciclo de captura/cleanup. GitHub Actions run 78: 187/187 testes, syntax check e build aprovados; teste físico ainda pendente.
 
 ## Etapa 2.7 — Channel Strips e Master FX (17/12/2026)
 
