@@ -217,6 +217,21 @@
           <input id="audioFile" class="visually-hidden" type="file" accept="audio/*,.wav,.aiff,.aif,.mp3,.m4a,.ogg,.flac">
           <span class="sample-status" id="sampleStatus">NO FIELD RECORDING LOADED <i>/</i> GRANULAR SOURCE READY</span>
         </div>
+        <div class="mic-capture-panel" aria-label="Microphone capture">
+          <div class="mic-capture-title"><span class="eyebrow">FIELD CAPTURE</span><strong>MICROPHONE → GRANULAR</strong><small>Entrada direta, sem passar pelo master. Até 3 minutos por take.</small></div>
+          <div class="mic-capture-actions">
+            <button class="btn btn-rec" id="micRecordBtn" type="button">● RECORD MIC</button>
+            <button class="btn btn-quiet" id="micStopBtn" type="button" disabled>■ STOP & REVIEW</button>
+            <button class="btn btn-quiet" id="micCancelBtn" type="button" disabled>DISCARD CAPTURE</button>
+            <span id="micCaptureStatus" class="mic-capture-status" role="status" aria-live="polite">MICROPHONE READY · PERMISSION REQUESTED ON RECORD</span>
+          </div>
+          <div id="micReviewActions" class="mic-review-actions hidden">
+            <span>TAKE CAPTURED — confirm destination:</span>
+            <button class="btn btn-library" id="micUseBtn" type="button">SAVE + USE AS GRANULAR SOURCE</button>
+            <button class="btn btn-quiet" id="micSaveBtn" type="button">SAVE TAKE ONLY</button>
+            <button class="btn btn-quiet" id="micDiscardTakeBtn" type="button">DISCARD TAKE</button>
+          </div>
+        </div>
         <canvas id="waveform" width="1200" height="96" aria-label="Imported audio waveform"></canvas>
         <div class="control-grid granular-controls">
           <div class="parameter"><div class="parameter-top"><label for="grainMs">GRAIN SIZE</label><output id="grainMsValue">55 ms</output><button class="dice-btn" data-randomize="grainMs" title="Randomizar grain size" aria-label="Randomizar grain size">⚄</button></div><input id="grainMs" type="range" min="10" max="180" step="1"></div>
