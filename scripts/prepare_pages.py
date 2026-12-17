@@ -128,10 +128,15 @@ function randomizePitchControl(key) {
         "  updateWaveform();\n}\n\nfunction updateWaveform()",
         "  updateWaveform();\n  updateLiveButtonStates();\n}\n\nfunction updateWaveform()",
         "  updateLiveButtonStates();", label="live button state on track selection")
-    _ensure_patch(app_js,
-        "function bindControls() {",
-        LIVE_RANDOMIZER_RUNTIME + "\nfunction bindControls() {\n  setupLiveRandomizers();",
-        "function setupLiveRandomizers()", label="live randomizer controls and timer")
+    app_content = app_js.read_text(encoding="utf-8")
+    # The newer source archives already own the LIVE randomizer event delegation.
+    # Injecting the legacy helper on top of that implementation creates two click
+    # listeners, which can toggle a control ON and immediately OFF in one gesture.
+    if "function toggleLiveRandomizer(controlKey)" not in app_content:
+        _ensure_patch(app_js,
+            "function bindControls() {",
+            LIVE_RANDOMIZER_RUNTIME + "\nfunction bindControls() {\n  setupLiveRandomizers();",
+            "function setupLiveRandomizers()", label="live randomizer controls and timer")
     if "const sampleRate = 44100;" in app_content or "const sampleRate = buffer.sampleRate;" in app_content:
         _ensure_patch(app_js,
             "    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;",
