@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('versions the offline cache when adding the drum editor modules', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v8/);
+  assert.match(serviceWorker, /insectarium-iphone-v9/);
 });
 
 test('pre-caches the DSP and editor modules required by the application shell', () => {
@@ -27,4 +27,8 @@ test('includes the bioacoustic module and audition renderer in the syntax verifi
   assert.match(packageJson.scripts.check, /src\/bioacoustics\.js/);
   assert.match(packageJson.scripts.check, /scripts\/render-bioacoustics\.mjs/);
   assert.match(packageJson.scripts['render:bioacoustics'], /render-bioacoustics\.mjs/);
+});
+
+test('pre-caches the documented rhythm studies module required by the 2.9 library', () => {
+  assert.match(serviceWorker, /\.\/src\/rhythm-studies\.js/);
 });
