@@ -43,7 +43,7 @@ test('styles the banks as compact responsive additions with two distinct identit
 });
 
 test('pre-caches the sound-bank module and includes it in syntax checks', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v7/);
+  assert.match(serviceWorker, /insectarium-iphone-v8/);
   assert.match(serviceWorker, /\.\/src\/sound-banks\.js/);
   assert.match(packageJson.scripts.check, /src\/sound-banks\.js/);
 });

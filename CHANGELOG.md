@@ -95,3 +95,13 @@
 - Updated PWA cache to v7 and syntax verification for all new modules.
 - Research and limitations documented in `docs/INSECTARIUM_MIXER_FX_2_7.md`.
 - Browser headless smoke timed out in this environment; no physical Windows/iPhone test and no Pages deployment.
+
+
+## 2026-12-17 — Stage 2.8: Microphone Capture → Granular (branch)
+
+- Added direct microphone input capture through getUserMedia, independent of the master recorder and sequencer transport.
+- Added AudioWorklet PCM chunk capture with ScriptProcessor fallback, explicit stop/flush, stream-track cleanup, stereo buffer reconstruction and WAV PCM 24-bit output.
+- Disabled browser echo cancellation, noise suppression and automatic gain control for field recording fidelity.
+- Added review/confirmation UI: save take only, save and load as granular source, or discard.
+- Added local library action to load saved recordings into the selected granular track.
+- Added tests for capture constraints and mono/stereo chunk assembly. CI, browser/device validation and production deployment pending.

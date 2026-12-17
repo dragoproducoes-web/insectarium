@@ -1,11 +1,11 @@
 {
   "name": "insectarium",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/app.js && node --check src/audio.js && node --check src/core.js && node --check src/music-theory.js && node --check src/storage.js && node --check src/presets.js && node --check src/recorder-worklet.js && node --check src/drums.js && node --check src/drum-kit.js && node --check src/drum-audio.js && node --check src/drum-editor.js && node --check src/bioacoustics.js && node --check src/sound-banks.js && node --check src/sound-bank-renderer.js && node --check scripts/render-drums.mjs && node --check scripts/render-bioacoustics.mjs && node --check scripts/render-sound-banks.mjs && node --check sw.js && node --check src/mixer-fx.js && node --check src/mixer-fx-audio.js && node --check src/limiter-core.js && node --check src/limiter-worklet.js && node --check src/peak-meter.js && node --check src/mixer-fx-ui.js",
+    "check": "node --check src/app.js && node --check src/audio.js && node --check src/core.js && node --check src/music-theory.js && node --check src/storage.js && node --check src/presets.js && node --check src/recorder-worklet.js && node --check src/drums.js && node --check src/drum-kit.js && node --check src/drum-audio.js && node --check src/drum-editor.js && node --check src/bioacoustics.js && node --check src/sound-banks.js && node --check src/sound-bank-renderer.js && node --check scripts/render-drums.mjs && node --check scripts/render-bioacoustics.mjs && node --check scripts/render-sound-banks.mjs && node --check sw.js && node --check src/mixer-fx.js && node --check src/mixer-fx-audio.js && node --check src/limiter-core.js && node --check src/limiter-worklet.js && node --check src/peak-meter.js && node --check src/mixer-fx-ui.js && node --check src/mic-capture.js && node --check src/mic-recorder-worklet.js",
     "render:drums": "node scripts/render-drums.mjs",
     "render:bioacoustics": "node scripts/render-bioacoustics.mjs",
     "render:sound-banks": "node scripts/render-sound-banks.mjs"
