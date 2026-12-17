@@ -54,14 +54,20 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         "    await this.ctx.resume();",
         "    await resumePromise;",
         "await resumePromise;", label="await early iOS audio resume")
-    _ensure_patch(audio_js,
-        "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();",
-        "    const filter = this.ctx.createBiquadFilter();",
-        "    filter.connect(envelope);", label="audio filter connection")
-    _ensure_patch(audio_js,
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n",
-        "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n    output.connect(filter);\n    filter.connect(envelope);\n",
-        "    filter.connect(envelope);", label="filter setup")
+    audio_content = audio_js.read_text(encoding="utf-8")
+    if "filter.connect(envelope)" not in audio_content:
+        legacy_connection = "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();"
+        if legacy_connection in audio_content:
+            audio_content = audio_content.replace(legacy_connection, "    const filter = this.ctx.createBiquadFilter();", 1)
+        filter_anchor = "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n"
+        if filter_anchor not in audio_content:
+            raise ValueError("Expected filter setup marker while repairing audio graph.")
+        audio_content = audio_content.replace(
+            filter_anchor,
+            filter_anchor + "    output.connect(filter);\\n    filter.connect(envelope);\\n",
+            1,
+        )
+        audio_js.write_text(audio_content, encoding="utf-8")
     app_js = output_dir / "src/app.js"
     app_content = app_js.read_text(encoding="utf-8")
     _ensure_patch(app_js,
