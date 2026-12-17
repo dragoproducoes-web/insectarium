@@ -10,7 +10,7 @@ class FakeNode {
   disconnect() { this.disconnected = true; this.connections = []; }
 }
 class FakeContext {
-  constructor() { this.currentTime = 2; this.sampleRate = 44100; this.nodes = []; }
+  constructor() { this.currentTime = 2; this.sampleRate = 44100; this.state = 'running'; this.nodes = []; this.destination = new FakeNode(); }
   make() { const node = new FakeNode(); this.nodes.push(node); return node; }
   createGain() { return this.make(); }
   createBiquadFilter() { return this.make(); }
@@ -20,6 +20,7 @@ class FakeContext {
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { getChannelData: index => data[index], length, sampleRate }; }
   createStereoPanner() { const node = new FakeNode(); node.pan = param(0); return node; }
   createOscillator() { const node = this.make(); node.frequency = param(440); node.start = () => {}; node.stop = () => {}; return node; }
+  resume() { return Promise.resolve(); }
   close() { return Promise.resolve(); }
 }
 
@@ -76,4 +77,24 @@ test('duplicated tracks own independent FX configuration and graph instances', (
   assert.equal(first.getConfig().eq.lowMidGainDb, 4);
   assert.equal(second.getConfig().eq.lowMidGainDb, -6);
   audio.destroy();
+});
+
+
+test('init builds track FX strips for a session loaded before the first audio gesture', async () => {
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = FakeContext;
+  const audio = new InsectariumAudio();
+  const session = createDefaultSession();
+  audio.setSession(session);
+  assert.equal(audio.trackStrips.size, 0, 'the Web Audio graph does not exist before init');
+  try {
+    await audio.init();
+    const strip = audio.trackStrips.get(session.tracks[0].id);
+    assert.ok(strip, 'init must materialize the track channel strips before the first audition');
+    assert.equal(strip.output.connections[0], audio.masterFxInput);
+  } finally {
+    audio.destroy();
+    if (previous === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = previous;
+  }
 });
