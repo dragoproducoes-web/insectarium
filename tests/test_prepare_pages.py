@@ -15,12 +15,20 @@ function normalizeTrack(track, index) {
   for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);
   return { params };
 }
-export function createDefaultSession() { return { version: 1, tracks: [] }; }
+export function createDefaultSession() {
+  return {
+    version: 1,
+    tracks: [],
+  };
+}
 export function normalizeSession(input) {
   const source = input && typeof input === 'object' ? input : {};
   const fallback = createDefaultSession();
   const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));
-  return { version: 1, tracks };
+  return {
+    version: 1,
+    tracks,
+  };
 }
 """
 
