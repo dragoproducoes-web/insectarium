@@ -191,3 +191,19 @@ Suno Free: duas referências curtas geradas; ambas retornaram percussão de mão
 - `npm test`: 183/183 aprovados. `npm run check`, `git diff --check` e renders regressivos de drums (18), bioacoustics (10) e sound banks (17) aprovados.
 - HTTP local: index e todos os novos módulos retornaram 200; HTML com 190 IDs, todos únicos.
 - Chromium headless tentou abrir o app via HTTP local em duas tentativas (30 s e 18 s), mas não produziu DOM; browser smoke NÃO APROVADO. Testes físicos Windows/iPhone não executados.
+
+
+## Etapa 2.8 — Microphone Capture → Granular (branch isolada)
+
+Arquitetura implementada nesta branch:
+- getUserMedia solicita somente áudio e desativa echo cancellation, noise suppression e auto gain control.
+- A entrada do microfone é ligada a um processador silencioso independente; não é somada ao master nem monitorada nos alto-falantes.
+- AudioWorklet captura PCM estéreo em blocos de 4096 frames; ScriptProcessor é fallback para navegadores sem AudioWorklet.
+- O stream é encerrado e suas tracks são paradas ao finalizar/cancelar. O bloco final é descarregado antes da montagem do WAV.
+- A tomada não é persistida automaticamente: a interface oferece salvar como take, salvar e carregar como fonte granular, ou descartar.
+- Takes salvos permanecem na biblioteca local e podem ser carregados posteriormente para o granular.
+- Limite de 180 segundos por take. A captura requer HTTPS/localhost e autorização do usuário.
+
+Arquivos novos: src/mic-capture.js, src/mic-recorder-worklet.js, tests/mic-capture.test.mjs. Arquivos integrados: src/app.js, index.html, styles.css, package.json, sw.js.
+
+**Status de verificação:** testes locais ainda não executados nesta sessão; PR/CI, revisão de integração e teste real com microfone em Windows/iPhone pendentes. Não declarar esta etapa concluída até todos os gates passarem.
