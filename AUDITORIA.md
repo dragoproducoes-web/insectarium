@@ -2,6 +2,18 @@
 
 Data: 17/12/2026
 
+## Etapa 3.0 — fontes unificadas e sequenciador (17/12/2026)
+
+- Implementação na branch `feat/insectarium-stage-3-0-unified-bank-sequencer`: pistas synth, drum e bioacoustic compartilham matriz, transporte, relógio de áudio e channel strips por pista.
+- BioPunkPrei e Dragon Fly ganharam abas de família com identidades cromáticas distintas; ambos os bancos podem coexistir na mesma sessão. As fontes de bateria e bioacústica podem ser atribuídas individualmente a uma pista. O kit dedicado de dez slots foi preservado.
+- Correções de regressão: criação de FX strips para sessões carregadas antes do primeiro gesto do AudioContext; validação do AudioNode de destino; STOP e cleanup de novas fontes; cache bioacústico limitado.
+- Verificação local final: 210/210 testes Node, `npm run check`, 5/5 testes Python Pages. Renderizadores: 18 vozes de bateria, 10 objetos e 17 patches de bancos.
+- Auditoria Suno: duas faixas de estudo existentes não comprovaram 7/8; a conta conectada Free não oferece Sounds. Nenhum crédito foi gasto e nenhuma faixa foi promovida indevidamente a referência validada.
+- Limites científicos: objetos são abstrações procedurais, não gravações ou identificação taxonômica; Ewe standard pattern não é exclusivo de Agbadza; partido-alto e tīntāl têm suas reduções/representações explicitadas.
+- Estado: branch e documentação prontos para CI/PR; merge/deploy e testes humanos ainda pendentes.
+
+Consulte `docs/INSECTARIUM_ETAPA3_0_UNIFIED_SEQUENCER.md` e `docs/PROMPT_MESTRE_INSECTARIUM_3_0_RELEASE.md`.
+
 ## Estado de integração e publicação — atualização final do dia
 
 - O source tree completo das etapas 2.4, 2.5, 2.6 e 2.7 foi enviado ao repositório `dragoproducoes-web/insectarium` no commit `5abfda333966b42d83371e7a740d9a2f709b7a04`.
