@@ -1,6 +1,6 @@
 # INSECTARIUM — Expansão BioPunkPrei / Dragon Fly
 Data: 17/12/2026
-Status: especificação técnica auditada; implementação ainda não iniciada.
+Status: bancos 2.6 implementados; integração 3.0 às pistas do sequenciador implementada na branch de release. Consulte docs/INSECTARIUM_ETAPA3_0_UNIFIED_SEQUENCER.md. Merge/Pages e testes humanos ainda pendentes.
 
 ## Objetivo
 Evoluir o INSECTARIUM para um instrumento bioacústico e eletroacústico multitrilha, preservando a identidade visual aprovada, o formato de sessão, os sete motores existentes, granular, gravação, biblioteca e exportação. A expansão será incremental, testada por recurso e compatível com Windows, Linux, iOS/Safari e navegadores desktop.
