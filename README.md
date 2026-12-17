@@ -22,6 +22,7 @@ INSECTARIUM transforma padrões rítmicos, ruídos e gravações de campo em mat
 - **Motor DSP de bateria/percussão** com dez vozes determinísticas e 18 presets de fábrica; **BIOACOUSTIC OBJECT LAB** com dez objetos procedurais inspirados em mecanismos documentados (estridulação, tymbal, wingbeat, percussão, tremulação, ar forçado, snap e crepitação), oito controles por objeto, preview isolado e exportação WAV; editor por peça, preview isolado, A/B, matriz de kit com dez slots, três kits de fábrica (BioPulse 4/4, Ritual 7/8 e Industrial Pulse 4/4), padrões por métrica, level/pan por peça, presets versionados e choke groups reais. Os golpes são pré-renderizados em buffers e agendados no relógio de áudio do sequenciador.
 - **SOUND BANKS / Etapa 2.6:** dois bancos autorais — BioPunkPrei e Dragon Fly — com 17 patches de pista, kit e objetos bioacústicos; quatro macros por patch e carregamento explícito no editor correspondente.
 - **MIXER FX / Etapa 2.7:** channel strips independentes por pista, DRUM BUS e MASTER, com EQ de sete bandas, compressor, reverb, delay sincronizável, limiter master e medidor estéreo sample-peak/RMS.
+- **MICROPHONE → GRANULAR / Etapa 2.8:** captura direta de microfone independente do master, takes estéreo PCM, revisão antes de salvar, biblioteca local e carregamento direto como fonte granular.
 - Interface instalável como PWA em navegadores compatíveis.
 
 ## Windows 10/11
@@ -52,7 +53,7 @@ Publique os arquivos desta pasta em um serviço HTTPS (por exemplo, GitHub Pages
 
 Padrões, samples importados e gravações ficam no armazenamento local do navegador/dispositivo. A limpeza dos dados do navegador pode apagar esse material. Exporte os takes importantes usando **RECORDINGS → EXPORT**. Padrões podem ser exportados em JSON por **SAVE** e importados por **LOAD**.
 
-A aplicação não envia os áudios para um servidor: o processamento e o armazenamento são locais no navegador.
+A aplicação não envia os áudios para um servidor: o processamento e o armazenamento são locais no navegador. A captura de microfone exige permissão explícita e contexto seguro (HTTPS ou localhost); echo cancellation, noise suppression e auto gain do navegador são desativados para preservar a gravação de campo.
 
 ## Testes de desenvolvimento
 
