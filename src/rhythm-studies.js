@@ -1,5 +1,6 @@
 import { normalizeSession, stepsPerBarForMeter } from './core.js';
 import { createDefaultDrumKit } from './drum-kit.js';
+import { DRUM_VOICES } from './drums.js';
 
 const freeze = value => {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
@@ -102,7 +103,7 @@ export const RHYTHM_STUDIES = freeze([
     listeningGuide: 'Conte quatro grupos de quatro. Marque sam no primeiro tempo; reconheça as palmas nos tempos 1, 5 e 13 e o gesto khālī no tempo 9. Fale os bols enquanto acompanha o ciclo. O objetivo é aprender a arquitetura cíclica, não confundir o padrão com um compasso ocidental.',
     transcriptionNote: 'A grade de 16/4 é uma representação técnica para manter os 16 mātrā em um único loop do sequenciador; não afirma que tīntāl seja um compasso ocidental 16/4. Os sons LOW TOM, HIGH TOM e RIM são substitutos sintéticos para visualizar a distribuição dos bols; não simulam a técnica nem a sonoridade de uma tabla real.',
     lanes: [
-      { voice: 'low-tom', steps: [0, 12, 16, 28, 48, 60], role: 'família Dha · redução grave sintética' },
+      { voice: 'low-tom', steps: [0, 12, 16, 28, 60], role: 'família Dha · redução grave sintética' },
       { voice: 'high-tom', steps: [4, 8, 20, 24, 52, 56], role: 'família Dhin · redução aguda sintética' },
       { voice: 'rim', steps: [32, 36, 40, 44, 48], role: 'Na / Tin / Ta · redução percussiva sintética' }
     ],
@@ -130,7 +131,7 @@ export function validateRhythmStudies(studies = RHYTHM_STUDIES) {
     if (!study.meter || stepsPerBarForMeter(study.meter.beatsPerBar, study.meter.beatUnit) !== study.cycleSteps) errors.push(`${study.id}: cycle length does not match meter grid.`);
     if (!Array.isArray(study.lanes) || study.lanes.length === 0) errors.push(`${study.id}: at least one lane is required.`);
     for (const lane of study.lanes || []) {
-      if (!lane.voice || !Array.isArray(lane.steps) || lane.steps.length === 0) errors.push(`${study.id}: invalid lane.`);
+      if (!DRUM_VOICES.includes(lane.voice) || !Array.isArray(lane.steps) || lane.steps.length === 0) errors.push(`${study.id}: invalid lane.`);
       if ((lane.steps || []).some(step => !Number.isInteger(step) || step < 0 || step >= study.cycleSteps)) errors.push(`${study.id}: lane step outside cycle.`);
       if (new Set(lane.steps || []).size !== (lane.steps || []).length) errors.push(`${study.id}: duplicate lane steps.`);
     }
