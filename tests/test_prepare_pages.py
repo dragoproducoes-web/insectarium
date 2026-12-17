@@ -2,9 +2,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-
 from scripts.prepare_pages import prepare_pages
-
 
 LEGACY_CORE = """const DEFAULT_PARAMS = { velocity: 0.72, pan: 0, attackMs: 2 };
 const DEFAULT_TRACKS = [{ frequency: 52 }];
@@ -17,49 +15,34 @@ function normalizeTrack(track, index) {
   for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);
   return { params };
 }
-export function createDefaultSession() {
-  return {
-    version: 1,
-    tracks: [],
-  };
-}
+export function createDefaultSession() { return { version: 1, tracks: [] }; }
 export function normalizeSession(input) {
   const source = input && typeof input === 'object' ? input : {};
   const fallback = createDefaultSession();
   const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));
-  return {
-    version: 1,
-    tracks,
-  };
+  return { version: 1, tracks };
 }
 """
 
-
 class PreparePagesTests(unittest.TestCase):
-    def _write_archive(self, archive, *, already_patched=False):
+    def _write_archive(self, archive, *, already_patched=False, version3=False):
         with zipfile.ZipFile(archive, "w") as zf:
-            zf.writestr(
-                "INSECTARIUM_WINDOWS/index.html",
+            zf.writestr("INSECTARIUM_WINDOWS/index.html",
                 '<input id="ambienceSeconds" type="number" min="5" max="60" value="30">'
-                if already_patched else
-                '<input id="ambienceSeconds" type="number" min="5" max="120" value="30">'
-            )
-            audio = (
-                "    const filter = this.ctx.createBiquadFilter();\n"
+                if already_patched or version3 else
+                '<input id="ambienceSeconds" type="number" min="5" max="120" value="30>')
+            audio = ("    const filter = this.ctx.createBiquadFilter();\n"
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
-                "    output.connect(filter);\n"
-                "    filter.connect(envelope);\n"
-                if already_patched else
-                "    output.connect(envelope);\n"
-                "    const filter = this.ctx.createBiquadFilter();\n"
-                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
-            )
+                "    output.connect(filter);\n    filter.connect(envelope);\n"
+                if already_patched or version3 else
+                "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();\n"
+                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
-            zf.writestr(
-                "INSECTARIUM_WINDOWS/src/app.js",
-                "    const sampleRate = buffer.sampleRate;" if already_patched else "    const sampleRate = 44100;"
-            )
-            zf.writestr("INSECTARIUM_WINDOWS/src/core.js", LEGACY_CORE)
+            zf.writestr("INSECTARIUM_WINDOWS/src/app.js",
+                "    const sampleRate = buffer.sampleRate;" if already_patched or version3 else "    const sampleRate = 44100;")
+            core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
+            zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
+            zf.writestr("INSECTARIUM_WINDOWS/src/music-theory.js", "export const musicTheory = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/storage.js", "export const storage = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/recorder-worklet.js", "export const recorder = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/styles.css", "body {}\n")
@@ -67,48 +50,45 @@ class PreparePagesTests(unittest.TestCase):
 
     def test_extracts_and_patches_legacy_application(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            archive = root / "package.zip"
-            self._write_archive(archive)
+            root = Path(tmp); archive = root / "package.zip"; self._write_archive(archive)
             output = prepare_pages(archive, root / "site")
             self.assertIn('max="60"', (output / "index.html").read_text())
             audio = (output / "src/audio.js").read_text()
             self.assertNotIn("output.connect(envelope)", audio)
-            self.assertIn("output.connect(filter)", audio)
-            self.assertIn("filter.connect(envelope)", audio)
+            self.assertIn("output.connect(filter)", audio); self.assertIn("filter.connect(envelope)", audio)
             self.assertIn("buffer.sampleRate", (output / "src/app.js").read_text())
             core = (output / "src/core.js").read_text()
             self.assertIn("let value = explicitValue ?? base[key] ?? DEFAULT_PARAMS[key];", core)
             self.assertIn("migrateLegacyDefaults = false", core)
             self.assertIn("Number(source.version ?? 1) < 2", core)
             self.assertIn("version: 2", core)
-            self.assertTrue((output / "src/recorder-worklet.js").is_file())
+            self.assertTrue((output / "src/music-theory.js").is_file())
 
     def test_accepts_already_patched_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            archive = root / "package.zip"
-            self._write_archive(archive, already_patched=True)
+            root = Path(tmp); archive = root / "package.zip"; self._write_archive(archive, already_patched=True)
             output = prepare_pages(archive, root / "site")
             self.assertIn("filter.connect(envelope)", (output / "src/audio.js").read_text())
             self.assertIn("buffer.sampleRate", (output / "src/app.js").read_text())
 
+    def test_accepts_version3_music_theory_package_without_legacy_core_patches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); archive = root / "package.zip"; self._write_archive(archive, version3=True)
+            output = prepare_pages(archive, root / "site")
+            self.assertIn("version: 3", (output / "src/core.js").read_text())
+            self.assertTrue((output / "src/music-theory.js").is_file())
+
     def test_rejects_archive_without_an_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "empty.zip"
-            with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("notes.txt", "not an app")
-            with self.assertRaisesRegex(ValueError, "index.html"):
-                prepare_pages(archive, Path(tmp) / "site")
+            with zipfile.ZipFile(archive, "w") as zf: zf.writestr("notes.txt", "not an app")
+            with self.assertRaisesRegex(ValueError, "index.html"): prepare_pages(archive, Path(tmp) / "site")
 
     def test_rejects_zip_path_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "unsafe.zip"
-            with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("../escape.txt", "nope")
-            with self.assertRaisesRegex(ValueError, "Unsafe archive path"):
-                prepare_pages(archive, Path(tmp) / "site")
-
+            with zipfile.ZipFile(archive, "w") as zf: zf.writestr("../escape.txt", "nope")
+            with self.assertRaisesRegex(ValueError, "Unsafe archive path"): prepare_pages(archive, Path(tmp) / "site")
 
 if __name__ == "__main__":
     unittest.main()
