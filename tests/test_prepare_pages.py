@@ -38,8 +38,8 @@ class PreparePagesTests(unittest.TestCase):
                 "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();\n"
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
-            zf.writestr("INSECTARIUM_WINDOWS/src/app.js",
-                "    const sampleRate = buffer.sampleRate;" if already_patched or version3 else "    const sampleRate = 44100;")
+            app = ("    const sampleRate = buffer.sampleRate;\\n  const primaryGroupSteps = session.beatUnit === 8 ? 6 : 4;\\n  step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\\n" if already_patched else "    const sampleRate = 44100;\\n  const stepsPerBeat = 16 / session.beatUnit;\\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {\\n  step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;\\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}`;\\n")
+            zf.writestr("INSECTARIUM_WINDOWS/src/app.js", app)
             core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
             zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
             music = "export function generatePitchOffsets(pitch = {}) {\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;\\n  return [root, mode];\\n}\\n" if already_patched else "export function generatePitchOffsets(pitch = {}) {\\n  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  return [root, mode];\\n}\\n"
@@ -64,6 +64,7 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("Number(source.version ?? 1) < 2", core)
             self.assertIn("version: 2", core)
             self.assertIn("const root = mode === 'tonal' ?", (output / "src/music-theory.js").read_text())
+            self.assertIn(".step.beat-start", (output / "styles.css").read_text())
 
     def test_accepts_already_patched_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
