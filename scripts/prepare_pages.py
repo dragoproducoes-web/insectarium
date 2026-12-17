@@ -48,7 +48,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     audio_js = output_dir / "src/audio.js"
     _ensure_patch(audio_js,
         "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });",
-        "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\\n    const resumePromise = this.ctx.resume();",
+        "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\n    const resumePromise = this.ctx.resume();",
         "const resumePromise = this.ctx.resume();", label="resume iOS audio context inside user gesture")
     _ensure_patch(audio_js,
         "    await this.ctx.resume();",
@@ -56,15 +56,15 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         "await resumePromise;", label="await early iOS audio resume")
     audio_content = audio_js.read_text(encoding="utf-8")
     if "filter.connect(envelope)" not in audio_content:
-        legacy_connection = "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();"
+        legacy_connection = "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();"
         if legacy_connection in audio_content:
             audio_content = audio_content.replace(legacy_connection, "    const filter = this.ctx.createBiquadFilter();", 1)
-        filter_anchor = "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n"
+        filter_anchor = "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
         if filter_anchor not in audio_content:
             raise ValueError("Expected filter setup marker while repairing audio graph.")
         audio_content = audio_content.replace(
             filter_anchor,
-            filter_anchor + "    output.connect(filter);\\n    filter.connect(envelope);\\n",
+            filter_anchor + "    output.connect(filter);\n    filter.connect(envelope);\n",
             1,
         )
         audio_js.write_text(audio_content, encoding="utf-8")
