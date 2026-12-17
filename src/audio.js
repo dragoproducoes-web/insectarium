@@ -1,6 +1,7 @@
 import { stepDurationSeconds, nextStepIndex, encodeWav24 } from './core.js';
 import { midiNoteToFrequency } from './music-theory.js';
 import { DrumAudioEngine } from './drum-audio.js';
+import { BioacousticAudioEngine } from './bioacoustic-audio.js';
 import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
@@ -50,6 +51,7 @@ export class InsectariumAudio {
     this.workletNode = null;
     this.stopResolver = null;
     this.drumEngine = null;
+    this.bioacousticEngine = null;
     this.drumKit = null;
   }
 
@@ -100,6 +102,9 @@ export class InsectariumAudio {
     this.masterFxInput = this.masterStrip.input;
     this.drumStrip = createFxStrip(this.ctx, this.session?.drumFx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 });
     this.drumEngine = new DrumAudioEngine({ context: this.ctx, masterGain: this.drumStrip.input });
+    this.bioacousticEngine = new BioacousticAudioEngine({ context: this.ctx, destination: this.masterFxInput });
+    // Sessions are often restored before the first user gesture. Build track FX buses now.
+    this.#syncFxStrips();
     this.#createPeakMeter();
     // A silent keep-alive oscillator keeps ScriptProcessor fallback callbacks
     // flowing even when the pattern is momentarily silent or all steps are off.
@@ -278,6 +283,7 @@ export class InsectariumAudio {
     this.scheduler = null;
     this.currentStep = -1;
     this.drumEngine?.stopAll(this.ctx?.currentTime ?? 0);
+    this.bioacousticEngine?.stopAll(this.ctx?.currentTime ?? 0);
     this.onStep(-1);
     this.onState(this.recording ? 'REC · SEQUENCER STOPPED' : 'ENGINE READY');
   }
@@ -333,6 +339,17 @@ export class InsectariumAudio {
 
   #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
     const params = track.params;
+    const source = track.source || { type: 'synth', bankId: null };
+    const sourceLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
+    const sourceDestination = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    if (source.type === 'drum') {
+      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: sourceLevel, pan: params.pan, chokeGroup: null }, when, sourceDestination);
+      return;
+    }
+    if (source.type === 'bioacoustic') {
+      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: sourceLevel, pan: params.pan }, when, sourceDestination);
+      return;
+    }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
     const level = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
     const voiceGain = this.ctx.createGain();
@@ -557,6 +574,8 @@ export class InsectariumAudio {
     try { this.keepAliveOscillator?.disconnect(); } catch { /* already disconnected */ }
     this.drumEngine?.destroy();
     this.drumEngine = null;
+    this.bioacousticEngine?.destroy();
+    this.bioacousticEngine = null;
     for (const strip of this.trackStrips.values()) strip.dispose();
     this.trackStrips.clear();
     this.drumStrip?.dispose(); this.drumStrip = null;

@@ -6,7 +6,10 @@ Acrescentar ao INSECTARIUM um pequeno atlas de estudos rítmicos documentados. C
 
 ## Estudos incluídos
 
-### 1. Ewe Agbadza — linha-guia do sino
+### 1. Ewe standard pattern — aplicação em contexto Agbadza
+
+A fórmula 2+2+1+2+2+2+1 descreve sete ataques em 12 pulsos e corresponde ao chamado “standard pattern”, difundido na África Ocidental. Em seu estudo de Yewevu, Locke (2010, seção Item 4 / Afovu) descreve essa frase de sino como amplamente disseminada na região e observa que a literatura a chama de “standard pattern”, citando King (1961). Portanto, a fórmula não é exclusiva de Agbadza, de Yewevu ou de um único repertório. Pressing (1983) e Locke (2019) ajudam a contextualizar a organização dos tambores e a matriz métrica de Agbadza; não transformam essa linha isolada numa transcrição completa da prática. A representação do app é uma linha de estudo e não reconstrói o conjunto polifônico de sino, tambores, palmas, canto e dança.
+
 
 - Ciclo: 12 pulsos; agrupamento temporal 2+2+1+2+2+2+1.
 - Representação na grade: 12/8 técnico, 24 subdivisões; ataques nos índices [0, 4, 8, 10, 14, 18, 22].

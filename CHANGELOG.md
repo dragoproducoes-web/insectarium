@@ -1,3 +1,15 @@
+# Stage 3.0 — Unified Sound Sources & Sequencer (2026-12-17)
+
+- Added normalized per-track sources: synth, drum voice or procedural bioacoustic object. Legacy sessions remain synth by default and retain granular source references.
+- Routed drum and bioacoustic events through the existing audio-clock scheduler and each track's FX input. Kept the dedicated ten-slot Drum Kit Sequencer and its choke groups.
+- Added Assign to Track actions in Drum Piece Lab and Bioacoustic Object Lab; loaded bank track patches now preserve pattern, mute, gain, pitch, granular reference and FX.
+- Replaced the bank dropdown with prominent, keyboard-accessible BioPunkPrei (purple/green) and Dragon Fly (blue/pink) tabs. Both banks can coexist in one arrangement.
+- Fixed first-audition FX-strip initialization for sessions restored before the first AudioContext gesture; validated AudioNode destinations and cleanup.
+- Bumped PWA cache to v10; added `src/bioacoustic-audio.js`.
+- Academic review narrowed bioacoustic claims and cultural labels. Suno's two existing drum references were not accepted as verified 7/8 material; the connected Free plan does not expose Sounds.
+- Local verification: 210/210 Node tests, syntax check, 5/5 Pages-preparation tests. Offline audition renders: 18 drum voices, 10 bioacoustic objects, 17 bank patches.
+- Pending release gates: remote PR CI, merge and Pages deploy; human listening and physical Windows/iPhone/Safari tests.
+
 # Release integration — 2026-12-17
 
 - Sincronizado o source tree completo das etapas 2.4, 2.5, 2.6 e 2.7 no repositório GitHub.

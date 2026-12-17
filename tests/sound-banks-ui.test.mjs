@@ -8,42 +8,52 @@ const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8')
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
-test('renders a dedicated sound-bank panel with bank, patch, description, macro and load controls', () => {
-  for (const id of ['soundBankPanel', 'soundBankSelect', 'soundBankPatchSelect', 'soundBankDescription', 'soundBankKind', 'soundBankMacroGrid', 'soundBankLoadBtn']) {
-    assert.match(html, new RegExp(`id=["']${id}["']`), `${id} must exist in the app shell`);
-  }
-  assert.match(html, /BIOPUNKPREI/);
-  assert.match(html, /DRAGON FLY/);
+test('presents two prominent, accessible and color-distinct bank tabs', () => {
+  assert.match(html, /id="soundBankTabs"[^>]*role="tablist"/);
+  assert.match(html, /id="bankTabBioPunkPrei"[^>]*role="tab"/);
+  assert.match(html, /id="bankTabDragonFly"[^>]*role="tab"/);
+  assert.match(html, /aria-controls="soundBankPatchPanel"/);
+  assert.match(html, /id="soundBankPatchPanel"[^>]*role="tabpanel"/);
+  assert.match(app, /setAttribute\('aria-labelledby', activeTabId\)/);
+  assert.match(html, /id="soundBankPatchSelect"/);
+  assert.doesNotMatch(html, /id="soundBankSelect"/);
 });
 
-test('loads factory patches into their matching editor without changing scheduler code', () => {
-  assert.match(app, /from '\.\/sound-banks\.js'/);
-  assert.match(app, /function applySelectedSoundPatch/);
-  assert.match(app, /applyPatchMacros\(/);
-  assert.match(app, /preset\.kind === 'bioacoustic'/);
-  assert.match(app, /soundBankLoadBtn/);
-  assert.match(app, /kitFromPreset\(/);
-  assert.match(app, /if \(patch\.meter\)/);
-  assert.match(app, /beatsPerBar: patch\.meter\.beatsPerBar/);
-  assert.match(app, /normalizeSession\(/);
-  assert.match(app, /bioacousticState =/);
+test('provides explicit track source selection for synthesized drums and bioacoustic objects', () => {
+  assert.match(html, /id="trackSourceType"/);
+  assert.match(html, /id="trackSourceVoice"/);
+  assert.match(html, /id="engineSelect"/);
+  assert.match(app, /source\.type === 'drum'/);
+  assert.match(app, /source\.type === 'bioacoustic'/);
 });
 
-test('exposes bioacoustic presets in the existing local preset library', () => {
-  assert.match(html, /<option value="bioacoustic">BIOACOUSTIC OBJECT<\/option>/);
-  assert.match(app, /bioacoustic: 'Salva o objeto bioacústico/);
-  assert.match(app, /kind === 'bioacoustic'/);
+test('loads bioacoustic bank patches into the selected sequencer lane, not only the isolated preview lab', () => {
+  assert.match(app, /type:\s*'bioacoustic'/);
+  assert.match(app, /bioacousticState\s*=/);
+  assert.match(app, /track\.source\?\.bankId/);
 });
 
-test('styles the banks as compact responsive additions with two distinct identities', () => {
-  assert.match(styles, /\.sound-bank-panel/);
-  assert.match(styles, /\.sound-bank-panel\.bank-biopunkprei/);
-  assert.match(styles, /\.sound-bank-panel\.bank-dragon-fly/);
-  assert.match(styles, /@media\s*\(max-width:\s*820px\)/);
+test('loads track patches without replacing the selected lane pattern, volume, mute, or effects', () => {
+  assert.match(app, /const next = \{\s*\.\.\.current,/s, 'copying the current lane preserves its ID, pattern, gain, mute, pitch, granular source and FX configuration');
+  assert.match(app, /source: \{ type: 'synth', bankId: patch\.bankId \}/);
+  assert.match(app, /params: \{ \.\.\.preset\.payload\.params \}/);
 });
 
-test('pre-caches the sound-bank module and includes it in syntax checks', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v9/);
-  assert.match(serviceWorker, /\.\/src\/sound-banks\.js/);
-  assert.match(packageJson.scripts.check, /src\/sound-banks\.js/);
+test('applies persistent bank identity markers to tracks so both banks can coexist in one arrangement', () => {
+  assert.match(app, /bank-biopunkprei/);
+  assert.match(app, /bank-dragon-fly/);
+  assert.match(styles, /\.track-row\.bank-biopunkprei/);
+  assert.match(styles, /\.track-row\.bank-dragon-fly/);
+  assert.match(app, /name\.setAttribute\('aria-label', `Editar pista \$\{track\.name\}, fonte \$\{sourceLabel\}/);
+});
+
+test('teaches the basic workflow near the bank controls', () => {
+  assert.match(html, /ADD TRACK.*LOAD TO TRACK.*PLAY/i);
+  assert.match(html, /same composition|same arrangement|mesma composição/i);
+});
+
+test('pre-caches the audio lane and bank interface modules and includes them in syntax checks', () => {
+  assert.match(serviceWorker, /insectarium-iphone-v10/);
+  assert.match(serviceWorker, /\.\/src\/bioacoustic-audio\.js/);
+  assert.match(packageJson.scripts.check, /src\/bioacoustic-audio\.js/);
 });

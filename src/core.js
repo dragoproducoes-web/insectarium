@@ -5,6 +5,8 @@ export const BEAT_UNITS = [2, 4, 8, 16];
 import { getScale } from './music-theory.js';
 import { createDefaultDrumKit, normalizeDrumKit } from './drum-kit.js';
 import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
+import { DRUM_FACTORY_PRESETS, DRUM_VOICES, normalizeDrumParameters } from './drums.js';
+import { BIOACOUSTIC_OBJECTS, createBioacousticParameters, normalizeBioacousticParameters } from './bioacoustics.js';
 
 export const DEFAULT_TRACKS = [
   { id: 'track-1', name: 'RASP', engine: 'PULSE', frequency: 52, decay: 0.18, filterCutoff: 4200, steps: [0, 4, 8, 12] },
@@ -53,6 +55,30 @@ export function randomizeParameterValue(key, rng = Math.random) {
     value = min + random * (max - min);
   }
   return clamp(value, min, max);
+}
+
+const BANK_IDS = new Set(['biopunkprei', 'dragon-fly']);
+const BIOACOUSTIC_IDS = new Set(BIOACOUSTIC_OBJECTS.map(object => object.id));
+
+export function normalizeTrackSource(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const bankId = BANK_IDS.has(source.bankId) ? source.bankId : null;
+  if (source.type === 'drum') {
+    const voice = DRUM_VOICES.includes(source.voice) ? source.voice : 'kick';
+    const factory = DRUM_FACTORY_PRESETS.find(preset => preset.voice === voice);
+    let parameters;
+    try { parameters = normalizeDrumParameters(voice, source.parameters ?? factory?.parameters ?? {}); }
+    catch { parameters = normalizeDrumParameters(voice, factory?.parameters ?? {}); }
+    return { type: 'drum', voice, parameters, bankId };
+  }
+  if (source.type === 'bioacoustic') {
+    const objectId = BIOACOUSTIC_IDS.has(source.objectId) ? source.objectId : 'cricket-rail';
+    let parameters;
+    try { parameters = normalizeBioacousticParameters(objectId, source.parameters ?? createBioacousticParameters(objectId)); }
+    catch { parameters = createBioacousticParameters(objectId); }
+    return { type: 'bioacoustic', objectId, parameters, bankId };
+  }
+  return { type: 'synth', bankId };
 }
 
 export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false } = {}) {
@@ -105,6 +131,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
     muted: Boolean(input.muted),
     volume: clamp(input.volume ?? 0.8, 0, 1),
     fx: normalizeFxStrip(input.fx),
+    source: normalizeTrackSource(input.source),
     sourceId: input.sourceId ? String(input.sourceId) : null,
     sourceName: input.sourceName ? String(input.sourceName).slice(0, 180) : null,
   };

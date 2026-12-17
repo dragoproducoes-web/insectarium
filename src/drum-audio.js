@@ -84,9 +84,10 @@ export class DrumAudioEngine {
     if (group.size === 0) this.chokeGroups.delete(groupName);
   }
 
-  schedule(slot, when) {
+  schedule(slot, when, destination = this.masterGain) {
     if (!this.context) throw new Error('Drum audio engine has been destroyed.');
     if (!slot || typeof slot !== 'object') throw new TypeError('A drum kit slot is required.');
+    if (!destination || typeof destination.connect !== 'function') throw new TypeError('A drum destination audio node is required.');
     if (!Number.isFinite(when) || when < 0) throw new RangeError('Drum event time must be a non-negative audio-clock time.');
     if (!Number.isFinite(slot.level) || slot.level < 0 || slot.level > 1) throw new RangeError('Drum slot level must be between 0 and 1.');
     if (!Number.isFinite(slot.pan) || slot.pan < -1 || slot.pan > 1) throw new RangeError('Drum slot pan must be between -1 and 1.');
@@ -102,8 +103,8 @@ export class DrumAudioEngine {
     if (panner) {
       panner.pan.setValueAtTime(slot.pan, when);
       gain.connect(panner);
-      panner.connect(this.masterGain);
-    } else gain.connect(this.masterGain);
+      panner.connect(destination);
+    } else gain.connect(destination);
 
     const voice = { source, gain, panner, when, chokeGroup: slot.chokeGroup || null, active: true };
     this.activeVoices.add(voice);

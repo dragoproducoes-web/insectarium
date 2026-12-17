@@ -1,7 +1,7 @@
 # INSECTARIUM — Etapa 2.6
 ## BioPunkPrei / Dragon Fly — bancos autorais de som
 
-**Estado:** implementação local concluída; source tree ainda não sincronizado com o GitHub; Pages não atualizado.
+**Estado histórico da 2.6:** os 17 patches estão integrados e publicados na base 2.9. Na 3.0, os patches de pista e fontes bioacústicas passam a poder ser carregados em pistas independentes do sequenciador principal; os dois bancos coexistem na mesma sessão. Veja docs/INSECTARIUM_ETAPA3_0_UNIFIED_SEQUENCER.md.
 
 A 2.6 transforma os motores, objetos bioacústicos e kits existentes em dois vocabulários musicais coerentes. Não é um pacote de imitações zoológicas. É uma curadoria autoral de timbres, envelopes, articulações, padrões e macros de performance, informada por mecanismos documentados.
 
