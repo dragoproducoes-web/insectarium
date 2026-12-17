@@ -31,7 +31,7 @@ test('son clave studies preserve both orientations of the two-bar 3-2 cycle', ()
 
 test('partido-alto focus study isolates the documented fixed-point accents', () => {
   const study = getRhythmStudy('brazilian-partido-alto-ponto-fixo');
-  assert.deepEqual(study.lanes.find(lane => lane.voice === 'shaker').steps, [9, 11]);
+  assert.deepEqual(study.lanes.find(lane => lane.voice === 'shaker').steps, [8, 10]);
   assert.deepEqual(study.lanes.find(lane => lane.voice === 'low-tom').steps, [12]);
   assert.match(study.transcriptionNote, /redução analítica/i);
 });
