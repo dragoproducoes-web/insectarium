@@ -116,7 +116,7 @@ Veja `docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md` para especificação e re
 
 ## Publicação web
 
-A URL `https://dragoproducoes-web.github.io/insectarium/` é a publicação ativa do repositório. Em 17/12/2026, o commit `5abfda333966b42d83371e7a740d9a2f709b7a04` foi compilado e publicado pelo workflow **Publish INSECTARIUM**; os jobs `build` e `deploy` terminaram com sucesso. O job de build executou os testes de preparação do Pages, extraiu/preparou o aplicativo e executou a suíte de testes e verificações de sintaxe. Isso confirma o build e o deploy, mas não substitui teste auditivo humano nem teste físico em Windows/iPhone.
+A URL `https://dragoproducoes-web.github.io/insectarium/` permanece ativa. Atenção: a execução 67 publicou o pacote legado `INSECTARIUM_PAGES.zip`, não a árvore completa 2.7. O commit `f4cefb979093d4e254b2e41eef8384f289911431` corrigiu o workflow para publicar diretamente a árvore completa do repositório e exigir `src/mixer-fx.js` e `src/limiter-worklet.js` no artefato, além de executar `npm test` e `npm run check` sobre o conteúdo publicado. A execução 71 concluiu os jobs `build` e `deploy` com sucesso. O log confirma `npm test`: 183 aprovados, zero falhas; `npm run check` também passou. O artifact publicado contém `src/mixer-fx.js`, `src/mixer-fx-audio.js`, `src/mixer-fx-ui.js`, `src/limiter-worklet.js` e `src/peak-meter.js`. A publicação integral da árvore 2.7 está confirmada. Ainda será necessário teste auditivo humano e teste físico em Windows/iPhone.
 
 
 ## Presets e objetos percussivos (Etapa 2 / Tarefas 1 e 2.2)
@@ -127,7 +127,7 @@ O painel **PRESET LIBRARY** fica logo abaixo dos controles de transporte. Escolh
 
 ## Estado da expansão sonora
 
-Implementado no código publicado: Tarefa 2.1 — biblioteca versionada; Tarefas 2.2A/B — dez vozes DSP e 18 presets; Tarefa 2.3 — editor por peça, browser, A/B e preview; Tarefa 2.4 — kit de dez peças, matriz de bateria, choke groups e disparo pelo scheduler; Tarefa 2.5 — dez objetos bioacústicos; Tarefa 2.6 — bancos BioPunkPrei e Dragon Fly com 17 patches e macros; Tarefa 2.7 — channel strips, FX por pista/DRUM BUS/MASTER, limiter master e peak/RMS meter. A gravação direta no granular e estudos rítmicos documentados permanecem fora do escopo concluído nesta entrega. O rastro está em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`; os planos estão em `docs/superpowers/plans/`.
+Implementado no código-fonte atual do branch `main`: Tarefa 2.1 — biblioteca versionada; Tarefas 2.2A/B — dez vozes DSP e 18 presets; Tarefa 2.3 — editor por peça, browser, A/B e preview; Tarefa 2.4 — kit de dez peças, matriz de bateria, choke groups e disparo pelo scheduler; Tarefa 2.5 — dez objetos bioacústicos; Tarefa 2.6 — bancos BioPunkPrei e Dragon Fly com 17 patches e macros; Tarefa 2.7 — channel strips, FX por pista/DRUM BUS/MASTER, limiter master e peak/RMS meter. A publicação integral dessa árvore está em validação pelo workflow atualizado. A gravação direta no granular e estudos rítmicos documentados permanecem fora do escopo concluído nesta entrega. O rastro está em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`; os planos estão em `docs/superpowers/plans/`.
 
 
 ## Audition DSP de bateria
