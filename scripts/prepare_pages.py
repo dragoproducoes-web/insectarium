@@ -85,7 +85,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         app_js,
         "$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });",
         "$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });",
-        "$('#playBtn').classList.remove('is-playing'); playingStep = -1;",
+        "audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1;",
         label="stop button visual state",
     )
     app_content = app_js.read_text(encoding="utf-8")
