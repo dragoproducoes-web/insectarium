@@ -39,7 +39,7 @@ class PreparePagesTests(unittest.TestCase):
                 '<input id="ambienceSeconds" type="number" min="5" max="60" value="30"><div class="control-grid pitch-range-grid"></div>'
                 if already_patched else
                 '<input id="ambienceSeconds" type="number" min="5" max="120" value="30"><div class="control-grid pitch-tonal-only pitch-range-grid"></div>')
-            audio = ("    const filter = this.ctx.createBiquadFilter();\n"
+            audio = (("    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\n    const resumePromise = this.ctx.resume();\n    await resumePromise;\n" if already_patched else "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\n    await this.ctx.resume();\n") + ("    const filter = this.ctx.createBiquadFilter();\n"
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
                 "    output.connect(filter);\n    filter.connect(envelope);\n"
                 if already_patched or version3 else
