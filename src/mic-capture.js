@@ -81,7 +81,7 @@ export class MicrophoneCapture {
           this.#append(left, right);
           event.outputBuffer.getChannelData(0).fill(0);
           if (event.outputBuffer.numberOfChannels > 1) event.outputBuffer.getChannelData(1).fill(0);
-          if (this.frames >= this.maxSeconds * this.context.sampleRate) this.onState('limit');
+          if (this.frames >= this.maxSeconds * this.context.sampleRate && !this.limitNotified) { this.limitNotified = true; this.onState('limit'); }
         };
       } else {
         throw new Error('Este navegador não oferece AudioWorklet nem ScriptProcessor para captura.');
@@ -128,7 +128,6 @@ export class MicrophoneCapture {
 
   async stop() {
     if (!this.stream && !this.capturing) return null;
-    this.capturing = false;
     if (this.node?.port) {
       await new Promise(resolve => {
         this.stopWaiter = resolve;
@@ -141,6 +140,7 @@ export class MicrophoneCapture {
     }
     if (this.stopTimeout !== null) globalThis.clearTimeout(this.stopTimeout);
     this.stopTimeout = null;
+    this.capturing = false;
     this.#releaseGraph();
     const { left, right, frames } = mergeMicrophoneChunks(this.leftChunks, this.rightChunks);
     this.leftChunks = [];
