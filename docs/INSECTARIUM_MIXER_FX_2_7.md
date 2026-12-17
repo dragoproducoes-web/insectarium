@@ -1,6 +1,6 @@
 # INSECTARIUM — Mixer FX / Etapa 2.7
 
-**Estado:** implementação local na branch `feat/insectarium-stage-2-7-channel-strips`. Não publicada no GitHub Pages.
+**Estado em 17/12/2026:** código integrado ao branch `main` e publicado no GitHub Pages. Commit de publicação: `5abfda333966b42d83371e7a740d9a2f709b7a04`. Workflow `Publish INSECTARIUM`: build e deploy concluídos com sucesso. A validação automatizada executada pelo workflow não substitui teste auditivo humano ou teste físico em Windows/iPhone.
 
 ## O que aparece no aplicativo
 
