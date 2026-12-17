@@ -2,6 +2,14 @@
 
 Data: 17/12/2026
 
+## Estado de integração e publicação — atualização final do dia
+
+- O source tree completo das etapas 2.4, 2.5, 2.6 e 2.7 foi enviado ao repositório `dragoproducoes-web/insectarium` no commit `5abfda333966b42d83371e7a740d9a2f709b7a04`.
+- O workflow **Publish INSECTARIUM** (execução 67) concluiu os jobs `build` e `deploy` com sucesso. O build executou os testes de preparação do Pages, extraiu/preparou o aplicativo e rodou os testes da aplicação e verificações de sintaxe.
+- URL publicada: https://dragoproducoes-web.github.io/insectarium/.
+- O resultado confirma build e deploy. Não confirma teste auditivo humano, compatibilidade física em Windows/iPhone nem inspeção visual independente em navegador.
+- As anotações abaixo que descrevem sincronização/publicação pendente são registros históricos do momento de fechamento de cada etapa; foram superadas por esta integração.
+
 ## Recursos entregues
 
 - Randomizador individual em cada controle de pista e randomização completa da pista.
@@ -163,11 +171,11 @@ Suno Free: duas referências curtas geradas; ambas retornaram percussão de mão
 - Verificação final: `npm test` 156/156; `npm run check`; renderizadores de drums (18), bioacoustics (10) e sound banks (17); `git diff --check`; WAVs PCM 24-bit estéreo 44,1 kHz e pico ≤0,88.
 - HTTP local: 200 para `index.html`, `src/sound-banks.js`, `src/sound-bank-renderer.js` e `sw.js`; 177 IDs HTML únicos. Chromium headless dump-dom excedeu o tempo limite; sem smoke visual ou teste físico Windows/iPhone.
 - Audition ZIP SHA-256: `5f50350637b672a2e07ef48638588b1f4080ca6c64fa37623309ca8e234cb836`.
-- Limites: GitHub source tree/Pages não atualizados; release bloqueado pela sincronização 2.4/2.5. A sincronização das etapas 2.4 e 2.5 continua sendo bloqueio obrigatório de release.
+- Limites registrados naquele fechamento: source tree e Pages ainda não atualizados. Esse bloqueio foi superado pela integração e publicação descritas no início deste documento.
 
 ## Etapa 2.7 — Channel Strips e Master FX (17/12/2026)
 
-**IMPLEMENTAÇÃO LOCAL — PUBLICAÇÃO PENDENTE**
+**IMPLEMENTADA, INTEGRADA AO MAIN E PUBLICADA NO GITHUB PAGES — 17/12/2026**
 
 - `src/mixer-fx.js`: schema de FX v4, defaults flat/bypass, ranges limitados e rejeição de valores não finitos.
 - `src/mixer-fx-audio.js`: EQ biquad de sete bandas, compressor, reverb convolutivo determinístico, delay com feedback limitado e limpeza de nós.
