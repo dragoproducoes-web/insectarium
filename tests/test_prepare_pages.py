@@ -89,6 +89,7 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("const liveRandomizers = new Map()", app_source)
             self.assertIn("function setupLiveRandomizers()", app_source)
             self.assertIn("setInterval(tickLiveRandomizers, rate)", app_source)
+            self.assertIn("audio.stop(); $('#playBtn').classList.remove('is-playing')", app_source)
             self.assertIn(".live-btn.is-live", (output / "styles.css").read_text())
 
     def test_accepts_already_patched_archive(self):
