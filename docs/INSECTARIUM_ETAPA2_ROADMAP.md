@@ -47,9 +47,9 @@ O Traité des objets musicaux (1966), de Pierre Schaeffer, serve como método pa
 **IMPLEMENTADA NO PACOTE WINDOWS LOCAL — NÃO PUBLICADA NO GITHUB PAGES**
 
 - DRUM PIECE LAB: browser por família/voz, presets de fábrica e locais, controles dinâmicos a partir dos ranges DSP, A/B, reset e preview isolado.
-- Save / Apply to Editor / Duplicate / Import / Export usando o schema versionado `drum-piece` e o store existente. Apply carrega no editor, sem alterar sessão ou sequenciador.
+- Save / Apply to Editor / Duplicate / Import / Export usando o schema versionado `drum-piece` e o store existente. O importador dedicado recusa outros tipos antes de persistir. Apply carrega no editor, sem alterar sessão ou sequenciador.
 - Preview em AudioContext dedicado, start no relógio de áudio, stop/cancelamento inclusive durante resume pendente e desconexão dos nós.
 - Service worker v2 inclui `src/drums.js` e `src/drum-editor.js`.
-- Verificação local do pacote: `npm test` 85/85; `npm run check` aprovado.
+- Verificação local do pacote: `npm test` 86/86; `npm run check` aprovado.
 - Chromium headless travou antes de renderizar DOM; smoke visual e testes físicos Windows/iPhone ainda pendentes.
 - Código executável completo entregue no pacote ZIP local. Esta branch GitHub registra design, plano e estado da etapa; os arquivos de aplicação ainda não foram sincronizados nesta branch.
