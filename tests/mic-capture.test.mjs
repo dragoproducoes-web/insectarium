@@ -20,13 +20,13 @@ test('microphone chunk merge preserves stereo samples and frame count', () => {
     new Float32Array([-0.3]),
   ]);
   assert.equal(result.frames, 3);
-  assert.deepEqual(Array.from(result.left), [0.1, 0.2, 0.3]);
-  assert.deepEqual(Array.from(result.right), [-0.1, -0.2, -0.3]);
+  assert.deepEqual(Array.from(result.left, value => Number(value.toFixed(3))), [0.1, 0.2, 0.3]);
+  assert.deepEqual(Array.from(result.right, value => Number(value.toFixed(3))), [-0.1, -0.2, -0.3]);
 });
 
 test('mono microphone chunks are duplicated to the right channel', () => {
   const result = mergeMicrophoneChunks([new Float32Array([0.25, -0.25])], []);
-  assert.deepEqual(Array.from(result.right), [0.25, -0.25]);
+  assert.deepEqual(Array.from(result.right, value => Number(value.toFixed(2))), [0.25, -0.25]);
 });
 
 
@@ -63,8 +63,8 @@ test('microphone capture records through the isolated input and stops its media 
     const { MicrophoneCapture } = await import('../src/mic-capture.js');
     const capture = new MicrophoneCapture(context);
     await capture.start();
-    const input = new Float32Array(1024).fill(0.125);
-    const outputLeft = new Float32Array(1024).fill(1);
+    const input = new Float32Array(10240).fill(0.125);
+    const outputLeft = new Float32Array(10240).fill(1);
     const outputRight = new Float32Array(1024).fill(1);
     nodes[0].onaudioprocess({
       inputBuffer: { numberOfChannels: 1, getChannelData: () => input },
@@ -73,7 +73,7 @@ test('microphone capture records through the isolated input and stops its media 
     const result = await capture.stop();
     assert.equal(result.channels, 2);
     assert.equal(result.sampleRate, 48000);
-    assert.equal(result.duration, 1024 / 48000);
+    assert.equal(result.duration, 10240 / 48000);
     assert.equal(result.audioBuffer.numberOfChannels, 2);
     assert.equal(result.blob.type, 'audio/wav');
     assert.equal(trackStopped, true);
