@@ -57,7 +57,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     _ensure_patch(audio_js,
         "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();",
         "    const filter = this.ctx.createBiquadFilter();",
-        "    output.connect(filter);", label="audio filter connection")
+        "    filter.connect(envelope);", label="audio filter connection")
     _ensure_patch(audio_js,
         "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n",
         "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n    output.connect(filter);\n    filter.connect(envelope);\n",
