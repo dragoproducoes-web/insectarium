@@ -10,7 +10,7 @@ Data: 17/12/2026
 - Verificação local final: 210/210 testes Node, `npm run check`, 5/5 testes Python Pages. Renderizadores: 18 vozes de bateria, 10 objetos e 17 patches de bancos.
 - Auditoria Suno: duas faixas de estudo existentes não comprovaram 7/8; a conta conectada Free não oferece Sounds. Nenhum crédito foi gasto e nenhuma faixa foi promovida indevidamente a referência validada.
 - Limites científicos: objetos são abstrações procedurais, não gravações ou identificação taxonômica; Ewe standard pattern não é exclusivo de Agbadza; partido-alto e tīntāl têm suas reduções/representações explicitadas.
-- Estado: branch e documentação prontos para CI/PR; merge/deploy e testes humanos ainda pendentes.
+- Estado: PR #13 mergeada em 17/12/2026 (commit `2642f44c72e2e54c3e41eed98f7e04660c386283`). GitHub Actions run `50183809107` confirmou build completo, testes e artifact Pages; workflow `pages build and deployment` run `50183807163` concluiu com sucesso o deploy. A validação humana/auditiva e testes físicos Windows/iPhone/Safari continuam pendentes.
 
 Consulte `docs/INSECTARIUM_ETAPA3_0_UNIFIED_SEQUENCER.md` e `docs/PROMPT_MESTRE_INSECTARIUM_3_0_RELEASE.md`.
 
