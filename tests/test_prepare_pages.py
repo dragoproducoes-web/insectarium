@@ -47,6 +47,18 @@ class PreparePagesTests(unittest.TestCase):
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
             app = ("    const sampleRate = buffer.sampleRate;\n  const primaryGroupSteps = session.beatUnit === 8 ? 6 : 4;\n  step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));\n$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });\n" if already_patched else "    const sampleRate = 44100;\n  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {\n  step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}`;\n  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);\n$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });\n")
+            app += (
+                "\\nlet playingStep = -1;\\n"
+                "function randomizeWholeTrack() {\\n"
+                "  showToast(\x60\x24{track.name} · ALL PARAMETERS RANDOMIZED\x60);\\n"
+                "}\\n"
+                "function updateInspector() {\\n"
+                "  syncPitchEditor();\\n"
+                "  updateWaveform();\\n"
+                "}\\n\\n"
+                "function updateWaveform() {}\\n"
+                "function bindControls() {}\\n"
+            )
             zf.writestr("INSECTARIUM_WINDOWS/src/app.js", app)
             core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
             zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
@@ -73,6 +85,11 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("version: 2", core)
             self.assertIn("const root = mode === 'tonal' ?", (output / "src/music-theory.js").read_text())
             self.assertIn(".step.beat-start", (output / "styles.css").read_text())
+            app_source = (output / "src/app.js").read_text()
+            self.assertIn("const liveRandomizers = new Map()", app_source)
+            self.assertIn("function setupLiveRandomizers()", app_source)
+            self.assertIn("setInterval(tickLiveRandomizers, rate)", app_source)
+            self.assertIn(".live-btn.is-live", (output / "styles.css").read_text())
 
     def test_accepts_already_patched_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
