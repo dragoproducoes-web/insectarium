@@ -11,9 +11,9 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 | 2.4 | Composição de kits, choke groups em tempo real e integração ao scheduler | Concluída no pacote local; 10 slots, 3 kits factory, choke real e scheduler; 120/120 testes; sincronização remota e browser/device smoke pendentes |
 | 2.5 | Dez objetos bioacústicos sintetizados, editor, preview e documentação | **Concluída no pacote local; 138/138 testes; 10 WAVs e audition renderizados; GitHub/Pages e browser/device smoke pendentes** |
 | 2.6 | Bancos autorais BioPunkPrei e Dragon Fly | **Concluída localmente; 17 patches, 4 macros por patch, audition renderizado; GitHub/Pages e browser/device smoke pendentes** |
-| 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Pendente |
-| 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Implementada em branch isolada; CI 187/187 + syntax check aprovados; aguardando merge e teste físico |
-| 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Pendente |
+| 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Integrada e publicada com a base 2.8; 183/183 testes + syntax check aprovados |
+| 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Mergeada/publicada; CI 187/187 + 5 testes Python + syntax check; teste físico pendente |
+| 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Implementação em branch isolada; TDD e documentação adicionados; CI/revisão/publicação pendentes |
 | 2.10 | Consolidação dos ZIPs Windows/Pages, testes de navegador e dispositivos, publicação | Pendente |
 
 ## Regras de continuidade
@@ -152,7 +152,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 ## Etapa 2.8 — Microphone Capture → Granular (17/12/2026)
 
-**IMPLEMENTAÇÃO EM BRANCH ISOLADA — NÃO PUBLICADA**
+**MERGEADA E PUBLICADA NO MAIN (17/12/2026); TESTE FÍSICO PENDENTE**
 
 - Novo módulo src/mic-capture.js: captura de entrada de microfone via getUserMedia, sem monitoramento e sem roteamento pelo master; AudioWorklet com fallback ScriptProcessor; processamento do navegador (echo cancellation, noise suppression e auto gain) explicitamente desativado.
 - Novo src/mic-recorder-worklet.js: captura estéreo em blocos PCM, transferência de buffers, limite de 180 s e flush do bloco final ao parar.
@@ -163,7 +163,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 ## Etapa 2.7 — Channel Strips e Master FX (17/12/2026)
 
-**IMPLEMENTADA NO PACOTE WINDOWS LOCAL — GITHUB/PAGES PENDENTES**
+**INTEGRADA AO SOURCE TREE PUBLICADO (2.8); TESTE FÍSICO PENDENTE**
 
 - Channel strips independentes para cada pista tonal, drum bus (dez vozes) e master.
 - EQ de sete estágios, compressor, reverb procedural convolutivo, delay livre/sincronizado ao BPM, limiter look-ahead linked-stereo e peak/RMS meter.
@@ -174,3 +174,14 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 - Verificações pendentes de fechamento: suíte completa e `npm run check` finais, renders regressivos, HTTP e auditoria final. Browser smoke Chromium expirou em 30 s; testes físicos Windows/iPhone não executados.
 
 **Research boundary:** os módulos são DSP de Web Audio, não AU nativo. O peak meter é sample-peak/RMS, não true-peak. O fallback de limiter é um compressor de segurança, não brickwall.
+
+
+## Etapa 2.9 — Documented Rhythm Studies (17/12/2026)
+
+**IMPLEMENTAÇÃO EM BRANCH ISOLADA — CI E DEPLOY PENDENTES**
+
+- Cinco estudos: Agbadza Ewe (linha-guia de 12 pulsos), son clave 3–2 e 2–3, ponto fixo analítico do partido-alto e tīntāl de 16 mātrā.
+- Cada item contém contexto, guia de escuta, grade de estudo, limites explícitos da adaptação e fontes acadêmicas/primárias com links.
+- LOAD INTO DRUM KIT substitui os padrões de bateria com confirmação, adapta a grade ao ciclo completo e preserva BPM, parâmetros/timbres, níveis, pan e pistas de síntese.
+- O relógio de áudio, scheduler, lookahead e swing permanecem inalterados.
+- Testes adicionados antes da implementação para catálogo, fórmulas, ciclos, bols, validação e preservação da sessão. Ver docs/INSECTARIUM_RHYTHM_STUDIES_2_9.md.
