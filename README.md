@@ -16,13 +16,9 @@ Abrir: https://dragoproducoes-web.github.io/insectarium/
 
 ## Windows 10/11
 
-1. Baixe o pacote INSECTARIUM_WINDOWS.zip.
-2. Extraia o arquivo.
-3. Abra a pasta INSECTARIUM_WINDOWS.
-4. Execute ABRIR_INSECTARIUM_WINDOWS.bat.
-5. Mantenha a janela do terminal aberta enquanto usa o instrumento.
-
-Requer Python 3 instalado. Não exige pip nem bibliotecas Python adicionais.
+1. A versão generativa desta etapa está publicada no GitHub Pages e funciona no navegador.
+2. O pacote INSECTARIUM_WINDOWS.zip no repositório ainda corresponde à versão anterior; não use esse ZIP para testar os novos recursos.
+3. O pacote Windows será atualizado após a validação final do build web.
 
 ## Linux
 
