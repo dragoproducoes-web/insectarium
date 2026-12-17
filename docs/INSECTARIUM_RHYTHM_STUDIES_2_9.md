@@ -10,10 +10,10 @@ Acrescentar ao INSECTARIUM um pequeno atlas de estudos rítmicos documentados. C
 
 - Ciclo: 12 pulsos; agrupamento temporal 2+2+1+2+2+2+1.
 - Representação na grade: 12/8 técnico, 24 subdivisões; ataques nos índices [0, 4, 8, 10, 14, 18, 22].
-- Contexto: Agbadza é uma prática de canto, dança e percussão Ewe. O gankogui, palmas, chocalho, tambores de apoio, tambor-líder e dança participam da organização temporal.
+- Contexto: Agbadza é uma prática de canto, dança e percussão Ewe. O gankogui, palmas, chocalho, tambores de apoio, tambor-líder e dança participam da organização temporal. A fórmula chamada standard pattern circula em vários repertórios Ewe e da África Ocidental; não é exclusiva de Agbadza nem descreve todas as suas variantes.
 - Limite: o módulo sintetiza apenas uma linha-guia para estudo. METAL PERCUSSION é substituto sonoro, não uma emulação do gankogui nem um arranjo completo de Agbadza.
 
-Fontes: Jeff Pressing, “Rhythmic design in the support drums of Agbadza”, African Music 6(3), 1983, DOI 10.21504/amj.v6i3.1165; David Locke, “An Approach to Musical Rhythm in Agbadza”, em Thought and Play in Musical Rhythm, Oxford University Press, 2019, pp. 100–145, DOI 10.1093/oso/9780190841485.003.0005.
+Fontes: Jeff Pressing, “Rhythmic design in the support drums of Agbadza”, African Music 6(3), 1983, DOI 10.21504/amj.v6i3.1165; David Locke, “An Approach to Musical Rhythm in Agbadza”, em Thought and Play in Musical Rhythm, Oxford University Press, 2019, pp. 100–145, DOI 10.1093/oso/9780190841485.003.0005; David Locke, “Yewevu in the Metric Matrix”, Music Theory Online 16(4), 2010, https://mtosmt.org/issues/mto.10.16.4/mto.10.16.4.locke.php (análise da fórmula de sete ataques).
 
 ### 2–3. Son cubano — son clave 3–2 e 2–3
 
