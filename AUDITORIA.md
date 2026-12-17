@@ -206,4 +206,22 @@ Arquitetura implementada nesta branch:
 
 Arquivos novos: src/mic-capture.js, src/mic-recorder-worklet.js, tests/mic-capture.test.mjs. Arquivos integrados: src/app.js, index.html, styles.css, package.json, sw.js.
 
-**Verificação automatizada:** GitHub Actions run 78 (17/12/2026), job build concluído com sucesso; 5 testes Python de preparação Pages aprovados; suíte Node: 187/187 aprovados, zero falhas; npm run check aprovado; artifact de build criado. O deploy foi corretamente ignorado por se tratar de pull request.\n\n**Limites ainda pendentes:** não houve captura real de microfone, inspeção visual em navegador nem teste físico em Windows/iPhone/Safari iOS nesta sessão. A etapa não deve ser considerada validada em hardware antes desses testes.
+**Verificação automatizada:** GitHub Actions run 78 (17/12/2026), job build concluído com sucesso; 5 testes Python de preparação Pages aprovados; suíte Node: 187/187 aprovados, zero falhas; npm run check aprovado; artifact de build criado. O deploy foi corretamente ignorado por se tratar de pull request.
+
+**Limites ainda pendentes:** não houve captura real de microfone, inspeção visual em navegador nem teste físico em Windows/iPhone/Safari iOS nesta sessão. A etapa não deve ser considerada validada em hardware antes desses testes.
+
+
+## Etapa 2.9 — Documented Rhythm Studies (branch isolada)
+
+Implementação proposta nesta branch:
+- src/rhythm-studies.js: catálogo imutável com cinco estudos (Agbadza Ewe, son clave 3–2 e 2–3, ponto fixo do partido-alto e tīntāl), metadados, fontes, contexto, guia de escuta, notas de transcrição e validador de índices/métrica/vozes.
+- UI Documented Rhythm Studies: grade visual, seleção de estudo, contexto, guia, limitações e links para fontes acadêmicas/primárias.
+- LOAD INTO DRUM KIT exige confirmação; adapta a métrica para representar o ciclo completo; preserva BPM, timbres/parameters, níveis, pan e pistas tonais; substitui intencionalmente os padrões das dez peças.
+- O scheduler e o relógio de áudio existentes não são modificados.
+- Son clave 3–2/2–3 usa dois compassos de 4/4 numa grade técnica 8/4; tīntāl usa 16 mātrā numa grade técnica 16/4; essas grades não são apresentadas como notação tradicional.
+- A linha de Agbadza é um modelo da fórmula de intervalos 2+2+1+2+2+2+1; o partido-alto é uma redução analítica do ponto fixo descrito por Graeff; os sons disponíveis são substitutos sintéticos, não emulações autênticas de gankogui, pandeiro ou tabla.
+- Documentação: docs/INSECTARIUM_RHYTHM_STUDIES_2_9.md.
+
+**TDD / CI:** primeiro workflow RED falhou como esperado por módulo ausente; após implementação, o workflow encontrou três regressões de cache antigo e uma expectativa incorreta do estudo do ponto fixo. As expectativas foram corrigidas. GitHub Actions run 92: 5/5 testes Python de preparação Pages, 195/195 testes Node, zero falhas, npm run check aprovado e artifact github-pages criado (242,074 bytes). Como a execução ocorreu em pull_request, deploy foi ignorado; o artifact não é ainda a publicação em produção.
+
+**Limites:** não houve smoke visual em navegador real, audição humana nem teste físico Windows/iPhone/Safari nesta sessão. Revisão do diff e merge ainda pendentes.

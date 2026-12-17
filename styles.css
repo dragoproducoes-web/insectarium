@@ -525,3 +525,39 @@ select { background:#26342b; color:var(--text); border:1px solid var(--line); bo
   .mic-capture-actions .btn, .mic-review-actions .btn { flex:1 1 auto; }
   .mic-capture-status { flex-basis:100%; padding-top:3px; }
 }
+
+/* 2.9 — documented rhythm studies */
+.rhythm-study-panel { padding:15px; margin-bottom:13px; }
+.rhythm-study-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:12px; }
+.rhythm-study-heading p { color:var(--muted); font-size:9px; margin:6px 0 0; line-height:1.5; }
+.rhythm-study-status { color:var(--teal); font-size:8px; letter-spacing:.12em; white-space:nowrap; }
+.rhythm-study-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto; align-items:end; gap:10px; margin-bottom:12px; }
+.rhythm-study-toolbar label { display:grid; gap:5px; color:var(--muted); font-size:8px; letter-spacing:.1em; }
+.rhythm-study-toolbar select { width:100%; }
+.rhythm-study-meta { display:grid; gap:4px; min-width:0; }
+.rhythm-study-meta strong { color:var(--lime); font-size:9px; letter-spacing:.08em; }
+.rhythm-study-meta span,.rhythm-study-meta small { color:var(--muted); font-size:8px; line-height:1.4; }
+.rhythm-study-grid { display:grid; gap:7px; padding:10px; border:1px solid var(--line); border-radius:7px; background:#111a15; overflow-x:auto; }
+.rhythm-study-lane { display:grid; grid-template-columns:minmax(82px,110px) minmax(0,1fr); align-items:center; gap:8px; min-width:520px; }
+.rhythm-study-lane-name { color:var(--muted); font-size:8px; letter-spacing:.06em; overflow:hidden; text-overflow:ellipsis; }
+.rhythm-study-cells { display:grid; grid-template-columns:repeat(var(--rhythm-step-count), minmax(5px,1fr)); gap:2px; }
+.rhythm-study-cell { height:18px; min-width:0; border:1px solid #334238; border-radius:2px; background:#243229; }
+.rhythm-study-cell.is-hit { background:var(--lime); border-color:var(--lime); box-shadow:0 0 5px rgba(212,237,104,.12); }
+.rhythm-study-cell.is-group-start { border-left:2px solid #84966b; }
+.rhythm-study-reading { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:13px; }
+.rhythm-study-reading article { min-width:0; padding:10px; border:1px solid var(--line); border-radius:6px; background:#1a2820; }
+.rhythm-study-reading p { color:#c1cdbf; font-size:9px; line-height:1.6; margin:6px 0 0; }
+.rhythm-study-source-block { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.rhythm-study-source-block ol { margin:7px 0 0; padding-left:18px; display:grid; gap:6px; }
+.rhythm-study-source-block li { color:var(--muted); font-size:8px; line-height:1.5; }
+.rhythm-study-source-block a { color:var(--teal); text-decoration:underline; text-underline-offset:2px; }
+.rhythm-study-note { color:var(--muted); font-size:8px; line-height:1.6; margin:11px 0 0; }
+@media (max-width:760px) {
+ .rhythm-study-toolbar { grid-template-columns:1fr; align-items:stretch; }
+ .rhythm-study-toolbar .btn { width:100%; }
+ .rhythm-study-reading { grid-template-columns:1fr; }
+ .rhythm-study-heading { align-items:flex-start; }
+ .rhythm-study-status { padding-top:4px; }
+}
+
+.rhythm-study-bols { color:var(--lime); font-size:9px; line-height:1.7; letter-spacing:.04em; padding:8px 10px; margin:8px 0 0; border-left:2px solid var(--teal); background:#1a2820; overflow-wrap:anywhere; }

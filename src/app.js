@@ -10,6 +10,7 @@ import { BIOACOUSTIC_OBJECTS, BIOACOUSTIC_PARAMETER_RANGES, createBioacousticPar
 import { SOUND_BANKS, getSoundBank, getBankPatch, getPatchMacroDefaults, applyPatchMacros } from './sound-banks.js';
 import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue } from './mixer-fx-ui.js';
 import { MicrophoneCapture } from './mic-capture.js';
+import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studies.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -36,6 +37,7 @@ let selectedSoundBankId = 'biopunkprei';
 let selectedSoundPatchId = 'biopunkprei-chitin-pulse';
 let soundBankMacroValues = {};
 let selectedMixerChannel = null;
+let selectedRhythmStudyId = RHYTHM_STUDIES[0].id;
 let mixerMeterFrame = null;
 const bioacousticPreview = new BioacousticPreview({ onState: state => {
   const status = $('#bioacousticStatus');
@@ -696,6 +698,8 @@ function bindControls() {
   bindMixerControls();
   bindDrumEditorControls();
   bindDrumKitControls();
+  $('#rhythmStudySelect').addEventListener('change', () => { selectedRhythmStudyId = $('#rhythmStudySelect').value; renderRhythmStudy(); });
+  $('#loadRhythmStudyBtn').addEventListener('click', loadSelectedRhythmStudy);
   bindBioacousticControls();
   $('#libraryBtn').addEventListener('click', openLibrary);
   $('#closeLibraryBtn').addEventListener('click', closeLibrary);
@@ -1782,6 +1786,81 @@ const BIOACOUSTIC_PARAMETER_LABELS = Object.freeze({
   modulation: ['MODULATION', 'Depth of periodic movement'], brightness: ['BRIGHTNESS', 'Spectral brightness'],
 });
 
+function renderRhythmStudy() {
+  const select = $('#rhythmStudySelect');
+  if (!select.options.length) {
+    select.replaceChildren(...RHYTHM_STUDIES.map(study => new Option(study.title, study.id)));
+  }
+  select.value = selectedRhythmStudyId;
+  const study = getRhythmStudy(selectedRhythmStudyId);
+  $('#rhythmStudyTradition').textContent = study.tradition.toUpperCase();
+  $('#rhythmStudyMeter').textContent = `${study.cycleSteps} GRID STEPS · ${study.meter.beatsPerBar}/${study.meter.beatUnit} TECHNICAL GRID`;
+  $('#rhythmStudyGrouping').textContent = `${study.region} · ${study.grouping} · tempo de estudo: ${study.tempoHint} BPM`;
+  $('#rhythmStudyContext').textContent = study.context;
+  $('#rhythmStudyListening').textContent = study.listeningGuide;
+  $('#rhythmStudyTranscription').textContent = study.transcriptionNote;
+  const grid = $('#rhythmStudyGrid');
+  grid.replaceChildren();
+  grid.style.setProperty('--rhythm-step-count', String(study.cycleSteps));
+  const stepsPerBeat = 16 / study.meter.beatUnit;
+  for (const lane of study.lanes) {
+    const row = document.createElement('div'); row.className = 'rhythm-study-lane';
+    const name = document.createElement('span'); name.className = 'rhythm-study-lane-name';
+    name.textContent = lane.voice.toUpperCase().replaceAll('-', ' ');
+    name.title = lane.role;
+    const cells = document.createElement('div'); cells.className = 'rhythm-study-cells';
+    const active = new Set(lane.steps);
+    for (let index = 0; index < study.cycleSteps; index += 1) {
+      const cell = document.createElement('span');
+      cell.className = `rhythm-study-cell${active.has(index) ? ' is-hit' : ''}${index % stepsPerBeat === 0 ? ' is-group-start' : ''}`;
+      cell.title = `Step ${index + 1}${active.has(index) ? ' · attack' : ''}`;
+      cell.setAttribute('aria-label', `Step ${index + 1}${active.has(index) ? ', attack' : ', rest'}`);
+      cells.append(cell);
+    }
+    row.append(name, cells); grid.append(row);
+  }
+  const bols = $('#rhythmStudyBols');
+  if (study.bols) {
+    bols.classList.remove('hidden');
+    bols.textContent = study.bols.map((bol, index) => [0, 4, 8, 12].includes(index) && index > 0 ? `| ${bol}` : bol).join(' ');
+  } else {
+    bols.classList.add('hidden'); bols.textContent = '';
+  }
+  const sources = $('#rhythmStudySources');
+  sources.replaceChildren();
+  for (const source of study.sources) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = source.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = `${source.author} (${source.year}) — ${source.title}`;
+    const detail = document.createElement('span'); detail.textContent = ` · ${source.publication}. ${source.type}.`;
+    item.append(link, detail); sources.append(item);
+  }
+  $('#rhythmStudyStatus').textContent = 'DOCUMENTED STUDY / READY';
+}
+
+function loadSelectedRhythmStudy() {
+  const study = getRhythmStudy(selectedRhythmStudyId);
+  const message = `Carregar “${study.title}” no DRUM KIT? Isso substituirá os padrões atuais das dez peças e ajustará a métrica da sessão para ${study.meter.beatsPerBar}/${study.meter.beatUnit}. BPM, timbres, níveis, pan e pistas de síntese serão preservados.`;
+  if (!confirm(message)) return;
+  try {
+    if (audio.playing) {
+      stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing');
+      playingStep = -1; paintPlayhead();
+    }
+    session = applyRhythmStudy(session, study.id);
+    audio.setSession(session);
+    syncSessionControls();
+    renderMatrix(); renderDrumKitMatrix(); updateInspector();
+    queueSave();
+    $('#rhythmStudyStatus').textContent = 'STUDY LOADED INTO DRUM KIT';
+    showToast(`RHYTHM STUDY LOADED · ${study.title}`);
+  } catch (error) {
+    $('#rhythmStudyStatus').textContent = 'LOAD ERROR';
+    showToast(`Não foi possível carregar o estudo: ${error.message}`);
+  }
+}
+
 function renderBioacousticLab() {
   const select = $('#bioacousticObjectSelect');
   if (!select.options.length) select.replaceChildren(...BIOACOUSTIC_OBJECTS.map(item => new Option(`${item.name} / ${item.family}`, item.id)));
@@ -1859,6 +1938,7 @@ async function initialize() {
   audio.setSession(session);
   renderBioacousticLab();
   renderSoundBankBrowser();
+  renderRhythmStudy();
   syncSessionControls();
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); await refreshLibrary();
   setStatus('ENGINE READY / 44.1 kHz · STEREO');
