@@ -29,7 +29,7 @@
   <script>
   (() => {
     const ARCHIVE_URL = './INSECTARIUM_PAGES.zip?v=1';
-    const PREFIX = 'INSECTARIUM_WINDOWS/';
+    const PREFIX = '';
     const textDecoder = new TextDecoder();
     const bySuffix = (files, suffix) => {
       const value = files.get(PREFIX + suffix);
@@ -93,14 +93,36 @@
       const files = await unzip(await response.arrayBuffer());
       let html = textDecoder.decode(bySuffix(files, 'index.html'));
       html = html.replace('id="ambienceSeconds" type="number" min="5" max="120"', 'id="ambienceSeconds" type="number" min="5" max="60"');
-      const css = textDecoder.decode(bySuffix(files, 'styles.css'));
+      html = html.replace('class="control-grid pitch-tonal-only pitch-range-grid"', 'class="control-grid pitch-range-grid"');
+      let css = textDecoder.decode(bySuffix(files, 'styles.css'));
+      if (!css.includes('.step.beat-start { border-left-color:#6b7d53; }')) css += "\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\n.step-header.beat-start { color:var(--lime); font-weight:900; }\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\n.step.beat-start { border-left-color:#6b7d53; }\n";
       let coreText = textDecoder.decode(bySuffix(files, 'src/core.js'));
-      const musicText = textDecoder.decode(bySuffix(files, 'src/music-theory.js'));
+      let musicText = textDecoder.decode(bySuffix(files, 'src/music-theory.js'));
+      musicText = musicText.replace(
+        "  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';",
+        "  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;"
+      );
       const core = new TextEncoder().encode(coreText);
       const storage = bySuffix(files, 'src/storage.js');
       let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
       let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
       appText = appText.replace("    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;");
+      appText = appText.replace(
+        "  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
+        "  const stepsPerBeat = 16 / session.beatUnit;\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {"
+      );
+      appText = appText.replace(
+        "step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;",
+        "step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;"
+      );
+      appText = appText.replace(
+        "step.type = 'button'; step.className = `step${active ? ' active' : ''}`;",
+        "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;"
+      );
+      appText = appText.replace(
+        "  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);",
+        "  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));"
+      );
       const worklet = bySuffix(files, 'src/recorder-worklet.js');
       const oldFilterStart = "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();";
       const newFilterStart = "    const filter = this.ctx.createBiquadFilter();";
