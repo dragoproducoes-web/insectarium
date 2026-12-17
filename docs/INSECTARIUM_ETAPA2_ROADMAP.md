@@ -16,6 +16,8 @@ Atualizado em 2026-12-17. Fonte de verdade do estado das subdivisões; não remo
 | 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Pendente |
 | 2.10 | Consolidação dos ZIPs Windows/Pages, testes de navegador e dispositivos, publicação | Pendente |
 
+Issue ativa da próxima subdivisão: [#3 — editor de bateria, browser de presets e audition](https://github.com/dragoproducoes-web/insectarium/issues/3).
+
 ## Regras de continuidade
 
 - A Tarefa 1 continua preservada no pacote Windows entregue na etapa anterior.
