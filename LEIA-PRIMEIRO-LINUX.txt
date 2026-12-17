@@ -1,0 +1,18 @@
+INSECTARIUM — VERSAO PORTATIL LINUX
+NAO usa pip, venv, sudo nem instalacao de bibliotecas.
+Requer apenas Python 3 e um navegador moderno (Firefox/Chrome).
+
+1. Extraia o ZIP.
+2. Entre na pasta INSECTARIUM_LINUX_PORTATIL.
+3. Clique com o botao direito em ABRIR_INSECTARIUM_LINUX.sh.
+4. Escolha Executar como programa.
+5. Mantenha o terminal aberto durante o uso. Ctrl+C encerra.
+
+Se o clique nao funcionar, abra um terminal nesta pasta e rode:
+bash ABRIR_INSECTARIUM_LINUX.sh
+
+O navegador abrirá http://127.0.0.1:8765 automaticamente.
+
+A biblioteca RECORDINGS fica no armazenamento local do navegador.
+Exporte seus WAVs para uma pasta normal do computador pelo botao Export.
+Nao precisa de internet depois de extrair o ZIP.

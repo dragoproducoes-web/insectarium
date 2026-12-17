@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+
+test('versions the offline cache when adding the drum editor modules', () => {
+  assert.match(serviceWorker, /insectarium-iphone-v7/);
+});
+
+test('pre-caches the DSP and editor modules required by the application shell', () => {
+  assert.match(serviceWorker, /\.\/src\/drums\.js/);
+  assert.match(serviceWorker, /\.\/src\/drum-editor\.js/);
+});
+
+test('pre-caches the drum kit model and audio engine modules', () => {
+  assert.match(serviceWorker, /\.\/src\/drum-kit\.js/);
+  assert.match(serviceWorker, /\.\/src\/drum-audio\.js/);
+});
+
+test('pre-caches the bioacoustic object renderer required by the new lab', () => {
+  assert.match(serviceWorker, /\.\/src\/bioacoustics\.js/);
+});
+
+test('includes the bioacoustic module and audition renderer in the syntax verification command', async () => {
+  const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(packageJson.scripts.check, /src\/bioacoustics\.js/);
+  assert.match(packageJson.scripts.check, /scripts\/render-bioacoustics\.mjs/);
+  assert.match(packageJson.scripts['render:bioacoustics'], /render-bioacoustics\.mjs/);
+});

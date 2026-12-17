@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue } from '../src/mixer-fx-ui.js';
+import { readFile } from 'node:fs/promises';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+
+test('mixer exposes EQ, compressor, reverb, delay, master limiter and stereo meter regions', () => {
+  assert.deepEqual(FX_MODULES.map(module => module.key), ['eq', 'compressor', 'reverb', 'delay', 'limiter']);
+  const delay = FX_MODULES.find(module => module.key === 'delay');
+  assert.ok(delay.fields.some(field => field[0] === 'sync'));
+  assert.ok(delay.fields.some(field => field[0] === 'division'));
+  assert.ok(delay.fields.some(field => field[0] === 'timeMs'));
+  assert.match(html, /id="mixerChannelSelect"/);
+  assert.match(html, /id="fxModuleGrid"/);
+  assert.match(html, /id="mixerLeftMeter"/);
+  assert.match(html, /id="mixerRightMeter"/);
+  assert.match(html, /id="mixerPeakHold"/);
+  assert.match(html, /id="mixerLimiterMode"/);
+});
+
+test('frequency slider mapping is logarithmic and round-trips the audible range', () => {
+  for (const [frequency, minimum, maximum] of [[20,20,20000],[1000,20,20000],[18000,100,18000]]) {
+    const slider = frequencyToSlider(frequency, minimum, maximum);
+    assert.ok(Math.abs(sliderToFrequency(slider, minimum, maximum) - frequency) / frequency < 0.01);
+  }
+  assert.ok(frequencyToSlider(200, 20, 20000) < frequencyToSlider(2000, 20, 20000));
+});
+
+test('FX controls display musical units instead of raw normalized values', () => {
+  assert.equal(formatFxValue(0.5, 'percent'), '50%');
+  assert.equal(formatFxValue(3.5, 'ratio'), '3.5:1');
+  assert.equal(formatFxValue(440, 'log'), '440 Hz');
+  assert.equal(formatFxValue(true, 'toggle'), 'SYNC');
+});
+
+test('mixer uses responsive channel strips and explicit sample-peak disclosure', () => {
+  assert.match(styles, /\.fx-module-grid/);
+  assert.match(styles, /@media\(max-width:480px\)/);
+  assert.match(html, /Sample peak \/ RMS/);
+  assert.match(html, /Não é medidor true-peak ITU/);
+});
+
+test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
+  assert.match(serviceWorker, /insectarium-iphone-v7/);
+  for (const asset of ['mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
+});

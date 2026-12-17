@@ -4,179 +4,291 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101713">
-  <title>INSECTARIUM — carregando instrumento</title>
-  <style>
-    :root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background:#101713; color:#e9eee4; }
-    * { box-sizing:border-box; }
-    body { min-height:100vh; margin:0; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 50% -20%,#293b2b 0,transparent 55%),#101713; }
-    .loading { width:min(520px,100%); border:1px solid #435342; border-radius:12px; padding:28px; background:#18221c; box-shadow:0 20px 60px #0007; }
-    h1 { color:#d4ed68; font:800 22px/1.2 system-ui,sans-serif; letter-spacing:.14em; margin:0 0 9px; }
-    p { color:#aab6a7; font-size:12px; line-height:1.6; margin:8px 0; }
-    .meter { height:4px; background:#2b392f; border-radius:8px; overflow:hidden; margin:20px 0 12px; }
-    .meter span { display:block; width:35%; height:100%; background:#d4ed68; animation:load 1.2s ease-in-out infinite alternate; }
-    @keyframes load { to { transform:translateX(185%); } }
-    .error { color:#f18a70; white-space:pre-wrap; }
-    a { color:#d4ed68; }
-  </style>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="INSECTARIUM">
+  <meta name="description" content="Laboratório de síntese bioacústica e sequenciador generativo multitrilha.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>INSECTARIUM — Bioacoustic Sequencer</title>
 </head>
 <body>
-  <main class="loading" id="loading" role="status" aria-live="polite">
-    <h1>INSECTARIUM</h1>
-    <p>Carregando o sintetizador bioacústico…</p>
-    <div class="meter"><span></span></div>
-    <p>Preparando motores de síntese, sequenciador e biblioteca local.</p>
+  <main class="app-shell">
+    <header class="masthead">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <div class="brand-name">INSECTARIUM</div>
+          <div class="brand-subtitle">BIOACOUSTIC SYNTHESIS LAB <i>/</i> GENERATIVE SEQUENCER</div>
+        </div>
+      </div>
+      <div class="version-chip">FIELD UNIT <span>01</span></div>
+    </header>
+
+    <section class="transport panel" aria-label="Controles principais">
+      <div class="tempo-wrap">
+        <label for="bpm">TEMPO</label>
+        <div class="bpm-control"><input id="bpm" type="number" min="40" max="240" value="112"><span>BPM</span></div>
+      </div>
+      <div class="meter-wrap control-block">
+        <label for="beatsPerBar">METER</label>
+        <div class="meter-control"><select id="beatsPerBar" aria-label="Beats per bar"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select><span>/</span><select id="beatUnit" aria-label="Beat unit"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></div>
+      </div>
+      <div class="swing-wrap control-block">
+        <div class="control-label"><label for="swing">SWING</label><output id="swingValue">0%</output></div>
+        <input id="swing" type="range" min="0" max="49" value="0">
+      </div>
+      <div class="master-wrap control-block">
+        <div class="control-label"><label for="master">MASTER</label><output id="masterValue">80%</output></div>
+        <input id="master" type="range" min="0" max="100" value="80">
+      </div>
+      <div class="transport-buttons">
+        <button class="btn btn-play" id="playBtn" type="button"><span>▶</span> PLAY</button>
+        <button class="btn btn-stop" id="stopBtn" type="button"><span>■</span> STOP</button>
+        <button class="btn btn-rec" id="recBtn" type="button"><span>●</span> REC</button>
+      </div>
+      <div class="file-buttons">
+        <button class="btn btn-quiet" id="saveBtn" type="button">SAVE</button>
+        <button class="btn btn-quiet" id="loadBtn" type="button">LOAD</button>
+        <button class="btn btn-library" id="libraryBtn" type="button"><span>▤</span> RECORDINGS <b id="recordingCount">0</b></button>
+      </div>
+    </section>
+
+    <section class="preset-panel panel" aria-label="Biblioteca de presets">
+      <div class="preset-title"><span class="eyebrow">PRESET LIBRARY</span><strong>INSTRUMENT / TRACK / SESSION</strong><small id="presetHelp">Salva motor, parâmetros tímbricos e configuração de alturas da voz selecionada.</small></div>
+      <div class="preset-controls">
+        <label class="visually-hidden" for="presetKindSelect">Tipo de preset</label>
+        <select id="presetKindSelect" aria-label="Tipo de preset">
+          <option value="instrument">INSTRUMENT</option><option value="kit">DRUM KIT</option>
+          <option value="track">TRACK</option>
+          <option value="session">SESSION</option><option value="bioacoustic">BIOACOUSTIC OBJECT</option>
+        </select>
+        <label class="visually-hidden" for="presetNameInput">Nome do preset</label>
+        <input id="presetNameInput" type="text" maxlength="80" placeholder="Nome do preset" autocomplete="off">
+        <label class="visually-hidden" for="savedPresetSelect">Presets salvos</label>
+        <select id="savedPresetSelect" aria-label="Presets salvos"><option value="">— PRESETS LOCAIS —</option></select>
+        <button class="btn btn-play" id="savePresetBtn" type="button">SAVE PRESET</button>
+        <button class="btn btn-quiet" id="applyPresetBtn" type="button" disabled>APPLY</button>
+        <button class="btn btn-quiet" id="duplicatePresetBtn" type="button" disabled>DUPLICATE</button>
+        <button class="btn btn-quiet" id="exportPresetBtn" type="button" disabled>EXPORT</button>
+        <button class="btn btn-quiet" id="importPresetBtn" type="button">IMPORT</button>
+      </div>
+    </section>
+
+    <section class="sound-bank-panel panel bank-biopunkprei" id="soundBankPanel" aria-labelledby="soundBankTitle">
+      <div class="sound-bank-heading">
+        <div><span class="eyebrow">AUTHORIAL INSTRUMENTS / 02.6</span><h2 id="soundBankTitle">SOUND BANKS</h2><p>Dois vocabulários sonoros autorais. Cada patch é editável e carrega apenas no módulo correspondente.</p></div>
+        <span class="sound-bank-kind" id="soundBankKind">TRACK PATCH</span>
+      </div>
+      <div class="sound-bank-toolbar">
+        <label for="soundBankSelect">BANK<select id="soundBankSelect"><option value="biopunkprei">BIOPUNKPREI</option><option value="dragon-fly">DRAGON FLY</option></select></label>
+        <label for="soundBankPatchSelect">PATCH<select id="soundBankPatchSelect"></select></label>
+        <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
+        <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD PATCH</button>
+      </div>
+      <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
+      <p class="sound-bank-note">MACROS · 0.5 = posição original do patch. Mover um macro parte sempre do preset-base, sem acumular alterações. Salve uma cópia na biblioteca para preservar sua versão.</p>
+    </section>
+
+    <section class="drum-editor-panel panel" aria-labelledby="drumEditorTitle">
+      <div class="drum-editor-heading">
+        <div><span class="eyebrow">SYNTHESIS WORKBENCH / 02.3</span><h2 id="drumEditorTitle">DRUM PIECE LAB</h2><p>Dez vozes sintetizadas · edição independente · preview isolado do sequenciador.</p></div>
+        <div class="drum-editor-status" id="drumEditorStatus" role="status" aria-live="polite">EDITOR READY</div>
+      </div>
+      <div class="drum-browser-bar">
+        <label>FAMILY<select id="drumFamilySelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="hats">HI-HATS</option><option value="toms">TOMS</option><option value="auxiliary">AUXILIARY</option></select></label>
+        <label>VOICE<select id="drumVoiceSelect"></select></label>
+        <label class="drum-preset-field">FACTORY / LOCAL PRESETS<select id="drumPresetSelect"><option value="">— SELECT PRESET —</option></select></label>
+        <button class="btn btn-quiet" id="drumLoadPresetBtn" type="button">LOAD</button>
+      </div>
+      <div class="drum-editor-main">
+        <div class="drum-parameter-area"><div class="drum-parameter-heading"><div><span class="eyebrow">VOICE MORPHOLOGY</span><strong id="drumVoiceTitle">KICK</strong></div><span>RANGES / NORMALIZED</span></div><div id="drumParameterGrid" class="drum-parameter-grid"></div></div>
+        <aside class="drum-actions">
+          <label class="drum-name-label" for="drumPresetName">PRESET NAME</label><input id="drumPresetName" maxlength="80" value="Untitled Kick" placeholder="Nome do timbre">
+          <div class="drum-preview-controls"><button class="btn btn-audition" id="drumPreviewBtn" type="button">▶ PREVIEW</button><button class="btn btn-quiet" id="drumPreviewStopBtn" type="button" disabled>■ STOP</button></div>
+          <div class="drum-ab-grid"><div class="drum-ab-slot"><b>A</b><span id="drumSlotAStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureABtn" type="button">CAPTURE A</button><button class="btn btn-quiet" id="drumPlayABtn" type="button" disabled>PLAY A</button></div><div class="drum-ab-slot"><b>B</b><span id="drumSlotBStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureBBtn" type="button">CAPTURE B</button><button class="btn btn-quiet" id="drumPlayBBtn" type="button" disabled>PLAY B</button></div></div>
+          <div class="drum-utility-actions"><button class="btn btn-quiet" id="drumResetBtn" type="button">RESET</button><button class="btn btn-play" id="drumSaveBtn" type="button">SAVE</button><button class="btn btn-quiet" id="drumApplyBtn" type="button">APPLY TO EDITOR</button><button class="btn btn-play" id="drumKitAssignBtn" type="button">ASSIGN TO KIT SLOT</button><button class="btn btn-quiet" id="drumDuplicateBtn" type="button">DUPLICATE</button><button class="btn btn-quiet" id="drumExportBtn" type="button">EXPORT JSON</button><button class="btn btn-quiet" id="drumImportBtn" type="button">IMPORT JSON</button></div>
+          <p class="drum-editor-note">APPLY carrega o preset no editor. ASSIGN envia o timbre editado ao slot de bateria selecionado.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="drum-kit-panel panel" aria-labelledby="drumKitTitle">
+      <div class="drum-kit-heading">
+        <div><span class="eyebrow">KIT COMPOSITION / 02.4</span><h2 id="drumKitTitle">DRUM KIT SEQUENCER</h2><p>Dez peças independentes · padrões sincronizados à métrica · choke groups reais.</p></div>
+        <div class="drum-kit-meta" id="drumKitMeta">10 PIECES / 16 STEPS</div>
+      </div>
+      <div class="drum-kit-toolbar">
+        <label>SELECT PIECE<select id="drumKitSlotSelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="closed-hat">CLOSED HAT</option><option value="open-hat">OPEN HAT</option><option value="low-tom">LOW TOM</option><option value="high-tom">HIGH TOM</option><option value="clap">CLAP</option><option value="rim">RIM</option><option value="shaker">SHAKER</option><option value="metal-percussion">METAL PERCUSSION</option></select></label>
+        <label class="drum-kit-name-field">KIT NAME<input id="drumKitName" maxlength="80" value="Insectarium Kit 01" placeholder="Nome do kit"></label>
+        <label class="drum-kit-preset-field">LOCAL KITS<select id="drumKitPresetSelect"><option value="">— SELECT KIT —</option></select></label>
+        <button class="btn btn-quiet" id="drumKitLoadBtn" type="button" disabled>LOAD</button>
+      </div>
+      <div class="drum-kit-matrix-scroll"><div class="drum-kit-matrix" id="drumKitMatrix"></div></div>
+      <div class="drum-kit-bottom">
+        <div class="drum-kit-mix-controls">
+          <label>LEVEL <output id="drumKitLevelValue">82%</output><input id="drumKitLevel" type="range" min="0" max="1" step="0.01" value="0.82"></label>
+          <label>PAN <output id="drumKitPanValue">0.00</output><input id="drumKitPan" type="range" min="-1" max="1" step="0.01" value="0"></label>
+          <label>CHOKE GROUP<input id="drumKitChokeGroup" type="text" maxlength="32" value="" placeholder="empty = none"></label>
+        </div>
+        <div class="drum-kit-actions">
+          <button class="btn btn-play" id="drumKitSaveBtn" type="button">SAVE KIT</button>
+          <button class="btn btn-quiet" id="drumKitDuplicateBtn" type="button">DUPLICATE</button>
+          <button class="btn btn-quiet" id="drumKitExportBtn" type="button">EXPORT JSON</button>
+          <button class="btn btn-quiet" id="drumKitImportBtn" type="button">IMPORT JSON</button>
+        </div>
+      </div>
+      <p class="drum-kit-note">Os passos são disparados pelo mesmo relógio de áudio do sequenciador. CLOSED HAT e OPEN HAT compartilham o grupo HITHAT por padrão; personalize grupos quando quiser criar outros cortes articulatórios.</p>
+    </section>
+
+    <section class="bioacoustic-panel panel" aria-labelledby="bioacousticTitle">
+      <div class="bioacoustic-heading">
+        <div><span class="eyebrow">MECHANISM SYNTHESIS / 02.5</span><h2 id="bioacousticTitle">BIOACOUSTIC OBJECT LAB</h2><p>Dez objetos originais inspirados em mecanismos documentados · síntese procedural, não gravações de espécies.</p></div>
+        <div class="bioacoustic-status" id="bioacousticStatus" role="status" aria-live="polite">OBJECT READY</div>
+      </div>
+      <div class="bioacoustic-toolbar">
+        <label for="bioacousticObjectSelect">SOUND OBJECT<select id="bioacousticObjectSelect"></select></label>
+        <div class="bioacoustic-description"><strong id="bioacousticObjectName">CRICKET RAIL</strong><span id="bioacousticObjectNote">Rasping pulse train · granular friction · resonant body</span><small id="bioacousticMechanism">Friction between a file and scraper produces a train of short pulses; the body resonance colors the frictional excitation.</small></div>
+        <div class="bioacoustic-actions"><button class="btn btn-audition" id="bioacousticPreviewBtn" type="button">▶ PREVIEW</button><button class="btn btn-quiet" id="bioacousticStopBtn" type="button" disabled>■ STOP</button><button class="btn btn-play" id="bioacousticExportBtn" type="button">EXPORT WAV</button></div>
+      </div>
+      <div class="bioacoustic-controls" id="bioacousticParameterGrid"></div>
+      <div class="bioacoustic-footer"><label for="bioacousticDuration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
+    </section>
+
+    <section class="matrix-panel panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">SEQUENCER</span><h1>PATTERN MATRIX</h1></div>
+        <div class="matrix-heading-tools"><div class="matrix-meta" id="matrixMeta">8 VOICES <i>/</i> 16 STEPS <i>/</i> 4/4</div><div class="track-management"><button class="btn btn-quiet" id="addTrackBtn" type="button">＋ TRACK</button><button class="btn btn-quiet" id="duplicateTrackBtn" type="button">DUPLICATE</button><button class="btn btn-quiet btn-remove-track" id="removeTrackBtn" type="button">− REMOVE</button></div></div>
+      </div>
+      <div class="matrix-scroll">
+        <div class="matrix-grid" id="matrixGrid">
+<div class="matrix-head" id="matrixHead"><span>VOICE</span></div>
+          <div id="trackRows"></div>
+        </div>
+      </div>
+      <div class="matrix-footer"><span><b class="legend-dot active-dot"></b> ACTIVE STEP</span><span><b class="legend-dot muted-dot"></b> EMPTY STEP</span><span id="currentStepLabel">STEP —</span></div>
+    </section>
+
+    <section class="inspector panel">
+      <div class="inspector-head">
+        <div class="selected-track"><span class="eyebrow">VOICE EDITOR</span><strong id="selectedTrackName">RASP</strong><span id="selectedEngineBadge" class="engine-badge">PULSE</span></div>
+        <div class="track-actions">
+          <label class="engine-select-label" for="engineSelect">ENGINE</label>
+          <select id="engineSelect" aria-label="Synthesis engine">
+            <option>PULSE</option><option>TONE</option><option>NOISE</option><option>FM</option><option>ADD</option><option>SUB</option><option>GRANULAR</option>
+          </select><button class="dice-btn" data-randomize="engine" title="Randomizar motor" aria-label="Randomizar motor">⚄</button>
+          <button class="btn btn-quiet" id="randomizeTrackBtn" type="button">⚄ ALL</button><button class="btn btn-quiet live-all-btn" id="randomizeTrackLiveBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><label class="live-rate-label" for="liveRate">RATE</label><select id="liveRate" class="live-rate" aria-label="Live randomizer interval"><option value="100">100 ms</option><option value="250">250 ms</option><option value="500" selected>500 ms</option><option value="1000">1 s</option></select>
+          <button class="btn btn-audition" id="auditionBtn" type="button">▶ AUDITION</button>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Voice controls">
+        <button class="tab active" data-tab="voice" role="tab" aria-selected="true">VOICE / ENVELOPE</button>
+        <button class="tab" data-tab="spectrum" role="tab" aria-selected="false">SPECTRUM / MODULATION</button>
+        <button class="tab" data-tab="granular" role="tab" aria-selected="false">GRANULAR / FIELD AUDIO</button>
+        <button class="tab" data-tab="pitch" role="tab" aria-selected="false">PITCH / THEORY</button>
+      </nav>
+      <div class="tab-panel" id="voicePanel">
+        <div class="control-grid">
+          <div class="parameter"><div class="parameter-top"><label for="frequency">FREQUENCY</label><output id="frequencyValue">440 Hz</output><button class="dice-btn" data-randomize="frequency" title="Randomizar frequency" aria-label="Randomizar frequency">⚄</button></div><input id="frequency" type="range" min="30" max="12000" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="decay">DECAY</label><output id="decayValue">0.42 s</output><button class="dice-btn" data-randomize="decay" title="Randomizar decay" aria-label="Randomizar decay">⚄</button></div><input id="decay" type="range" min="0.05" max="2.5" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="attackMs">ATTACK</label><output id="attackMsValue">2 ms</output><button class="dice-btn" data-randomize="attackMs" title="Randomizar attack" aria-label="Randomizar attack">⚄</button></div><input id="attackMs" type="range" min="0.1" max="100" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="velocity">VELOCITY</label><output id="velocityValue">0.72</output><button class="dice-btn" data-randomize="velocity" title="Randomizar velocity" aria-label="Randomizar velocity">⚄</button></div><input id="velocity" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="pan">PAN</label><output id="panValue">0.00</output><button class="dice-btn" data-randomize="pan" title="Randomizar pan" aria-label="Randomizar pan">⚄</button></div><input id="pan" type="range" min="-1" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="trackVolume">TRACK LEVEL</label><output id="trackVolumeValue">80%</output><button class="dice-btn" data-randomize="trackVolume" title="Randomizar track level" aria-label="Randomizar track level">⚄</button></div><input id="trackVolume" type="range" min="0" max="100" step="1"></div>
+        </div>
+      </div>
+      <div class="tab-panel hidden" id="spectrumPanel">
+        <div class="control-grid">
+          <div class="parameter"><div class="parameter-top"><label for="harmonics">PARTIALS</label><output id="harmonicsValue">12</output><button class="dice-btn" data-randomize="harmonics" title="Randomizar partials" aria-label="Randomizar partials">⚄</button></div><input id="harmonics" type="range" min="1" max="32" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="harmonicTilt">HARMONIC TILT</label><output id="harmonicTiltValue">1.00</output><button class="dice-btn" data-randomize="harmonicTilt" title="Randomizar harmonic tilt" aria-label="Randomizar harmonic tilt">⚄</button></div><input id="harmonicTilt" type="range" min="0" max="3.5" step="0.05"></div>
+          <div class="parameter"><div class="parameter-top"><label for="fmRatio">FM RATIO</label><output id="fmRatioValue">1.41×</output><button class="dice-btn" data-randomize="fmRatio" title="Randomizar fm ratio" aria-label="Randomizar fm ratio">⚄</button></div><input id="fmRatio" type="range" min="0.1" max="8" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="fmIndex">FM INDEX</label><output id="fmIndexValue">5.00</output><button class="dice-btn" data-randomize="fmIndex" title="Randomizar fm index" aria-label="Randomizar fm index">⚄</button></div><input id="fmIndex" type="range" min="0" max="24" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="filterCutoff">FILTER CUTOFF</label><output id="filterCutoffValue">2600 Hz</output><button class="dice-btn" data-randomize="filterCutoff" title="Randomizar filter cutoff" aria-label="Randomizar filter cutoff">⚄</button></div><input id="filterCutoff" type="range" min="100" max="18000" step="10"></div>
+          <div class="parameter"><div class="parameter-top"><label for="filterResonance">RESONANCE</label><output id="filterResonanceValue">0.35</output><button class="dice-btn" data-randomize="filterResonance" title="Randomizar resonance" aria-label="Randomizar resonance">⚄</button></div><input id="filterResonance" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="noiseColor">NOISE COLOR</label><output id="noiseColorValue">0.50</output><button class="dice-btn" data-randomize="noiseColor" title="Randomizar noise color" aria-label="Randomizar noise color">⚄</button></div><input id="noiseColor" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter profile-parameter"><div class="parameter-top"><label for="harmonicProfile">PARTIAL PROFILE</label><button class="dice-btn" data-randomize="harmonicProfile" title="Randomizar perfil" aria-label="Randomizar perfil">⚄</button></div><select id="harmonicProfile"><option>Natural</option><option>Odd</option><option>Even</option><option>Bell</option><option>Formant</option><option>Inharmonic</option></select></div>
+        </div>
+      </div>
+      <div class="tab-panel hidden" id="granularPanel">
+        <div class="granular-toolbar">
+          <button class="btn btn-import" id="importBtn" type="button">＋ IMPORT AUDIO</button>
+          <input id="audioFile" class="visually-hidden" type="file" accept="audio/*,.wav,.aiff,.aif,.mp3,.m4a,.ogg,.flac">
+          <span class="sample-status" id="sampleStatus">NO FIELD RECORDING LOADED <i>/</i> GRANULAR SOURCE READY</span>
+        </div>
+        <canvas id="waveform" width="1200" height="96" aria-label="Imported audio waveform"></canvas>
+        <div class="control-grid granular-controls">
+          <div class="parameter"><div class="parameter-top"><label for="grainMs">GRAIN SIZE</label><output id="grainMsValue">55 ms</output><button class="dice-btn" data-randomize="grainMs" title="Randomizar grain size" aria-label="Randomizar grain size">⚄</button></div><input id="grainMs" type="range" min="10" max="180" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="grainDensity">GRAIN DENSITY</label><output id="grainDensityValue">18 /s</output><button class="dice-btn" data-randomize="grainDensity" title="Randomizar grain density" aria-label="Randomizar grain density">⚄</button></div><input id="grainDensity" type="range" min="1" max="60" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="pitchJitter">PITCH JITTER</label><output id="pitchJitterValue">0.0 st</output><button class="dice-btn" data-randomize="pitchJitter" title="Randomizar pitch jitter" aria-label="Randomizar pitch jitter">⚄</button></div><input id="pitchJitter" type="range" min="0" max="12" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="positionSpread">POSITION SPREAD</label><output id="positionSpreadValue">1.00</output><button class="dice-btn" data-randomize="positionSpread" title="Randomizar position spread" aria-label="Randomizar position spread">⚄</button></div><input id="positionSpread" type="range" min="0" max="1" step="0.01"></div>
+        </div>
+        <div class="granular-bottom">
+          <button class="btn btn-audition" id="granularAuditionBtn" type="button">▶ AUDITION GRAINS</button>
+          <div class="render-duration"><label for="ambienceSeconds">AMBIENCE</label><input id="ambienceSeconds" type="number" min="5" max="60" value="30"><span>SECONDS</span></div>
+          <button class="btn btn-render" id="renderBtn" type="button">RENDER AMBIENCE ↗</button>
+        </div>
+      </div>
+    </section>
+
+      <div class="tab-panel hidden" id="pitchPanel">
+        <div class="pitch-mode-row">
+          <div class="parameter"><div class="parameter-top"><label for="pitchMode">PITCH ORGANIZATION</label><button class="dice-btn" data-randomize="pitchMode" title="Randomizar modo" aria-label="Randomizar modo">⚄</button></div><select id="pitchMode"><option value="tonal">TONAL</option><option value="atonal">ATONAL</option></select></div>
+          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="pitchRoot">TONIC / ROOT</label><button class="dice-btn" data-randomize="pitchRoot" title="Randomizar tônica" aria-label="Randomizar tônica">⚄</button></div><select id="pitchRoot"></select></div>
+          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="scaleSelect">SCALE / COLLECTION</label><button class="dice-btn" data-randomize="scaleSelect" title="Randomizar escala" aria-label="Randomizar escala">⚄</button></div><select id="scaleSelect"></select></div>
+        </div>
+        <div class="control-grid pitch-range-grid">
+          <div class="parameter"><div class="parameter-top"><label for="octaveLow">LOW OCTAVE</label><button class="dice-btn" data-randomize="octaveLow" title="Randomizar oitava mínima" aria-label="Randomizar oitava mínima">⚄</button></div><select id="octaveLow"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+          <div class="parameter"><div class="parameter-top"><label for="octaveHigh">HIGH OCTAVE</label><button class="dice-btn" data-randomize="octaveHigh" title="Randomizar oitava máxima" aria-label="Randomizar oitava máxima">⚄</button></div><select id="octaveHigh"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></div>
+        </div>
+        <div class="pitch-atonal-only hidden">
+          <div class="control-grid pitch-range-grid">
+            <div class="parameter"><div class="parameter-top"><label for="atonalMethod">ATONAL METHOD</label><button class="dice-btn" data-randomize="atonalMethod" title="Randomizar método" aria-label="Randomizar método">⚄</button></div><select id="atonalMethod"><option value="serial">SERIAL · 12 TONE</option><option value="modal">ATONAL MODAL · FREE COLLECTION</option></select></div>
+            <div class="parameter atonal-modal-only"><div class="parameter-top"><label for="atonalCollection">PITCH-CLASS COLLECTION</label><button class="dice-btn" data-randomize="atonalCollection" title="Randomizar coleção" aria-label="Randomizar coleção">⚄</button></div><select id="atonalCollection"></select></div>
+            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialForm">SERIAL FORM</label><button class="dice-btn" data-randomize="serialForm" title="Randomizar forma serial" aria-label="Randomizar forma serial">⚄</button></div><select id="serialForm"><option>P</option><option>I</option><option>R</option><option>RI</option></select></div>
+            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialTransposition">TRANSPOSITION</label><button class="dice-btn" data-randomize="serialTransposition" title="Randomizar transposição" aria-label="Randomizar transposição">⚄</button></div><select id="serialTransposition"></select></div>
+          </div>
+          <div class="set-analysis atonal-modal-only"><div><span class="eyebrow">NORMAL FORM</span><code id="normalFormDisplay">—</code></div><div><span class="eyebrow">PRIME FORM</span><code id="primeFormDisplay">—</code></div><div><span class="eyebrow">INTERVAL VECTOR</span><code id="intervalVectorDisplay">—</code></div></div>
+          <div class="serial-display atonal-serial-only"><div><span class="eyebrow">ORDERED ROW / PRIME FORM</span><code id="serialRowDisplay">—</code><small id="serialPrimeForm">—</small></div><button class="btn btn-quiet" id="newSerialRowBtn" type="button">⚄ NEW ROW</button></div>
+        </div>
+        <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button">CLEAR NOTES</button></div>
+      </div>
+
+    <section class="mixer-panel panel" id="mixerPanel" aria-labelledby="mixerTitle">
+      <div class="mixer-heading">
+        <div><span class="eyebrow">MIXER / SIGNAL PROCESSING</span><h2 id="mixerTitle">CHANNEL STRIPS</h2><p>FX independentes por pista, drum bus e master. Os módulos começam em bypass.</p></div>
+        <label class="mixer-channel-label" for="mixerChannelSelect">CHANNEL<select id="mixerChannelSelect" aria-label="Selecionar canal do mixer"></select></label>
+      </div>
+      <div class="mixer-meter" aria-live="off">
+        <div class="mixer-meter-title"><strong>MASTER PEAK METER</strong><span id="mixerClipState">NO CLIP</span></div>
+        <div class="mixer-meter-row"><b>L</b><div class="mixer-meter-track"><i id="mixerLeftMeter"></i></div><output id="mixerLeftPeak">−120 dBFS</output></div>
+        <div class="mixer-meter-row"><b>R</b><div class="mixer-meter-track"><i id="mixerRightMeter"></i></div><output id="mixerRightPeak">−120 dBFS</output></div>
+        <div class="mixer-meter-meta"><span>PEAK HOLD <output id="mixerPeakHold">−120 dBFS</output></span><span>RMS <output id="mixerRms">−120 dBFS</output></span><button class="btn btn-quiet" id="resetPeakHoldBtn" type="button">RESET HOLD</button></div>
+        <small>Sample peak / RMS · dBFS. Não é medidor true-peak ITU. LIMITER: <span id="mixerLimiterMode">NOT INITIALIZED</span></small>
+      </div>
+      <div class="fx-module-grid" id="fxModuleGrid" aria-label="Channel strip effects"></div>
+      <p class="mixer-footnote">EQ e compressor em série; reverb e delay em sends paralelos. O limiter usa look-ahead quando AudioWorklet está disponível; o fallback é um compressor de segurança, não um brickwall limiter.</p>
+    </section>
+
+    <footer class="statusbar panel"><span class="status-indicator" id="statusIndicator"></span><span id="statusText">ENGINE READY <i>/</i> 44.1 kHz · STEREO</span><span class="status-right">LOCAL LIBRARY <i>·</i> WAV / PCM 24-BIT</span></footer>
+    <p class="footnote">FIELD RECORDINGS BECOME INSTRUMENTS <span>—</span> LISTEN CLOSELY.</p>
   </main>
-  <script>
-  (() => {
-    const ARCHIVE_URL = './INSECTARIUM_PAGES.zip?v=1';
-    const PREFIX = '';
-    const textDecoder = new TextDecoder();
-    const bySuffix = (files, suffix) => {
-      const value = files.get(PREFIX + suffix);
-      if (!value) throw new Error('Arquivo ausente no pacote: ' + suffix);
-      return value;
-    };
-    function findEndOfCentralDirectory(bytes, view) {
-      const min = Math.max(0, bytes.length - 65557);
-      for (let i = bytes.length - 22; i >= min; i -= 1) {
-        if (view.getUint32(i, true) === 0x06054b50) return i;
-      }
-      throw new Error('O pacote ZIP está incompleto ou inválido.');
-    }
-    async function inflateRaw(bytes) {
-      if (!('DecompressionStream' in window)) throw new Error('Este navegador não oferece suporte à descompactação necessária. Atualize o navegador ou use o pacote Windows.');
-      let stream;
-      try { stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); }
-      catch (error) { throw new Error('Este navegador não suporta ZIP/deflate-raw. Atualize o navegador ou use o pacote Windows.'); }
-      return new Uint8Array(await new Response(stream).arrayBuffer());
-    }
-    async function unzip(buffer) {
-      const bytes = new Uint8Array(buffer);
-      const view = new DataView(buffer);
-      const eocd = findEndOfCentralDirectory(bytes, view);
-      const entries = view.getUint16(eocd + 10, true);
-      let cursor = view.getUint32(eocd + 16, true);
-      const files = new Map();
-      for (let n = 0; n < entries; n += 1) {
-        if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error('Diretório central do ZIP inválido.');
-        const method = view.getUint16(cursor + 10, true);
-        const compressedSize = view.getUint32(cursor + 20, true);
-        const nameLength = view.getUint16(cursor + 28, true);
-        const extraLength = view.getUint16(cursor + 30, true);
-        const commentLength = view.getUint16(cursor + 32, true);
-        const localOffset = view.getUint32(cursor + 42, true);
-        const name = textDecoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
-        cursor += 46 + nameLength + extraLength + commentLength;
-        if (!name.startsWith(PREFIX) || name.endsWith('/')) continue;
-        if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('Cabeçalho ZIP inválido: ' + name);
-        const localNameLength = view.getUint16(localOffset + 26, true);
-        const localExtraLength = view.getUint16(localOffset + 28, true);
-        const dataStart = localOffset + 30 + localNameLength + localExtraLength;
-        const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
-        let content;
-        if (method === 0) content = compressed.slice();
-        else if (method === 8) content = await inflateRaw(compressed);
-        else throw new Error('Método ZIP não suportado (' + method + '): ' + name);
-        files.set(name, content);
-      }
-      return files;
-    }
-    function blobUrl(bytes, type) { return URL.createObjectURL(new Blob([bytes], { type })); }
-    function showError(error) {
-      const box = document.getElementById('loading') || document.body;
-      box.innerHTML = '<h1>INSECTARIUM</h1><p class="error"></p><p>O instrumento não conseguiu abrir automaticamente. Você ainda pode baixar o <a href="./INSECTARIUM_WINDOWS.zip">pacote completo para Windows</a>.</p>';
-      box.querySelector('.error').textContent = error?.message || String(error);
-    }
-    async function boot() {
-      const response = await fetch(ARCHIVE_URL, { cache: 'no-store' });
-      if (!response.ok) throw new Error('Não foi possível obter o pacote do instrumento (HTTP ' + response.status + ').');
-      const files = await unzip(await response.arrayBuffer());
-      let html = textDecoder.decode(bySuffix(files, 'index.html'));
-      html = html.replace('id="ambienceSeconds" type="number" min="5" max="120"', 'id="ambienceSeconds" type="number" min="5" max="60"');
-      html = html.replace('class="control-grid pitch-tonal-only pitch-range-grid"', 'class="control-grid pitch-range-grid"');
-      html = html.replace(
-        '<button class="btn btn-quiet" id="randomizeTrackBtn" type="button">⚄ ALL</button>',
-        '<button class="btn btn-quiet" id="randomizeTrackBtn" type="button">⚄ ALL</button><button class="btn btn-quiet live-all-btn" id="randomizeTrackLiveBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><label class="live-rate-label" for="liveRate">RATE</label><select id="liveRate" class="live-rate" aria-label="Live randomizer interval"><option value="100">100 ms</option><option value="250">250 ms</option><option value="500" selected>500 ms</option><option value="1000">1 s</option></select>'
-      );
-      let css = textDecoder.decode(bySuffix(files, 'styles.css'));
-      if (!css.includes('.step.beat-start { border-left-color:#6b7d53; }')) css += "\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\n.step-header.beat-start { color:var(--lime); font-weight:900; }\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\n.step.beat-start { border-left-color:#6b7d53; }\n";
-      css += "\n.live-btn { flex:0 0 20px; width:20px; height:20px; display:inline-grid; place-items:center; border:1px solid #435846; border-radius:5px; padding:0; background:#1b2921; color:#91a18e; font-size:12px; line-height:1; cursor:pointer; }\\n.live-btn:hover { border-color:var(--lime); color:var(--lime); }\\n.live-btn.is-live, .live-all-btn.is-live { background:var(--lime); color:#152017; border-color:var(--lime); box-shadow:0 0 0 2px rgba(212,237,104,.16), 0 0 12px rgba(212,237,104,.22); }\\n.live-rate-label { color:var(--muted); font-size:9px; letter-spacing:.08em; }\\n.live-rate { min-width:66px; max-width:76px; padding:5px 4px; border:1px solid #435846; border-radius:5px; background:#18251d; color:var(--text); font:10px ui-monospace,monospace; }\\n.live-all-btn { white-space:nowrap; }\\n";
-      let coreText = textDecoder.decode(bySuffix(files, 'src/core.js'));
-      let musicText = textDecoder.decode(bySuffix(files, 'src/music-theory.js'));
-      musicText = musicText.replace(
-        "  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';",
-        "  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;"
-      );
-      const core = new TextEncoder().encode(coreText);
-      const storage = bySuffix(files, 'src/storage.js');
-      let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
-      let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
-      appText = appText.replace("    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;");
-      appText = appText.replace("let playingStep = -1;", "let playingStep = -1;\\nconst liveRandomizers = new Map();\\nlet liveRandomizerTimer = null;");
-      appText = appText.replace("function randomizeWholeTrack() {", "function randomizeWholeTrack(showMessage = true) {");
-      appText = appText.replace("showToast(\`\${track.name} · ALL PARAMETERS RANDOMIZED\`);", "if (showMessage) showToast(\`\${track.name} · ALL PARAMETERS RANDOMIZED\`);");
-      appText = appText.replace("  updateWaveform();\\n}\\n\\nfunction updateWaveform()", "  updateWaveform();\\n  updateLiveButtonStates();\\n}\\n\\nfunction updateWaveform()");
-      const liveRuntime = "function liveRandomizerKey(trackId, controlKey) { return trackId + \"::\" + controlKey; }\nfunction updateLiveButtonStates() {\n  const track = session.tracks[selectedTrack];\n  if (!track) return;\n  document.querySelectorAll(\"[data-live-randomize]\").forEach(button => {\n    const active = liveRandomizers.has(liveRandomizerKey(track.id, button.dataset.liveRandomize));\n    button.classList.toggle(\"is-live\", active);\n    button.setAttribute(\"aria-pressed\", String(active));\n    button.textContent = active ? \"●\" : \"↻\";\n  });\n  const all = document.getElementById(\"randomizeTrackLiveBtn\");\n  if (all) {\n    const active = liveRandomizers.has(liveRandomizerKey(track.id, \"__ALL__\"));\n    all.classList.toggle(\"is-live\", active);\n    all.setAttribute(\"aria-pressed\", String(active));\n    all.textContent = active ? \"● LIVE ALL\" : \"↻ LIVE ALL\";\n  }\n}\nfunction tickLiveRandomizers() {\n  const originalTrack = selectedTrack;\n  let changed = false;\n  for (const [key, item] of liveRandomizers) {\n    const index = session.tracks.findIndex(track => track.id === item.trackId);\n    if (index < 0) { liveRandomizers.delete(key); continue; }\n    selectedTrack = index;\n    if (item.controlKey === \"__ALL__\") randomizeWholeTrack(false);\n    else randomizeSelectedControl(item.controlKey);\n    changed = true;\n  }\n  selectedTrack = originalTrack;\n  if (changed) { updateInspector(); queueSave(); }\n  updateLiveButtonStates();\n}\nfunction restartLiveRandomizerTimer() {\n  if (liveRandomizerTimer !== null) clearInterval(liveRandomizerTimer);\n  liveRandomizerTimer = null;\n  if (liveRandomizers.size) {\n    const rate = Math.max(100, Number(document.getElementById(\"liveRate\").value) || 500);\n    liveRandomizerTimer = setInterval(tickLiveRandomizers, rate);\n  }\n}\nfunction toggleLiveRandomizer(controlKey) {\n  const track = selected();\n  const key = liveRandomizerKey(track.id, controlKey);\n  if (liveRandomizers.has(key)) liveRandomizers.delete(key);\n  else {\n    for (const [existingKey, item] of liveRandomizers) {\n      if (item.trackId === track.id && (controlKey === \"__ALL__\" || item.controlKey === \"__ALL__\")) liveRandomizers.delete(existingKey);\n    }\n    liveRandomizers.set(key, { trackId: track.id, controlKey });\n    if (controlKey === \"__ALL__\") randomizeWholeTrack(false);\n    else randomizeSelectedControl(controlKey);\n  }\n  updateInspector();\n  updateLiveButtonStates();\n  restartLiveRandomizerTimer();\n  queueSave();\n}\nfunction setupLiveRandomizers() {\n  document.querySelectorAll(\"[data-randomize]\").forEach(dice => {\n    const exists = dice.parentElement.querySelector('[data-live-randomize=\"' + dice.dataset.randomize + '\"]');\n    if (exists) return;\n    const live = document.createElement(\"button\");\n    live.type = \"button\"; live.className = \"live-btn\";\n    live.dataset.liveRandomize = dice.dataset.randomize;\n    live.textContent = \"↻\";\n    live.title = \"Ativar randomização contínua de \" + dice.dataset.randomize;\n    live.setAttribute(\"aria-label\", \"Ativar randomização contínua de \" + dice.dataset.randomize);\n    live.setAttribute(\"aria-pressed\", \"false\");\n    dice.insertAdjacentElement(\"afterend\", live);\n  });\n  const all = document.getElementById(\"randomizeTrackBtn\");\n  if (all && !document.getElementById(\"randomizeTrackLiveBtn\")) {\n    const liveAll = document.createElement(\"button\");\n    liveAll.type = \"button\"; liveAll.className = \"btn btn-quiet live-all-btn\";\n    liveAll.id = \"randomizeTrackLiveBtn\"; liveAll.textContent = \"↻ LIVE ALL\";\n    liveAll.setAttribute(\"aria-pressed\", \"false\");\n    all.insertAdjacentElement(\"afterend\", liveAll);\n    const label = document.createElement(\"label\");\n    label.className = \"live-rate-label\"; label.htmlFor = \"liveRate\"; label.textContent = \"RATE\";\n    liveAll.insertAdjacentElement(\"afterend\", label);\n    const rate = document.createElement(\"select\");\n    rate.id = \"liveRate\"; rate.className = \"live-rate\"; rate.setAttribute(\"aria-label\", \"Live randomizer interval\");\n    [[\"100\",\"100 ms\"],[\"250\",\"250 ms\"],[\"500\",\"500 ms\"],[\"1000\",\"1 s\"]].forEach(([value,text]) => rate.add(new Option(text,value)));\n    rate.value = \"500\"; label.insertAdjacentElement(\"afterend\", rate);\n  }\n  document.addEventListener(\"click\", event => {\n    const live = event.target.closest(\"[data-live-randomize]\");\n    if (live) { toggleLiveRandomizer(live.dataset.liveRandomize); return; }\n    if (event.target.closest(\"#randomizeTrackLiveBtn\")) toggleLiveRandomizer(\"__ALL__\");\n  });\n  document.getElementById(\"liveRate\").addEventListener(\"change\", restartLiveRandomizerTimer);\n}\n";
-      appText = appText.replace("function bindControls() {", liveRuntime + "\\nfunction bindControls() {\\n  setupLiveRandomizers();");
-      appText = appText.replace(
-        "$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });",
-        "$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });"
-      );
-      appText = appText.replace(
-        "  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
-        "  const stepsPerBeat = 16 / session.beatUnit;\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {"
-      );
-      appText = appText.replace(
-        "step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;",
-        "step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;"
-      );
-      appText = appText.replace(
-        "step.type = 'button'; step.className = `step${active ? ' active' : ''}`;",
-        "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;"
-      );
-      appText = appText.replace(
-        "  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);",
-        "  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));"
-      );
-      const worklet = bySuffix(files, 'src/recorder-worklet.js');
-      const oldFilterStart = "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();";
-      const newFilterStart = "    const filter = this.ctx.createBiquadFilter();";
-      audioText = audioText.replace(oldFilterStart, newFilterStart);
-      const filterSetup = "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n";
-      if (!audioText.includes("output.connect(filter);")) {
-        audioText = audioText.replace(filterSetup, filterSetup + "    output.connect(filter);\n    filter.connect(envelope);\n");
-      }
-      const parsed = new DOMParser().parseFromString(html, 'text/html');
-      parsed.querySelectorAll('link[rel="stylesheet"], link[rel="manifest"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(node => node.remove());
-      parsed.querySelectorAll('script[src]').forEach(node => node.remove());
-      const style = parsed.createElement('style'); style.textContent = css; parsed.head.append(style);
-      const musicUrl = blobUrl(new TextEncoder().encode(musicText), 'text/javascript');
-      const patchedCore = coreText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
-      const coreUrl = blobUrl(new TextEncoder().encode(patchedCore), 'text/javascript');
-      const storageUrl = blobUrl(storage, 'text/javascript');
-      const workletUrl = blobUrl(worklet, 'text/javascript');
-      audioText = audioText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
-      audioText = audioText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
-      const patchedAudio = audioText.replace("new URL('./recorder-worklet.js', import.meta.url)", JSON.stringify(workletUrl));
-      const audioUrl = blobUrl(patchedAudio, 'text/javascript');
-      appText = appText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
-      appText = appText.replace(/from\s+['"]\.\/audio\.js['"]/g, 'from ' + JSON.stringify(audioUrl));
-      appText = appText.replace(/from\s+['"]\.\/storage\.js['"]/g, 'from ' + JSON.stringify(storageUrl));
-      appText = appText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
-      appText = appText.replace(/if \('serviceWorker' in navigator && location\.protocol\.startsWith\('http'\)\) \{\s*navigator\.serviceWorker\.register\('\.\/sw\.js'\)\.catch\(error => console\.warn\('Offline cache unavailable:', error\)\);\s*\}/, '/* Service worker disabled in ZIP-backed Pages launcher. */');
-      const appUrl = blobUrl(appText, 'text/javascript');
-      document.documentElement.replaceWith(parsed.documentElement);
-      document.title = 'INSECTARIUM — Bioacoustic Sequencer';
-      await import(appUrl);
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        if (document.querySelectorAll('.track-row').length > 0) return;
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      const toast = document.getElementById('toast')?.textContent;
-      throw new Error(toast || 'O sequenciador não conseguiu inicializar as pistas. Atualize a página e tente novamente.');
-    }
-    boot().catch(showError);
-  })();
-  </script>
+
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="recordings-drawer" id="recordingsDrawer" aria-hidden="true">
+    <div class="drawer-head"><div><span class="eyebrow">LOCAL LIBRARY</span><h2>RECORDINGS</h2></div><button class="close-btn" id="closeLibraryBtn" aria-label="Close recordings">×</button></div>
+    <p class="drawer-intro">Takes and rendered ambiences are stored privately on this device. Export WAV files to the Files app to keep an external copy.</p>
+    <div id="recordingsList" class="recordings-list"><div class="empty-library">NO RECORDINGS YET<br><span>Press REC to capture the master output.</span></div></div>
+    <div class="drawer-footer"><span id="libraryStorageNote">INDEXEDDB · THIS DEVICE</span></div>
+  </aside>
+
+  <input id="patternFile" class="visually-hidden" type="file" accept="application/json,.json">
+  <input id="presetFile" class="visually-hidden" type="file" accept="application/json,.json">
+  <input id="drumPresetFile" class="visually-hidden" type="file" accept="application/json,.json">
+  <input id="drumKitPresetFile" class="visually-hidden" type="file" accept="application/json,.json">
+  <audio id="libraryPlayer" class="visually-hidden" controls></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="src/app.js"></script>
 </body>
 </html>

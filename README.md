@@ -1,49 +1,172 @@
 # INSECTARIUM
 
-Sintetizador bioacústico experimental e sequenciador generativo multitrilha.
+**Sintetizador bioacústico experimental e sequenciador generativo multitrilha.**
 
-Abrir: https://dragoproducoes-web.github.io/insectarium/
+INSECTARIUM transforma padrões rítmicos, ruídos e gravações de campo em material musical. A aplicação roda no navegador e também pode ser servida localmente no Windows ou Linux.
 
 ## Recursos
 
-- Matriz de semicolcheias com métrica configurável (1–16 / 2, 4, 8 ou 16) e até 32 pistas; inicia com as oito vozes originais.
-- Randomizador individual para cada parâmetro, além de randomização completa por pista.
-- Modo tonal independente por pista, com 69 coleções de alturas: modos diatônicos, menores harmônicas/melódicas, simétricas, japonesas, thaats indianos, maqamat em aproximação 24-EDO e coleções indonésias aproximadas em 12-TET.
-- Modo atonal por pista: serialismo dodecafônico (P, I, R, RI) ou coleção livre sem centro tonal funcional.
-- Teoria dos conjuntos: forma normal, forma prima, vetor intervalar, transposição e inversão.
-- Sete motores: PULSE, TONE, NOISE, FM, ADD, SUB e GRANULAR.
-- Importação de áudio para síntese granular, gravação de takes, biblioteca local, padrões JSON e exportação WAV estéreo PCM 24-bit.
+- Matriz de semicolcheias com métrica configurável e até **32 pistas** (inicia com as oito vozes originais).
+- Randomizador individual para cada parâmetro e randomização completa por pista.
+- Modo tonal por pista com 69 coleções de alturas: diatônicas, menores harmônicas/melódicas, simétricas, japonesas, indianas, maqamat em aproximação 24-EDO e coleções indonésias em aproximação 12-TET.
+- Modo atonal independente por pista: serialismo dodecafônico (P, I, R, RI) ou coleções livres sem centro tonal.
+- Ferramentas de teoria dos conjuntos: forma normal, forma prima, vetor intervalar, transposição e inversão.
+- Sete motores: **PULSE, TONE, NOISE, FM, ADD, SUB e GRANULAR**.
+- Controles de frequência, envelope, velocidade, pan, volume, filtro, ressonância, parciais harmônicos e modulação FM.
+- Perfis harmônicos: Natural, Odd, Even, Bell, Formant e Inharmonic.
+- Importação de áudio para síntese granular (arquivos até 45 MB).
+- Renderização de ambiências granulares de até 60 segundos.
+- Gravação do master em takes de até 3 minutos.
+- Biblioteca local de gravações, salvar/carregar padrões JSON e exportação WAV estéreo PCM 24-bit.
+- **Biblioteca de presets versionados** para instrumento, peça de bateria, kit, pista, sessão e objeto bioacústico: salvar, aplicar, duplicar e importar/exportar JSON, com confirmação de sobrescrita.
+- **Motor DSP de bateria/percussão** com dez vozes determinísticas e 18 presets de fábrica; **BIOACOUSTIC OBJECT LAB** com dez objetos procedurais inspirados em mecanismos documentados (estridulação, tymbal, wingbeat, percussão, tremulação, ar forçado, snap e crepitação), oito controles por objeto, preview isolado e exportação WAV; editor por peça, preview isolado, A/B, matriz de kit com dez slots, três kits de fábrica (BioPulse 4/4, Ritual 7/8 e Industrial Pulse 4/4), padrões por métrica, level/pan por peça, presets versionados e choke groups reais. Os golpes são pré-renderizados em buffers e agendados no relógio de áudio do sequenciador.
+- **SOUND BANKS / Etapa 2.6:** dois bancos autorais — BioPunkPrei e Dragon Fly — com 17 patches de pista, kit e objetos bioacústicos; quatro macros por patch e carregamento explícito no editor correspondente.
+- Interface instalável como PWA em navegadores compatíveis.
 
 ## Windows 10/11
 
-1. A versão generativa desta etapa está publicada no GitHub Pages e funciona no navegador.
-2. O pacote INSECTARIUM_WINDOWS.zip no repositório ainda corresponde à versão anterior; não use esse ZIP para testar os novos recursos.
-3. O pacote Windows será atualizado após a validação final do build web.
+1. Extraia o pacote Windows mais recente da Etapa 2.6.
+2. Abra a pasta `INSECTARIUM_WINDOWS`.
+3. Execute `ABRIR_INSECTARIUM_WINDOWS.bat`.
+4. O navegador abrirá o instrumento. Se não abrir automaticamente, acesse `http://127.0.0.1:8765/index.html`.
+5. Mantenha a janela preta aberta enquanto usa o programa.
+
+**Requisito:** Python 3 instalado. Não precisa instalar pacotes Python, Node, npm ou dependências adicionais para usar o instrumento.
 
 ## Linux
 
 Na pasta extraída, execute:
 
-    bash ABRIR_INSECTARIUM_LINUX.sh
+```bash
+bash ABRIR_INSECTARIUM_LINUX.sh
+```
 
-## GitHub Pages
+O servidor local abre em `http://127.0.0.1:8765/index.html`. Mantenha o terminal aberto durante o uso.
 
-A publicação está em https://dragoproducoes-web.github.io/insectarium/.
-O workflow pages.yml extrai o ZIP, valida a aplicação e publica o conteúdo no Pages. O carregador da raiz reescreve as importações ES module para URLs blob, inclusive o módulo de teoria musical.
+## iPhone / PWA
 
-## Armazenamento
+Publique os arquivos desta pasta em um serviço HTTPS (por exemplo, GitHub Pages). Abra o endereço no Safari e use **Compartilhar → Adicionar à Tela de Início**. O áudio depende de interação do usuário para iniciar, conforme as regras do navegador.
 
-A biblioteca fica no armazenamento local do navegador/dispositivo. Limpar os dados do site pode apagar padrões, samples e takes. Exporte os WAVs importantes para uma pasta do computador ou do iPhone.
+## Biblioteca e arquivos
 
-## Teoria e escopo cultural
+Padrões, samples importados e gravações ficam no armazenamento local do navegador/dispositivo. A limpeza dos dados do navegador pode apagar esse material. Exporte os takes importantes usando **RECORDINGS → EXPORT**. Padrões podem ser exportados em JSON por **SAVE** e importados por **LOAD**.
 
-As coleções de maqam são modelos experimentais em 24-EDO; não substituem a afinação situada e os percursos melódicos próprios de cada tradição. Slendro/Pelog e coleções associadas a ragas são apresentados como inventários ou aproximações, não como simulações culturais completas. Consulte docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md para a especificação, os critérios de análise e as referências acadêmicas.
+A aplicação não envia os áudios para um servidor: o processamento e o armazenamento são locais no navegador.
 
-## Expansão BioPunkPrei / Dragon Fly
+## Testes de desenvolvimento
 
-A especificação técnica auditada para kits de bateria, síntese bioacústica, presets, efeitos, limiter, gravação granular e world rhythms está em [docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md](docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md). Esta especificação ainda não significa que esses recursos estejam implementados; a implementação será feita em fases com testes de regressão.
+Os testes usam o runner nativo do Node.js e não fazem parte dos requisitos para executar o sintetizador:
 
-## Testes
+```bash
+npm test
+npm run check
+npm run render:bioacoustics
+npm run render:sound-banks
+```
 
-    npm test
-    npm run check
+## Arquivos principais
+
+- `index.html` — interface principal.
+- `styles.css` — apresentação e layout responsivo.
+- `src/app.js` — interação, sequenciador, importação/exportação e biblioteca.
+- `src/audio.js` — motores sonoros, agendamento e captura do master.
+- `src/core.js` — sessão, métrica, normalização, randomização, granular e encoder WAV.
+- `src/music-theory.js` — catálogo de escalas/coleções, geração de alturas, serialismo e teoria dos conjuntos.
+- `src/storage.js` — armazenamento local (IndexedDB v2: settings, samples, recordings e presets).
+- `src/presets.js` — schema v1, validação, migração, duplicação e importação/exportação de presets.
+- `src/drums.js` — síntese offline de dez vozes, parâmetros por peça e catálogo de 18 presets de fábrica.
+- `src/drum-editor.js` — estado isolado do editor, famílias, A/B, reset e preview Web Audio dedicado.
+- `src/drum-kit.js` — schema, dez slots, padrões, migração, presets e matriz de bateria.
+- `src/drum-audio.js` — cache de AudioBuffers, scheduler de peças e choke groups.
+- `src/bioacoustics.js` — dez objetos de síntese procedural, parâmetros, normalização, renderer determinístico e preview isolado.
+- `src/sound-banks.js` — catálogo imutável BioPunkPrei/Dragon Fly, 17 patches e macros limitados.
+- `src/sound-bank-renderer.js` — renderizador offline determinístico de audition, separado do motor Web Audio ao vivo.
+- `src/mixer-fx.js` / `src/mixer-fx-audio.js` / `src/mixer-fx-ui.js` — schema v4, channel strips, DSP Web Audio e controles do mixer.
+- `src/limiter-core.js` / `src/limiter-worklet.js` / `src/peak-meter.js` — limiter linked-stereo, worklet e medição sample-peak/RMS.
+- `scripts/render-bioacoustics.mjs` — exporta dez objetos WAV, audition sequencial e manifesto de métricas.
+- `scripts/render-sound-banks.mjs` — exporta 17 patches, duas audições por banco, audição completa e manifesto.
+- `docs/INSECTARIUM_BIOACOUSTIC_OBJECTS.md` — catálogo, conceitos, limites e bibliografia.
+- `scripts/render-drums.mjs` — gera WAVs individuais de audition e um WAV sequencial de demonstração.
+- `src/recorder-worklet.js` — captura PCM via AudioWorklet.
+- `servidor_local.py` — servidor local sem dependências externas.
+
+## Limites conhecidos
+
+- A gravação local depende do suporte do navegador a AudioWorklet ou ScriptProcessor.
+- A persistência depende das permissões e do espaço disponível no navegador; em contextos restritos, a biblioteca muda para memória temporária.
+- A compatibilidade de formatos importados depende dos decodificadores de áudio do navegador. WAV é a opção mais previsível.
+
+
+## Correção de inicialização de vozes (1.1)
+
+Os parâmetros sem ajuste específico agora recebem valores padrão audíveis. Padrões da versão anterior também são migrados automaticamente para corrigir velocidade, pan, ataque e controles que tinham sido gravados incorretamente nos limites mínimos.
+
+
+## Motor musical generativo (versão 3)
+
+A matriz começa em 4/4, com quatro subdivisões por semínima. Numerador configurável de 1 a 16 e denominador 2, 4, 8 ou 16. O BPM permanece referenciado à semínima; a métrica altera o comprimento do compasso e da matriz.
+
+Cada pista guarda seu próprio modo de organização de alturas. No modo tonal, a sequência aleatória respeita a tônica, coleção e registro escolhidos. No modo atonal, SERIAL gera uma série de doze classes sem repetição por ciclo; MODAL ATONAL seleciona alturas em uma coleção sem hierarquia funcional. As operações P/I/R/RI são transformações da série.
+
+As coleções de maqam são modelos em 24-EDO para experimentar intervalos de três quartos de tom; não substituem a prática de afinação e os percursos melódicos próprios de cada tradição. Slendro/Pelog e coleções associadas a ragas são apresentadas como inventários de alturas ou aproximações, não como simulações culturais completas.
+
+Veja `docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md` para especificação e referências acadêmicas.
+
+
+## Publicação web
+
+A URL `https://dragoproducoes-web.github.io/insectarium/` continua ativa, mas não contém as alterações locais das etapas 2.4, 2.5 e 2.6. Não use o endereço como prova de que os kits, objetos ou bancos novos já estão online.
+
+
+## Presets e objetos percussivos (Etapa 2 / Tarefas 1 e 2.2)
+
+O painel **PRESET LIBRARY** fica logo abaixo dos controles de transporte. Escolha `INSTRUMENT`, `TRACK`, `KIT`, `BIOACOUSTIC OBJECT` ou `SESSION`, dê um nome e use **SAVE PRESET**. Selecione um registro existente para **APPLY**, **DUPLICATE** ou **EXPORT**; **IMPORT** aceita tanto o envelope de preset versionado quanto um JSON antigo de sessão. Ao salvar um nome já existente do mesmo tipo, a aplicação pede confirmação antes de sobrescrever.
+
+`INSTRUMENT` guarda motor, parâmetros e afinação da voz selecionada. `TRACK` inclui a sequência daquela pista e exige confirmação ao aplicar. `SESSION` substitui a composição inteira e também exige confirmação. Presets são locais ao navegador/dispositivo até serem exportados. `drum-piece` já é criado por `createDrumPiecePreset` e validado pelo schema existente. `kit` armazena as dez peças, padrões, níveis, panoramas e choke groups. `BIOACOUSTIC OBJECT` armazena o objeto procedural e seus oito parâmetros.
+
+## Estado da expansão sonora
+
+Implementado nesta distribuição local: Tarefa 2.1 — biblioteca versionada; Tarefas 2.2A/B — dez vozes DSP e 18 presets; Tarefa 2.3 — editor por peça, browser, A/B e preview; Tarefa 2.4 — kit de dez peças, matriz de bateria, choke groups e disparo pelo scheduler; Tarefa 2.5 — dez objetos bioacústicos; Tarefa 2.6 — bancos BioPunkPrei e Dragon Fly com 17 patches e macros. Próximas: efeitos por pista/master, limiter, gravação direta no granular e estudos rítmicos documentados. O rastro está em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`; os planos estão em `docs/superpowers/plans/`.
+
+
+## Audition DSP de bateria
+
+Para gerar a demonstração de fábrica (18 takes individuais, WAV sequencial e manifest), execute em ambiente de desenvolvimento Node.js: `npm run render:drums`. A exportação usa PCM estéreo 24-bit/44.1 kHz. Os WAVs não são carregados automaticamente no app.
+
+
+## DRUM PIECE LAB — Etapa 2.3
+
+O painel **DRUM PIECE LAB** permite escolher família e voz, carregar um dos 18 presets de fábrica ou um preset local, editar todos os parâmetros suportados pela voz, ouvir o preview independente, capturar/escutar estados A/B, resetar para defaults e salvar/duplicar/importar/exportar presets `drum-piece`. **APPLY TO EDITOR** carrega o preset na área de edição; não modifica a sessão nem o sequenciador.
+
+O preview usa um `AudioContext` separado do transporte principal. O áudio é síntese DSP original, não sample gravado. A etapa 2.4 adiciona o painel DRUM KIT SEQUENCER e o botão ASSIGN TO KIT SLOT para transferir o timbre editado à peça selecionada.
+
+
+## DRUM KIT SEQUENCER — Etapa 2.4
+
+O painel **DRUM KIT SEQUENCER** possui dez slots fixos. Cada linha tem seu próprio padrão, timbre DSP, nível, panorama e grupo de choke. A quantidade de passos acompanha a métrica ativa. Selecione uma peça na matriz ou no seletor para abrir seu timbre no DRUM PIECE LAB; **ASSIGN TO KIT SLOT** grava a edição no slot sem apagar os passos, o nível, o pan ou o grupo de choke.
+
+Os kits podem ser salvos como presets versionados, duplicados, exportados e importados em JSON. A execução das peças usa o mesmo relógio de áudio do sequenciador. OPEN HAT e CLOSED HAT compartilham `hihat` por padrão: o novo golpe reduz a cauda anterior em 8 ms e encerra a fonte em seguida. O grupo pode ser alterado por slot.
+
+A etapa 2.4 foi verificada com 112 testes automatizados e `npm run check`. A renderização visual em Chromium e testes físicos em Windows/iPhone ainda não foram concluídos; por isso esta distribuição local não deve ser confundida com uma publicação Pages validada.
+
+
+Verificação da Etapa 2.4: 120/120 testes automatizados e `npm run check` aprovados. Chromium headless e testes físicos Windows/iPhone continuam pendentes.
+
+Pacote Windows desta etapa: `INSECTARIUM_WINDOWS_ETAPA2_4_KIT_SEQUENCER.zip`. O roadmap canônico e a numeração contínua estão em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`.
+
+A primeira versão LIVE foi recuperada e preservada como referência. Consulte `docs/INSECTARIUM_LIVE_VERSION_REFERENCE.md` antes de qualquer alteração no randomizador contínuo.
+
+
+## SOUND BANKS — Etapa 2.6
+
+O painel **SOUND BANKS** apresenta dois vocabulários autorais. **BioPunkPrei** concentra fricção, impacto, densidade e textura; **Dragon Fly** concentra voo, ressonância, suspensão e espaço. São 17 patches entre pistas, kits e objetos bioacústicos. Cada patch oferece quatro macros reais com posição neutra em 0,5; o botão **LOAD PATCH** aplica apenas ao módulo correspondente. O kit **Seven Cell** carrega seu compasso 7/8 ao ser aplicado.
+
+A curadoria é informada por pesquisa de bioacústica, ecologia sonora, história da ciência, entomologia cultural e estudos de mito. As referências e limites interpretativos estão em `docs/INSECTARIUM_SOUND_BANKS_2_6.md`. Os WAVs offline são referências determinísticas; não prometem equivalência bit a bit com o motor Web Audio em tempo real.
+
+Gere o audition pack em ambiente Node com `npm run render:sound-banks`. O script produz 17 WAVs individuais, um arquivo de cada banco, uma audição completa e `manifest.json`.
+
+## Mixer FX — Etapa 2.7
+
+O painel **CHANNEL STRIPS** permite processar cada pista, o DRUM BUS e o MASTER com EQ, compressor, reverb e delay independentes. O master também oferece limiter look-ahead (ou compressor de segurança fallback) e peak/RMS meter estéreo. O delay pode seguir o BPM; sessões antigas migram automaticamente para FX flat/bypass. Consulte `docs/INSECTARIUM_MIXER_FX_2_7.md` para fluxo de sinal, controles, bibliografia e limites técnicos.
+
+Esta implementação é um mixer Web Audio inspirado no fluxo de trabalho de DAWs; não é plugin Audio Unit nativo. O medidor mostra sample peak/RMS, não true-peak nem LUFS.

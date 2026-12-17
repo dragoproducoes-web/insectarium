@@ -1,0 +1,24 @@
+INSECTARIUM — COMO COLOCAR NO IPHONE
+
+IMPORTANTE: não basta tocar no ZIP ou no HTML em Arquivos. O iPhone precisa abrir o app por um endereço HTTPS. A publicação abaixo é feita uma vez.
+
+1. Baixe INSECTARIUM_IPHONE_SITE.zip e salve no app Arquivos do iPhone.
+2. Abra Safari e entre em https://app.netlify.com/drop.
+3. Entre ou crie sua conta Netlify.
+4. Toque em Choose a file e escolha INSECTARIUM_IPHONE_SITE.zip no app Arquivos.
+5. Quando terminar, copie o endereço terminado em netlify.app.
+6. Abra esse endereço no Safari.
+7. Toque em Compartilhar > Adicionar à Tela de Início. Se aparecer Abrir como App da Web, deixe ativado e toque em Adicionar.
+8. Abra o ícone INSECTARIUM na tela inicial.
+
+COMO GRAVAR
+- PLAY inicia o sequenciador.
+- REC inicia o sequenciador automaticamente se estiver parado e começa a gravar.
+- SAVE TAKE termina e salva o WAV na biblioteca RECORDINGS dentro do app.
+- Abra RECORDINGS para ouvir, exportar ou apagar uma gravação.
+- Para guardar fora do app: EXPORT > Salvar em Arquivos.
+
+IMPORTANTE SOBRE RECORDINGS
+A biblioteca RECORDINGS fica dentro do próprio INSECTARIUM, no armazenamento local do site no iPhone. Ela não é uma pasta do app Arquivos. Exporte cópias WAV regularmente. Os samples e as gravações não são enviados para a hospedagem.
+
+Mantenha o mesmo endereço netlify.app. A biblioteca local fica vinculada a esse endereço. Não apague os dados do site antes de exportar suas gravações.

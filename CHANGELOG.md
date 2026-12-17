@@ -1,0 +1,88 @@
+## 2026-12-17 — Local package: Drum DSP core v1
+
+- Added ten deterministic offline drum/percussion voices: kick, snare, closed/open hat, low/high tom, clap, rim, shaker and inharmonic metal percussion.
+- Added per-voice parameter ranges, strict finite input validation, deterministic seeded noise/bursts, pitch sweeps, resonant/noise layers, burst controls and a fixed output headroom ceiling.
+- Added 18 factory descriptors: 3 kicks, 3 snares, 3 closed hats, 3 open hats and 6 auxiliary percussion presets.
+- Added `createDrumPiecePreset` adapter to existing preset schema v1. The sequencer, Web Audio scheduler, swing and runtime choke integration remain untouched.
+- Added `npm run render:drums` for 18 individual audition WAVs, a sequential audition WAV and a reproducibility manifest.
+- Automated verification: 67/67 tests pass; `npm run check` passes.
+- Browser automation and physical Windows/iPhone audio testing not performed. GitHub Pages not deployed by this local DSP package.
+
+# Changelog — INSECTARIUM
+
+## 2026-12-17 — Local package: Versioned Preset Library
+
+- Added preset schema v1 for instrument, drum-piece, kit, track and session.
+- Added validation for engines, parameter ranges, payload safety, schema versions and duplicate IDs.
+- Added migration from schema v0 and legacy raw session JSON.
+- Added JSON import/export, duplicate, explicit overwrite and apply behavior.
+- Added IndexedDB v2 `presets` object store and memory fallback with copy isolation.
+- Added responsive Preset Library UI independent of existing pattern SAVE/LOAD.
+- Automated verification: 44/44 tests pass; `npm run check` passes.
+- Browser automation / physical Windows / iPhone audio testing not completed in this environment.
+
+## 2026-12-16 — Randomizer LIVE and Generative Music Engine
+
+- Added per-control and whole-track live randomization with selectable intervals.
+- Added independent tonal/atonal pitch organization and extended meter support.
+
+
+## 2026-12-17 — Local package: Drum Piece Lab / Etapa 2.3
+
+- Added a dedicated editor/browser for all ten synthesized drum voices, grouped into kick, snare, hats, toms and auxiliary families.
+- Added parameter controls generated from the DSP's actual per-voice ranges; controls write to isolated editor state and do not mutate the sequencer session.
+- Added a dedicated Web Audio preview context, audio-clock start, explicit stop/cancel and node cleanup.
+- Added A/B snapshots, reset-to-DSP-defaults, and versioned drum-piece save/apply-to-editor/duplicate/import/export.
+- Added responsive desktop/mobile-landscape layout and updated the PWA shell cache to v2 with both drum modules.
+- TDD RED/GREEN: 10 editor tests and 2 app-shell cache tests; full suite 86/86; `npm run check` passes.
+- Chromium headless timed out before DOM rendering; no physical Windows/iPhone test and no GitHub Pages deployment.
+
+
+## 2026-12-17 — Local package: Drum Kit / Etapa 2.4
+
+- Added a validated ten-piece kit model with per-piece DSP parameters, step patterns, level, pan and choke-group configuration.
+- Added legacy-session migration and versioned `kit` preset import/export.
+- Added a dedicated ten-row drum matrix that follows the active meter and connects the Drum Piece Lab to each fixed voice slot.
+- Added pre-rendered AudioBuffer caching and exact audio-clock scheduling through the existing sequencer step time.
+- Added real choke-group behavior: prior sources ramp down over 8 ms and stop after the transition; STOP clears drum sources.
+- Preserved the existing scheduler lookahead, 20 ms poll, swing calculation, tonal tracks and LIVE randomizer.
+- Updated PWA shell to v3 with the kit and drum-audio modules.
+- Added factory kit templates BioPulse 4/4, Ritual 7/8 and Industrial Pulse 4/4.
+- Automated verification: 120/120 tests pass; syntax check and diff check pass. Browser rendering and physical device tests remain pending.
+- Suno v6-mini produced two hand-percussion references that did not match the hi-hat brief; neither was included in the product.
+
+
+## 2026-12-17 — Local package: Bioacoustic Object Lab / Etapa 2.5
+
+- Added ten original procedural objects inspired by documented insect sound-production mechanisms: stridulation, tymbalation, flight tones, percussion, snap-through clicks, tremulation, forced air and wing crepitation.
+- Added mechanism-specific excitation paths over shared deterministic DSP primitives; eight controls per object, 8–192 kHz rendering, 80 ms–4 s duration, seeded output and 0.88 peak ceiling.
+- Added a dedicated responsive BIOACOUSTIC OBJECT LAB with object selection, mechanism descriptions, parameter controls, isolated preview/stop and WAV export.
+- Added `BioacousticPreview` with cancellation while AudioContext resume is pending, superseding-preview protection and graph cleanup on source-start failure.
+- Added offline audition renderer and manifest with peak, RMS and zero-crossing metrics for all ten objects.
+- Updated PWA cache to v4. Existing drum DSP, kit scheduler, LIVE randomizer, transport and session schema remain separate and unchanged.
+- Scientific boundary: original synthesis abstractions, not authenticated insect recordings, species-call simulations or taxonomic classifiers.
+
+
+## 2026-12-17 — Local package: BioPunkPrei / Dragon Fly Sound Banks / Etapa 2.6
+
+- Added two immutable authorial banks with 17 curated patches: 9 BioPunkPrei and 8 Dragon Fly.
+- Added track, drum-kit and bioacoustic-object patch payloads using existing engines and versioned preset schema; added the additive `bioacoustic` preset kind.
+- Added four bounded performance macros per patch. Neutral value 0.5 exactly reproduces the factory payload; each change starts from the immutable base, validates the resulting preset and cannot accumulate drift.
+- Added the SOUND BANKS browser, explicit LOAD PATCH action, patch-specific target routing and responsive bank identities. Seven Cell applies its 7/8 meter only when loaded.
+- Added local bioacoustic preset save/apply/import/export support without changing existing schema version or old preset envelopes.
+- Added deterministic offline audition rendering for all 17 patches, two bank auditions, one complete audition and a manifest with parameters, macros, peak, RMS and zero-crossing metrics. Offline track renders are references, not bit-identical Web Audio renders.
+- Added research documentation spanning insect sound mechanisms, vibrational signaling, tropical bioacoustic monitoring, soundscape ecology, cultural entomology, colonial natural history, biblical and Egyptian symbolism, Japanese dragonfly mythology and explicitly modern astrological metaphors.
+- Suno Sounds was unavailable on the connected Free account; no music credits were spent and no generated audio was misrepresented as a field recording.
+- Automated verification: final suite 156/156; `npm run check` and `git diff --check` pass. Browser/device smoke and GitHub/Pages sync remain separate gates.
+
+## 2026-12-17 — Local package: Channel Strips / Master FX / Etapa 2.7
+
+- Added independent FX state to every synth track, a dedicated drum bus and a master strip; session schema v4 migrates v1–v3 to flat/bypassed defaults.
+- Added seven-stage EQ (HPF, shelves, three parametric bands, LPF), compressor, procedural convolution reverb and tempo/free delay with bounded feedback.
+- Added linked-stereo look-ahead limiter in AudioWorklet, explicit DynamicsCompressor safety fallback, stereo sample-peak/RMS meter, peak hold and overload indicator.
+- Added responsive CHANNEL STRIPS panel with per-channel selection, bypass controls, log-frequency sliders, unit readouts, gain-reduction display, tempo-synced delay divisions and limiter-mode disclosure.
+- Routed synth tracks and all ten drum voices through independent strips to master; recording captures the post-master output path.
+- Added lifecycle cleanup and regression tests for malformed values, graph disposal, duplicate/delete track behavior, limiter worklet fallback, and dry/wet routing.
+- Updated PWA cache to v7 and syntax verification for all new modules.
+- Research and limitations documented in `docs/INSECTARIUM_MIXER_FX_2_7.md`.
+- Browser headless smoke timed out in this environment; no physical Windows/iPhone test and no Pages deployment.
