@@ -99,7 +99,6 @@
       const core = new TextEncoder().encode(coreText);
       const storage = bySuffix(files, 'src/storage.js');
       let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
-      const storage = bySuffix(files, 'src/storage.js');
       let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
       appText = appText.replace("    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;");
       const worklet = bySuffix(files, 'src/recorder-worklet.js');
