@@ -21,12 +21,13 @@ INSECTARIUM transforma padrões rítmicos, ruídos e gravações de campo em mat
 - **Biblioteca de presets versionados** para instrumento, peça de bateria, kit, pista, sessão e objeto bioacústico: salvar, aplicar, duplicar e importar/exportar JSON, com confirmação de sobrescrita.
 - **Motor DSP de bateria/percussão** com dez vozes determinísticas e 18 presets de fábrica; **BIOACOUSTIC OBJECT LAB** com dez objetos procedurais inspirados em mecanismos documentados (estridulação, tymbal, wingbeat, percussão, tremulação, ar forçado, snap e crepitação), oito controles por objeto, preview isolado e exportação WAV; editor por peça, preview isolado, A/B, matriz de kit com dez slots, três kits de fábrica (BioPulse 4/4, Ritual 7/8 e Industrial Pulse 4/4), padrões por métrica, level/pan por peça, presets versionados e choke groups reais. Os golpes são pré-renderizados em buffers e agendados no relógio de áudio do sequenciador.
 - **SOUND BANKS / Etapa 2.6:** dois bancos autorais — BioPunkPrei e Dragon Fly — com 17 patches de pista, kit e objetos bioacústicos; quatro macros por patch e carregamento explícito no editor correspondente.
+- **MIXER FX / Etapa 2.7:** channel strips independentes por pista, DRUM BUS e MASTER, com EQ de sete bandas, compressor, reverb, delay sincronizável, limiter master e medidor estéreo sample-peak/RMS.
 - Interface instalável como PWA em navegadores compatíveis.
 
 ## Windows 10/11
 
-1. Extraia o pacote Windows mais recente da Etapa 2.6.
-2. Abra a pasta `INSECTARIUM_WINDOWS`.
+1. No repositório GitHub, selecione **Code → Download ZIP** e extraia o conteúdo.
+2. Abra a pasta extraída do repositório (onde está `ABRIR_INSECTARIUM_WINDOWS.bat`).
 3. Execute `ABRIR_INSECTARIUM_WINDOWS.bat`.
 4. O navegador abrirá o instrumento. Se não abrir automaticamente, acesse `http://127.0.0.1:8765/index.html`.
 5. Mantenha a janela preta aberta enquanto usa o programa.
@@ -115,7 +116,7 @@ Veja `docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md` para especificação e re
 
 ## Publicação web
 
-A URL `https://dragoproducoes-web.github.io/insectarium/` continua ativa, mas não contém as alterações locais das etapas 2.4, 2.5 e 2.6. Não use o endereço como prova de que os kits, objetos ou bancos novos já estão online.
+A URL `https://dragoproducoes-web.github.io/insectarium/` é a publicação ativa do repositório. Em 17/12/2026, o commit `5abfda333966b42d83371e7a740d9a2f709b7a04` foi compilado e publicado pelo workflow **Publish INSECTARIUM**; os jobs `build` e `deploy` terminaram com sucesso. O job de build executou os testes de preparação do Pages, extraiu/preparou o aplicativo e executou a suíte de testes e verificações de sintaxe. Isso confirma o build e o deploy, mas não substitui teste auditivo humano nem teste físico em Windows/iPhone.
 
 
 ## Presets e objetos percussivos (Etapa 2 / Tarefas 1 e 2.2)
@@ -126,7 +127,7 @@ O painel **PRESET LIBRARY** fica logo abaixo dos controles de transporte. Escolh
 
 ## Estado da expansão sonora
 
-Implementado nesta distribuição local: Tarefa 2.1 — biblioteca versionada; Tarefas 2.2A/B — dez vozes DSP e 18 presets; Tarefa 2.3 — editor por peça, browser, A/B e preview; Tarefa 2.4 — kit de dez peças, matriz de bateria, choke groups e disparo pelo scheduler; Tarefa 2.5 — dez objetos bioacústicos; Tarefa 2.6 — bancos BioPunkPrei e Dragon Fly com 17 patches e macros. Próximas: efeitos por pista/master, limiter, gravação direta no granular e estudos rítmicos documentados. O rastro está em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`; os planos estão em `docs/superpowers/plans/`.
+Implementado no código publicado: Tarefa 2.1 — biblioteca versionada; Tarefas 2.2A/B — dez vozes DSP e 18 presets; Tarefa 2.3 — editor por peça, browser, A/B e preview; Tarefa 2.4 — kit de dez peças, matriz de bateria, choke groups e disparo pelo scheduler; Tarefa 2.5 — dez objetos bioacústicos; Tarefa 2.6 — bancos BioPunkPrei e Dragon Fly com 17 patches e macros; Tarefa 2.7 — channel strips, FX por pista/DRUM BUS/MASTER, limiter master e peak/RMS meter. A gravação direta no granular e estudos rítmicos documentados permanecem fora do escopo concluído nesta entrega. O rastro está em `docs/INSECTARIUM_ETAPA2_ROADMAP.md`; os planos estão em `docs/superpowers/plans/`.
 
 
 ## Audition DSP de bateria
@@ -147,7 +148,7 @@ O painel **DRUM KIT SEQUENCER** possui dez slots fixos. Cada linha tem seu próp
 
 Os kits podem ser salvos como presets versionados, duplicados, exportados e importados em JSON. A execução das peças usa o mesmo relógio de áudio do sequenciador. OPEN HAT e CLOSED HAT compartilham `hihat` por padrão: o novo golpe reduz a cauda anterior em 8 ms e encerra a fonte em seguida. O grupo pode ser alterado por slot.
 
-A etapa 2.4 foi verificada com 112 testes automatizados e `npm run check`. A renderização visual em Chromium e testes físicos em Windows/iPhone ainda não foram concluídos; por isso esta distribuição local não deve ser confundida com uma publicação Pages validada.
+Registro histórico da etapa 2.4: a validação automatizada foi feita localmente; Chromium e testes físicos em Windows/iPhone não foram concluídos. A publicação atual passou pelo workflow do GitHub Pages, mas isso não equivale a validação visual/auditiva em dispositivos reais.
 
 
 Verificação da Etapa 2.4: 120/120 testes automatizados e `npm run check` aprovados. Chromium headless e testes físicos Windows/iPhone continuam pendentes.
