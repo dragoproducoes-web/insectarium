@@ -38,7 +38,7 @@ class PreparePagesTests(unittest.TestCase):
                 "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();\n"
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
-            app = ("    const sampleRate = buffer.sampleRate;\n  const primaryGroupSteps = session.beatUnit === 8 ? 6 : 4;\n  step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n" if already_patched else "    const sampleRate = 44100;\n  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {\n  step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}`;\n")
+            app = ("    const sampleRate = buffer.sampleRate;\n  const primaryGroupSteps = session.beatUnit === 8 ? 6 : 4;\n  step.className = \`step-header\${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}\`;\n  step.type = 'button'; step.className = \`step\${active ? ' active' : ''}\${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}\`;\n  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));\n" if already_patched else "    const sampleRate = 44100;\n  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {\n  step.className = \`step-header\${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}\`;\n  step.type = 'button'; step.className = \`step\${active ? ' active' : ''}\`;\n  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/app.js", app)
             core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
             zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
@@ -80,6 +80,7 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("version: 3", (output / "src/core.js").read_text())
             self.assertIn("const root = mode === 'tonal' ?", (output / "src/music-theory.js").read_text())
             self.assertIn("const primaryGroupSteps =", (output / "src/app.js").read_text())
+            self.assertIn("pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId", (output / "src/app.js").read_text())
             self.assertIn(".step.beat-start", (output / "styles.css").read_text())
 
     def test_rejects_archive_without_an_index(self):
