@@ -42,7 +42,8 @@ class PreparePagesTests(unittest.TestCase):
                 "    const sampleRate = buffer.sampleRate;" if already_patched or version3 else "    const sampleRate = 44100;")
             core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
             zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
-            zf.writestr("INSECTARIUM_WINDOWS/src/music-theory.js", "export const musicTheory = true;\n")
+            music = "export function generatePitchOffsets(pitch = {}) {\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;\\n  return [root, mode];\\n}\\n" if already_patched else "export function generatePitchOffsets(pitch = {}) {\\n  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  return [root, mode];\\n}\\n"
+            zf.writestr("INSECTARIUM_WINDOWS/src/music-theory.js", music)
             zf.writestr("INSECTARIUM_WINDOWS/src/storage.js", "export const storage = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/recorder-worklet.js", "export const recorder = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/styles.css", "body {}\n")
@@ -62,7 +63,7 @@ class PreparePagesTests(unittest.TestCase):
             self.assertIn("migrateLegacyDefaults = false", core)
             self.assertIn("Number(source.version ?? 1) < 2", core)
             self.assertIn("version: 2", core)
-            self.assertTrue((output / "src/music-theory.js").is_file())
+            self.assertIn("const root = mode === 'tonal' ?", (output / "src/music-theory.js").read_text())
 
     def test_accepts_already_patched_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
