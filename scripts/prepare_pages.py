@@ -58,7 +58,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     app_content = app_js.read_text(encoding="utf-8")
     _ensure_patch(app_js,
         "let playingStep = -1;",
-        "let playingStep = -1;\\nconst liveRandomizers = new Map();\\nlet liveRandomizerTimer = null;",
+        "let playingStep = -1;\nconst liveRandomizers = new Map();\nlet liveRandomizerTimer = null;",
         "const liveRandomizers = new Map();", label="live randomizer state")
     _ensure_patch(app_js,
         "function randomizeWholeTrack() {",
@@ -70,12 +70,12 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         "if (showMessage) showToast(\x60\x24{track.name} · ALL PARAMETERS RANDOMIZED\x60);",
         label="suppress toast during live randomization")
     _ensure_patch(app_js,
-        "  updateWaveform();\\n}\\n\\nfunction updateWaveform()",
-        "  updateWaveform();\\n  updateLiveButtonStates();\\n}\\n\\nfunction updateWaveform()",
+        "  updateWaveform();\n}\n\nfunction updateWaveform()",
+        "  updateWaveform();\n  updateLiveButtonStates();\n}\n\nfunction updateWaveform()",
         "  updateLiveButtonStates();", label="live button state on track selection")
     _ensure_patch(app_js,
         "function bindControls() {",
-        LIVE_RANDOMIZER_RUNTIME + "\\nfunction bindControls() {\\n  setupLiveRandomizers();",
+        LIVE_RANDOMIZER_RUNTIME + "\nfunction bindControls() {\n  setupLiveRandomizers();",
         "function setupLiveRandomizers()", label="live randomizer controls and timer")
     if "const sampleRate = 44100;" in app_content or "const sampleRate = buffer.sampleRate;" in app_content:
         _ensure_patch(app_js,
@@ -113,7 +113,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     css = styles.read_text(encoding="utf-8")
     if ".step.beat-start { border-left-color:#6b7d53; }" not in css:
         styles.write_text(css + "\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\n.step-header.beat-start { color:var(--lime); font-weight:900; }\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\n.step.beat-start { border-left-color:#6b7d53; }\n", encoding="utf-8")
-    live_css = "\\n.live-btn { flex:0 0 20px; width:20px; height:20px; display:inline-grid; place-items:center; border:1px solid #435846; border-radius:5px; padding:0; background:#1b2921; color:#91a18e; font-size:12px; line-height:1; cursor:pointer; }\\n.live-btn:hover { border-color:var(--lime); color:var(--lime); }\\n.live-btn.is-live, .live-all-btn.is-live { background:var(--lime); color:#152017; border-color:var(--lime); box-shadow:0 0 0 2px rgba(212,237,104,.16), 0 0 12px rgba(212,237,104,.22); }\\n.live-rate-label { color:var(--muted); font-size:9px; letter-spacing:.08em; }\\n.live-rate { min-width:66px; max-width:76px; padding:5px 4px; border:1px solid #435846; border-radius:5px; background:#18251d; color:var(--text); font:10px ui-monospace,monospace; }\\n.live-all-btn { white-space:nowrap; }\\n"
+    live_css = "\n.live-btn { flex:0 0 20px; width:20px; height:20px; display:inline-grid; place-items:center; border:1px solid #435846; border-radius:5px; padding:0; background:#1b2921; color:#91a18e; font-size:12px; line-height:1; cursor:pointer; }\n.live-btn:hover { border-color:var(--lime); color:var(--lime); }\n.live-btn.is-live, .live-all-btn.is-live { background:var(--lime); color:#152017; border-color:var(--lime); box-shadow:0 0 0 2px rgba(212,237,104,.16), 0 0 12px rgba(212,237,104,.22); }\n.live-rate-label { color:var(--muted); font-size:9px; letter-spacing:.08em; }\n.live-rate { min-width:66px; max-width:76px; padding:5px 4px; border:1px solid #435846; border-radius:5px; background:#18251d; color:var(--text); font:10px ui-monospace,monospace; }\n.live-all-btn { white-space:nowrap; }\n"
     if ".live-btn.is-live" not in css:
         styles.write_text(styles.read_text(encoding="utf-8") + live_css, encoding="utf-8")
     _ensure_patch(output_dir / "index.html",
