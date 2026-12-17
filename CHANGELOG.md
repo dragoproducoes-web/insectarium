@@ -8,7 +8,7 @@
 - Bumped PWA cache to v10; added `src/bioacoustic-audio.js`.
 - Academic review narrowed bioacoustic claims and cultural labels. Suno's two existing drum references were not accepted as verified 7/8 material; the connected Free plan does not expose Sounds.
 - Local verification: 210/210 Node tests, syntax check, 5/5 Pages-preparation tests. Offline audition renders: 18 drum voices, 10 bioacoustic objects, 17 bank patches.
-- Pending release gates: remote PR CI, merge and Pages deploy; human listening and physical Windows/iPhone/Safari tests.
+- Release: PR #13 merged as `2642f44c72e2e54c3e41eed98f7e04660c386283`; push build run `50183809107` passed and Pages deployment run `50183807163` succeeded. Human listening and physical Windows/iPhone/Safari tests remain open.
 
 # Release integration — 2026-12-17
 
