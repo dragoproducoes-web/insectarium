@@ -113,4 +113,4 @@
 - Added contextual notes, listening guides, explicit transcription/adaptation limits and academic/primary source links.
 - Added visual step-grid study browser and confirmed load into the drum kit, preserving BPM, synthesis tracks, drum timbres, levels and pan while replacing drum patterns and adapting the technical cycle grid.
 - Added immutable catalog validation, rhythm adapter, unit tests and PWA cache v9.
-- Stage remains subject to CI, review and Pages deployment; synthetic drum voices are explicitly not represented as authentic traditional instruments.
+- GitHub Actions run 92 passed: 195/195 Node tests, 5/5 Pages preparation tests, syntax check and Pages artifact upload; deploy was skipped for pull_request. Merge and production deployment remain pending. Synthetic drum voices are explicitly not represented as authentic traditional instruments.
