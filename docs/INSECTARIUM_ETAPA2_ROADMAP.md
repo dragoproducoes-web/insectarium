@@ -14,7 +14,13 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 | 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Integrada e publicada com a base 2.8; 183/183 testes + syntax check aprovados |
 | 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Mergeada/publicada; CI 187/187 + 5 testes Python + syntax check; teste físico pendente |
 | 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Mergeada e publicada no Pages; 195/195 testes, 5/5 Pages prep e syntax check aprovados; teste físico/auditivo pendente |
-| 2.10 | Consolidação dos ZIPs Windows/Pages, testes de navegador e dispositivos, publicação | Pendente |
+| 3.0 | Fontes synth/drum/bioacoustic no mesmo sequenciador; abas dos bancos; auditoria científica, Suno, regressões e package de audition | Implementada na branch de release; testes locais verdes; CI/merge/Pages e validação humana pendentes |
+
+## Etapa 3.0 — integração de fontes ao sequenciador
+
+A etapa 3.0 reutiliza o scheduler existente e acrescenta o descriptor de fonte por pista. Synth, peça de bateria e objeto bioacústico são disparados pela matriz principal, com o mesmo relógio e FX por pista. As abas BioPunkPrei e Dragon Fly identificam as famílias e permitem que ambas componham a mesma sessão. O Drum Kit Sequencer dedicado permanece preservado.
+
+Estado detalhado, decisões, testes e checklist humano: `docs/INSECTARIUM_ETAPA3_0_UNIFIED_SEQUENCER.md`.
 
 ## Regras de continuidade
 
