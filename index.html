@@ -28,7 +28,7 @@
   </main>
   <script>
   (() => {
-    const ARCHIVE_URL = './INSECTARIUM_WINDOWS.zip?v=4';
+    const ARCHIVE_URL = './INSECTARIUM_WINDOWS.zip?v=5';
     const PREFIX = 'INSECTARIUM_WINDOWS/';
     const textDecoder = new TextDecoder();
     const bySuffix = (files, suffix) => {
@@ -95,42 +95,9 @@
       html = html.replace('id="ambienceSeconds" type="number" min="5" max="120"', 'id="ambienceSeconds" type="number" min="5" max="60"');
       const css = textDecoder.decode(bySuffix(files, 'styles.css'));
       let coreText = textDecoder.decode(bySuffix(files, 'src/core.js'));
-      const ensureCorePatch = (oldText, newText, appliedMarker, label) => {
-        if (coreText.includes(appliedMarker)) return;
-        const count = coreText.split(oldText).length - 1;
-        if (count !== 1) throw new Error('Não foi possível corrigir ' + label + ' no núcleo do sintetizador.');
-        coreText = coreText.replace(oldText, newText);
-      };
-      ensureCorePatch(
-        "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key], ...bounds);",
-        "  for (const [key, bounds] of Object.entries(TRACK_LIMITS)) params[key] = clamp(input.params?.[key] ?? input[key] ?? base[key] ?? DEFAULT_PARAMS[key], ...bounds);",
-        "base[key] ?? DEFAULT_PARAMS[key]",
-        "os parâmetros padrão"
-      );
-      const oldTracksLine = "  const tracks = Array.from({ length: 8 }, (_, index) => normalizeTrack(source.tracks?.[index], index));";
-      const migratedTracksBlock = [
-        "  const migrateLegacyDefaults = Number(source.version ?? 1) < 2;",
-        "  const tracks = Array.from({ length: 8 }, (_, index) => {",
-        "    const track = source.tracks?.[index];",
-        "    if (migrateLegacyDefaults && track?.params) {",
-        "      const base = DEFAULT_TRACKS[index] ?? {};",
-        "      const params = { ...track.params };",
-        "      for (const [key, bounds] of Object.entries(TRACK_LIMITS)) {",
-        "        if (base[key] === undefined && Number(params[key]) === bounds[0]) params[key] = DEFAULT_PARAMS[key];",
-        "      }",
-        "      return normalizeTrack({ ...track, params }, index);",
-        "    }",
-        "    return normalizeTrack(track, index);",
-        "  });"
-      ].join('\n');
-      ensureCorePatch(
-        oldTracksLine,
-        migratedTracksBlock,
-        "const migrateLegacyDefaults = Number(source.version ?? 1) < 2;",
-        "a migração dos padrões antigos"
-      );
-      coreText = coreText.replace(/version: 1,/g, "version: 2,");
+      const musicText = textDecoder.decode(bySuffix(files, 'src/music-theory.js'));
       const core = new TextEncoder().encode(coreText);
+      const storage = bySuffix(files, 'src/storage.js');
       let audioText = textDecoder.decode(bySuffix(files, 'src/audio.js'));
       const storage = bySuffix(files, 'src/storage.js');
       let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
@@ -147,26 +114,30 @@
       parsed.querySelectorAll('link[rel="stylesheet"], link[rel="manifest"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(node => node.remove());
       parsed.querySelectorAll('script[src]').forEach(node => node.remove());
       const style = parsed.createElement('style'); style.textContent = css; parsed.head.append(style);
-      const coreUrl = blobUrl(core, 'text/javascript');
+      const musicUrl = blobUrl(new TextEncoder().encode(musicText), 'text/javascript');
+      const patchedCore = coreText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
+      const coreUrl = blobUrl(new TextEncoder().encode(patchedCore), 'text/javascript');
       const storageUrl = blobUrl(storage, 'text/javascript');
       const workletUrl = blobUrl(worklet, 'text/javascript');
       audioText = audioText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
+      audioText = audioText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
       const patchedAudio = audioText.replace("new URL('./recorder-worklet.js', import.meta.url)", JSON.stringify(workletUrl));
       const audioUrl = blobUrl(patchedAudio, 'text/javascript');
       appText = appText.replace(/from\s+['"]\.\/core\.js['"]/g, 'from ' + JSON.stringify(coreUrl));
       appText = appText.replace(/from\s+['"]\.\/audio\.js['"]/g, 'from ' + JSON.stringify(audioUrl));
       appText = appText.replace(/from\s+['"]\.\/storage\.js['"]/g, 'from ' + JSON.stringify(storageUrl));
+      appText = appText.replace(/from\s+['"]\.\/music-theory\.js['"]/g, 'from ' + JSON.stringify(musicUrl));
       appText = appText.replace(/if \('serviceWorker' in navigator && location\.protocol\.startsWith\('http'\)\) \{\s*navigator\.serviceWorker\.register\('\.\/sw\.js'\)\.catch\(error => console\.warn\('Offline cache unavailable:', error\)\);\s*\}/, '/* Service worker disabled in ZIP-backed Pages launcher. */');
       const appUrl = blobUrl(appText, 'text/javascript');
       document.documentElement.replaceWith(parsed.documentElement);
       document.title = 'INSECTARIUM — Bioacoustic Sequencer';
       await import(appUrl);
       for (let attempt = 0; attempt < 40; attempt += 1) {
-        if (document.querySelectorAll('.track-row').length === 8) return;
+        if (document.querySelectorAll('.track-row').length > 0) return;
         await new Promise(resolve => setTimeout(resolve, 100));
       }
       const toast = document.getElementById('toast')?.textContent;
-      throw new Error(toast || 'O sequenciador não conseguiu inicializar as oito pistas. Atualize a página e tente novamente.');
+      throw new Error(toast || 'O sequenciador não conseguiu inicializar as pistas. Atualize a página e tente novamente.');
     }
     boot().catch(showError);
   })();
