@@ -20,13 +20,14 @@ export const RHYTHM_STUDIES = freeze([
     tempoHint: 112,
     grouping: '12 pulsos · 2+2+1+2+2+2+1',
     intervalFormula: [2, 2, 1, 2, 2, 2, 1],
-    context: 'Agbadza é música de canto, dança e percussão Ewe. A linha do sino gankogui funciona como referência temporal recorrente, em interação com palmas, chocalho, tambores de apoio, tambor-líder e dança. Não é um simples padrão de bateria isolado.',
+    context: 'Agbadza é música de canto, dança e percussão Ewe. A linha do sino gankogui funciona como referência temporal recorrente, em interação com palmas, chocalho, tambores de apoio, tambor-líder e dança. A fórmula chamada standard pattern circula em vários repertórios Ewe e da África Ocidental; não é exclusiva de Agbadza nem descreve todas as suas variantes.',
     listeningGuide: 'Ouça o ciclo de doze pulsos e a assimetria da linha do sino contra a sensação de quatro tempos. Depois imagine as outras partes entrando em interdependência, sem reduzir o conjunto a uma grade de acentos iguais.',
-    transcriptionNote: 'Redução da linha-guia de sete ataques cuja distância entre ataques é 2–2–1–2–2–2–1 pulsos. A grade do app duplica cada pulso em duas subdivisões. O som METAL PERCUSSION é um substituto sintético, não uma reprodução do timbre ou da técnica do gankogui.',
+    transcriptionNote: 'Redução de uma ocorrência da linha-guia de sete ataques cuja distância entre ataques é 2–2–1–2–2–2–1 pulsos. A grade do app duplica cada pulso em duas subdivisões. A fórmula é estudada como standard pattern em contextos Ewe; não deve ser tomada como a totalidade da prática Agbadza. O som METAL PERCUSSION é um substituto sintético, não uma reprodução do timbre ou da técnica do gankogui.',
     lanes: [{ voice: 'metal-percussion', steps: [0, 4, 8, 10, 14, 18, 22], role: 'linha-guia / sino (substituto sintético)' }],
     sources: [
       { author: 'Jeff Pressing', year: 1983, title: 'Rhythmic design in the support drums of Agbadza', publication: 'African Music: Journal of the International Library of African Music, 6(3)', url: 'https://doi.org/10.21504/amj.v6i3.1165', type: 'artigo acadêmico; transcrições baseadas em performances e demonstrações de conjuntos Ewe' },
-      { author: 'David Locke', year: 2019, title: 'An Approach to Musical Rhythm in Agbadza', publication: 'Thought and Play in Musical Rhythm, Oxford University Press, pp. 100–145', url: 'https://doi.org/10.1093/oso/9780190841485.003.0005', type: 'capítulo acadêmico; análise etnográfica de dança, métrica, canto e conjunto instrumental' }
+      { author: 'David Locke', year: 2019, title: 'An Approach to Musical Rhythm in Agbadza', publication: 'Thought and Play in Musical Rhythm, Oxford University Press, pp. 100–145', url: 'https://doi.org/10.1093/oso/9780190841485.003.0005', type: 'capítulo acadêmico; análise etnográfica de dança, métrica, canto e conjunto instrumental' },
+      { author: 'David Locke', year: 2010, title: 'Yewevu in the Metric Matrix', publication: 'Music Theory Online, 16(4)', url: 'https://mtosmt.org/issues/mto.10.16.4/mto.10.16.4.locke.php', type: 'artigo acadêmico; análise da linha de sino Ewe e da fórmula de sete ataques 2+2+1+2+2+2+1' }
     ]
   },
   {
