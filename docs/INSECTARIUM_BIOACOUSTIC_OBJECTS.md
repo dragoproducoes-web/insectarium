@@ -2,6 +2,8 @@
 
 ## Scope and scientific boundary
 
+This instrument synthesizes original sound objects inspired by mechanisms reported in insect bioacoustics. It does **not** reproduce authenticated field recordings, identify species, or claim taxonomic fidelity. Mechanism names describe the physical/acoustic idea being abstracted; they are not claims that a given species produces this exact waveform. Low, Naranjo & Yack (2021) specifically review defensive sounds, not all insect sound production; Baker & Chesmore (2020) is used for terminology, while Virant-Doberlet et al. (2023) supports discussion of substrate-borne vibrational communication. Wingbeat Drone is an artistic abstraction of periodic motion and airflow, not a dragonfly call. Dragon Fly is an authorial bank name, not a biological taxon label.
+
 This instrument synthesizes original sound objects inspired by mechanisms reported in insect bioacoustics. It does **not** reproduce authenticated field recordings, identify species, or claim taxonomic fidelity. Mechanism names describe the physical/acoustic idea being abstracted; they are not a claim that a given species produces this exact waveform.
 
 The biological categories are grounded in Low, Naranjo & Yack (2021) and Baker & Chesmore (2020): stridulation, percussion, tymbalation, tremulation, forced air, flight noise and related click/crepitation mechanisms. Riede & Balakrishnan (2025) support the inclusion of wingbeat/flight tones and emphasize the diversity of insect acoustic signatures. The synthesis review by Kyalo et al. (2025) is relevant to the wider research landscape, but this implementation deliberately uses hand-designed procedural DSP rather than a machine-learning model or species dataset.
