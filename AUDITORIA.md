@@ -206,4 +206,4 @@ Arquitetura implementada nesta branch:
 
 Arquivos novos: src/mic-capture.js, src/mic-recorder-worklet.js, tests/mic-capture.test.mjs. Arquivos integrados: src/app.js, index.html, styles.css, package.json, sw.js.
 
-**Status de verificação:** testes locais ainda não executados nesta sessão; PR/CI, revisão de integração e teste real com microfone em Windows/iPhone pendentes. Não declarar esta etapa concluída até todos os gates passarem.
+**Verificação automatizada:** GitHub Actions run 78 (17/12/2026), job build concluído com sucesso; 5 testes Python de preparação Pages aprovados; suíte Node: 187/187 aprovados, zero falhas; npm run check aprovado; artifact de build criado. O deploy foi corretamente ignorado por se tratar de pull request.\n\n**Limites ainda pendentes:** não houve captura real de microfone, inspeção visual em navegador nem teste físico em Windows/iPhone/Safari iOS nesta sessão. A etapa não deve ser considerada validada em hardware antes desses testes.
