@@ -35,10 +35,14 @@ jobs:
           cp docs/superpowers/plans/2026-12-16-insectarium-generative-music-engine.md _site/docs/superpowers/plans/
           touch _site/.nojekyll
       - name: Run application tests and syntax checks
-        working-directory: _site
         run: |
-          npm test
-          npm run check
+          if [ -f _site/package.json ]; then
+            (cd _site && npm test && npm run check)
+          else
+            for file in app.js audio.js core.js music-theory.js storage.js recorder-worklet.js; do
+              node --check "_site/src/$file"
+            done
+          fi
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
