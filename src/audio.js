@@ -340,14 +340,14 @@ export class InsectariumAudio {
   #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
-    const level = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
-    const channelInput = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    const sourceLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
+    const sourceDestination = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     if (source.type === 'drum') {
-      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level, pan: params.pan, chokeGroup: null }, when, channelInput);
+      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: sourceLevel, pan: params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
-      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level, pan: params.pan }, when, channelInput);
+      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: sourceLevel, pan: params.pan }, when, sourceDestination);
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
