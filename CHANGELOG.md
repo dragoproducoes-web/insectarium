@@ -1,3 +1,12 @@
+# Release integration — 2026-12-17
+
+- Sincronizado o source tree completo das etapas 2.4, 2.5, 2.6 e 2.7 no repositório GitHub.
+- Commit integrado/publicado: `5abfda333966b42d83371e7a740d9a2f709b7a04`.
+- GitHub Actions `Publish INSECTARIUM`, execução 67: jobs `build` e `deploy` concluídos com sucesso.
+- O job de build executou a preparação do Pages, extração/patch do aplicativo, suíte de testes e verificações de sintaxe.
+- URL: https://dragoproducoes-web.github.io/insectarium/.
+- Ainda pendentes: teste auditivo humano e teste físico/visual em Windows, iPhone e Safari iOS.
+
 ## 2026-12-17 — Local package: Drum DSP core v1
 
 - Added ten deterministic offline drum/percussion voices: kick, snare, closed/open hat, low/high tom, clap, rim, shaker and inharmonic metal percussion.
