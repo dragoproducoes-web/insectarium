@@ -61,8 +61,8 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     app_content = app_js.read_text(encoding="utf-8")
     if "const stepsPerBeat = 16 / session.beatUnit;" in app_content or "const primaryGroupSteps =" in app_content:
         _ensure_patch(app_js,
-            "  const stepsPerBeat = 16 / session.beatUnit;\\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
-            "  const stepsPerBeat = 16 / session.beatUnit;\\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
+            "  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
+            "  const stepsPerBeat = 16 / session.beatUnit;\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
             "const primaryGroupSteps =", label="compound meter grouping")
         _ensure_patch(app_js,
             "step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;",
@@ -77,7 +77,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
     styles = output_dir / "styles.css"
     css = styles.read_text(encoding="utf-8")
     if ".step.beat-start { border-left-color:#6b7d53; }" not in css:
-        styles.write_text(css + "\\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\\n.step-header.beat-start { color:var(--lime); font-weight:900; }\\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\\n.step.beat-start { border-left-color:#6b7d53; }\\n", encoding="utf-8")
+        styles.write_text(css + "\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\n.step-header.beat-start { color:var(--lime); font-weight:900; }\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\n.step.beat-start { border-left-color:#6b7d53; }\n", encoding="utf-8")
     _ensure_patch(output_dir / "index.html",
         'id="ambienceSeconds" type="number" min="5" max="120"',
         'id="ambienceSeconds" type="number" min="5" max="60"',
@@ -87,8 +87,8 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         'class="control-grid pitch-range-grid"',
         'class="control-grid pitch-range-grid"', label="octave range availability in atonal modes")
     _ensure_patch(output_dir / "src/music-theory.js",
-        "  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';",
-        "  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;",
+        "  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';",
+        "  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;",
         "const root = mode === 'tonal' ?", label="atonal collection without hidden tonal root")
 
     # Version 1/2 archives need the historical repair; version 3 already contains it.
