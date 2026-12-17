@@ -9,6 +9,7 @@ import { assignDrumPieceToKitSlot, createDrumKitMatrixRows, DRUM_FACTORY_KITS, k
 import { BIOACOUSTIC_OBJECTS, BIOACOUSTIC_PARAMETER_RANGES, createBioacousticParameters, renderBioacousticObject, BioacousticPreview } from './bioacoustics.js';
 import { SOUND_BANKS, getSoundBank, getBankPatch, getPatchMacroDefaults, applyPatchMacros } from './sound-banks.js';
 import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue } from './mixer-fx-ui.js';
+import { MicrophoneCapture } from './mic-capture.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -18,6 +19,9 @@ let selectedTrack = 0;
 let sourceBuffers = new Map();
 let sampleRecords = new Map();
 let isRecording = false;
+let microphoneCapture = null;
+let isMicRecording = false;
+let pendingMicCapture = null;
 let lastPlayerUrl = null;
 let toastTimer = null;
 let saveTimer = null;
@@ -698,6 +702,12 @@ function bindControls() {
   $('#drawerBackdrop').addEventListener('click', closeLibrary);
   $('#importBtn').addEventListener('click', () => $('#audioFile').click());
   $('#audioFile').addEventListener('change', importAudio);
+  $('#micRecordBtn').addEventListener('click', startMicrophoneCapture);
+  $('#micStopBtn').addEventListener('click', stopMicrophoneCapture);
+  $('#micCancelBtn').addEventListener('click', cancelMicrophoneCapture);
+  $('#micSaveBtn').addEventListener('click', () => saveMicrophoneCapture(false));
+  $('#micUseBtn').addEventListener('click', () => saveMicrophoneCapture(true));
+  $('#micDiscardTakeBtn').addEventListener('click', discardPendingMicrophoneCapture);
   $('#auditionBtn').addEventListener('click', auditionSelected);
   $('#granularAuditionBtn').addEventListener('click', auditionSelected);
   $('#renderBtn').addEventListener('click', renderAmbience);
@@ -705,10 +715,11 @@ function bindControls() {
     if (document.hidden) {
       audio.stop(); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
       if (audio.recording || audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
+      if (isMicRecording) stopMicrophoneCapture().catch(error => showToast(error.message));
       setStatus('APP PAUSED · RETURN TO CONTINUE');
     }
   });
-  window.addEventListener('beforeunload', () => { audio.destroy(); drumPreview.destroy().catch(() => {}); bioacousticPreview.destroy().catch(() => {}); });
+  window.addEventListener('beforeunload', () => { microphoneCapture?.cancel().catch(() => {}); audio.destroy(); drumPreview.destroy().catch(() => {}); bioacousticPreview.destroy().catch(() => {}); });
 }
 
 async function ensureSourcesDecoded() {
@@ -814,6 +825,129 @@ async function finishRecording() {
   }
 }
 
+
+async function startMicrophoneCapture() {
+  if (isMicRecording) return;
+  try {
+    await audio.init();
+    if (!microphoneCapture) microphoneCapture = new MicrophoneCapture(audio.ctx, {
+      maxSeconds: 180,
+      onState: state => {
+        if (state === 'limit' && isMicRecording) {
+          showToast('Limite de 3 minutos atingido. Finalizando a tomada de microfone.');
+          stopMicrophoneCapture().catch(error => showToast(error.message));
+        }
+      },
+    });
+    await microphoneCapture.start();
+    isMicRecording = true;
+    $('#micRecordBtn').disabled = true;
+    $('#micStopBtn').disabled = false;
+    $('#micCancelBtn').disabled = false;
+    $('#micCaptureStatus').textContent = 'MICROPHONE LIVE · 48K/44.1K CONTEXT RATE';
+    $('#micReviewActions').classList.add('hidden');
+    showToast('MICROFONE ATIVO · captura independente do sequenciador e do master.');
+  } catch (error) {
+    isMicRecording = false;
+    $('#micCaptureStatus').textContent = 'MICROPHONE NOT READY';
+    showToast(`Captura de microfone indisponível: ${error.message}`);
+  }
+}
+
+async function stopMicrophoneCapture() {
+  if (!isMicRecording || !microphoneCapture) return;
+  try {
+    const capture = await microphoneCapture.stop();
+    isMicRecording = false;
+    pendingMicCapture = capture;
+    $('#micRecordBtn').disabled = false;
+    $('#micStopBtn').disabled = true;
+    $('#micCancelBtn').disabled = true;
+    $('#micCaptureStatus').textContent = `TAKE REVIEW · ${formatDuration(capture.duration)} · ${capture.sampleRate} HZ`;
+    $('#micReviewActions').classList.remove('hidden');
+    showToast('TOMADA CAPTURADA. Escolha salvar ou carregar como fonte granular.');
+  } catch (error) {
+    isMicRecording = false;
+    $('#micRecordBtn').disabled = false;
+    $('#micStopBtn').disabled = true;
+    $('#micCancelBtn').disabled = true;
+    $('#micCaptureStatus').textContent = 'CAPTURE FAILED';
+    showToast(error.message);
+  }
+}
+
+async function cancelMicrophoneCapture() {
+  if (microphoneCapture) await microphoneCapture.cancel();
+  isMicRecording = false;
+  pendingMicCapture = null;
+  $('#micRecordBtn').disabled = false;
+  $('#micStopBtn').disabled = true;
+  $('#micCancelBtn').disabled = true;
+  $('#micReviewActions').classList.add('hidden');
+  $('#micCaptureStatus').textContent = 'MICROPHONE READY · NO TAKE SAVED';
+  showToast('CAPTURA DESCARTADA · nenhum arquivo foi salvo.');
+}
+
+function discardPendingMicrophoneCapture() {
+  pendingMicCapture = null;
+  $('#micReviewActions').classList.add('hidden');
+  $('#micCaptureStatus').textContent = 'TAKE DISCARDED';
+  showToast('TOMADA DESCARTADA.');
+}
+
+async function saveMicrophoneCapture(useAsSource) {
+  const capture = pendingMicCapture;
+  if (!capture) return;
+  const name = `microphone_${timestamp()}.wav`;
+  try {
+    await store.addRecording({ id: capture.id, name, blob: capture.blob, duration: capture.duration, sampleRate: capture.sampleRate, kind: 'microphone' });
+    if (useAsSource) await assignRecordingToGranularSource({
+      id: capture.id, name, blob: capture.blob, duration: capture.duration,
+      sampleRate: capture.sampleRate, channels: capture.channels,
+    }, capture.audioBuffer);
+    pendingMicCapture = null;
+    $('#micReviewActions').classList.add('hidden');
+    $('#micCaptureStatus').textContent = useAsSource ? 'SAVED · GRANULAR SOURCE LOADED' : 'TAKE SAVED TO LOCAL LIBRARY';
+    await refreshLibrary();
+    showToast(useAsSource ? 'TAKE SALVO E CARREGADO NA PISTA GRANULAR.' : 'TAKE DE MICROFONE SALVO NA BIBLIOTECA.');
+  } catch (error) {
+    showToast(`Não foi possível salvar a tomada: ${error.message}`);
+  }
+}
+
+async function assignRecordingToGranularSource(recording, decodedBuffer = null) {
+  await audio.init();
+  const buffer = decodedBuffer || await audio.ctx.decodeAudioData((await recording.blob.arrayBuffer()).slice(0));
+  await store.saveSample({
+    id: recording.id, name: recording.name, blob: recording.blob,
+    sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels, duration: buffer.duration,
+  });
+  const track = selected();
+  if (track.sourceId && track.sourceId !== recording.id) audio.removeSourceBuffer(track.sourceId);
+  track.sourceId = recording.id;
+  track.sourceName = recording.name;
+  track.engine = 'GRANULAR';
+  sourceBuffers.set(recording.id, buffer);
+  sampleRecords.set(recording.id, { id: recording.id, name: recording.name, blob: recording.blob, duration: buffer.duration });
+  audio.addSourceBuffer(recording.id, buffer);
+  $('#engineSelect').value = 'GRANULAR';
+  $('#selectedEngineBadge').textContent = 'GRANULAR';
+  updateInspector();
+  updateWaveform();
+  queueSave();
+}
+
+async function loadRecordingAsGranularSource(recording) {
+  try {
+    await assignRecordingToGranularSource(recording);
+    closeLibrary();
+    setTab('granular');
+    showToast(`FONTE GRANULAR CARREGADA · ${recording.name}`);
+  } catch (error) {
+    showToast(`Não foi possível carregar esta tomada: ${error.message}`);
+  }
+}
+
 async function renderAmbience() {
   const track = selected();
   const buffer = sourceBuffers.get(track.sourceId);
@@ -871,8 +1005,9 @@ async function refreshLibrary() {
     const actions = document.createElement('div'); actions.className = 'recording-actions';
     const play = makeButton('▶ PLAY', 'btn btn-quiet', () => playRecording(recording));
     const exportBtn = makeButton('↗ EXPORT', 'btn btn-library', () => exportRecording(recording));
+    const sourceBtn = makeButton('LOAD GRANULAR', 'btn btn-quiet', () => loadRecordingAsGranularSource(recording));
     const deleteBtn = makeButton('DELETE', 'btn btn-quiet', () => deleteRecording(recording.id));
-    actions.append(play, exportBtn, deleteBtn);
+    actions.append(play, exportBtn, sourceBtn, deleteBtn);
     item.append(top, meta, actions); list.append(item);
   }
 }
