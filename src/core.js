@@ -34,6 +34,29 @@ const TRACK_LIMITS = {
 };
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(Number(value)) ? Number(value) : min));
+
+export function stepsPerBarForMeter(beatsPerBar = 4, beatUnit = 4) {
+  const beats = Math.max(1, Math.min(16, Math.round(Number(beatsPerBar) || 4)));
+  const unit = BEAT_UNITS.includes(Number(beatUnit)) ? Number(beatUnit) : 4;
+  return Math.max(1, Math.min(128, Math.round(beats * 16 / unit)));
+}
+
+export function randomizeParameterValue(key, rng = Math.random) {
+  const bounds = TRACK_LIMITS[key];
+  if (!bounds) return null;
+  const random = Math.max(0, Math.min(0.999999999, Number(rng()) || 0));
+  const [min, max] = bounds;
+  let value;
+  if (key === 'frequency' || key === 'filterCutoff') {
+    value = Math.exp(Math.log(min) + random * (Math.log(max) - Math.log(min)));
+  } else if (key === 'harmonics' || key === 'grainDensity') {
+    value = Math.round(min + random * (max - min));
+  } else {
+    value = min + random * (max - min);
+  }
+  return clamp(value, min, max);
+}
+
 const BANK_IDS = new Set(['biopunkprei', 'dragon-fly']);
 const BIOACOUSTIC_IDS = new Set(BIOACOUSTIC_OBJECTS.map(object => object.id));
 
@@ -56,28 +79,6 @@ export function normalizeTrackSource(input) {
     return { type: 'bioacoustic', objectId, parameters, bankId };
   }
   return { type: 'synth', bankId };
-}
-
-export function stepsPerBarForMeter(beatsPerBar = 4, beatUnit = 4) {
-  const beats = Math.max(1, Math.min(16, Math.round(Number(beatsPerBar) || 4)));
-  const unit = BEAT_UNITS.includes(Number(beatUnit)) ? Number(beatUnit) : 4;
-  return Math.max(1, Math.min(128, Math.round(beats * 16 / unit)));
-}
-
-export function randomizeParameterValue(key, rng = Math.random) {
-  const bounds = TRACK_LIMITS[key];
-  if (!bounds) return null;
-  const random = Math.max(0, Math.min(0.999999999, Number(rng()) || 0));
-  const [min, max] = bounds;
-  let value;
-  if (key === 'frequency' || key === 'filterCutoff') {
-    value = Math.exp(Math.log(min) + random * (Math.log(max) - Math.log(min)));
-  } else if (key === 'harmonics' || key === 'grainDensity') {
-    value = Math.round(min + random * (max - min));
-  } else {
-    value = min + random * (max - min);
-  }
-  return clamp(value, min, max);
 }
 
 export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false } = {}) {
@@ -177,23 +178,146 @@ export function normalizeSession(input) {
   const beatUnitCandidate = Number(source.beatUnit ?? source.meter?.beatUnit ?? 4);
   const beatUnit = BEAT_UNITS.includes(beatUnitCandidate) ? beatUnitCandidate : 4;
   const stepsPerBar = stepsPerBarForMeter(beatsPerBar, beatUnit);
-  const importedTracks = Array.isArray(source.tracks) ? source.tracks : fallback.tracks;
-  const tracks = importedTracks.length
-    ? importedTracks.slice(0, MAX_TRACKS).map((track, index) => normalizeTrack(track, index, stepsPerBar, { migrateLegacyDefaults }))
-    : fallback.tracks.map(track => normalizeTrack(track, 0, stepsPerBar, { migrateLegacyDefaults }));
-  const rawDrumKit = source.drumKit ?? fallback.drumKit;
-  const drumKit = normalizeDrumKit(rawDrumKit, stepsPerBar);
+  const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
+  const usedTrackIds = new Set();
+  const tracks = importedTracks.slice(0, MAX_TRACKS).map((track, index) => {
+    const normalized = normalizeTrack(track, index, stepsPerBar, { migrateLegacyDefaults });
+    const baseId = normalized.id;
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (usedTrackIds.has(uniqueId)) { uniqueId = `${baseId}-${suffix}`; suffix += 1; }
+    normalized.id = uniqueId;
+    usedTrackIds.add(uniqueId);
+    return normalized;
+  });
   return {
     version: 4,
-    bpm: clamp(source.bpm, 30, 300),
-    swing: clamp(source.swing, 0, 0.75),
-    master: clamp(source.master, 0, 1),
+    bpm: Math.round(clamp(source.bpm ?? fallback.bpm, 40, 240)),
+    swing: clamp(source.swing ?? 0, 0, 49),
+    master: clamp(source.master ?? fallback.master, 0, 1),
     beatsPerBar,
     beatUnit,
     stepsPerBar,
     tracks,
-    drumKit,
+    drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),
   };
+}
+
+export function nextStepIndex(stepIndex, stepsPerBar = 16) {
+  const count = Math.max(1, Math.min(128, Math.trunc(Number(stepsPerBar) || 16)));
+  return (Math.trunc(Number(stepIndex) || 0) + 1) % count;
+}
+
+export function stepDurationSeconds(stepIndex, bpm, swingPercent = 0) {
+  const safeBpm = clamp(bpm, 40, 240);
+  const swing = clamp(swingPercent, 0, 49) / 100;
+  const base = 60 / safeBpm / 4;
+  return base * (stepIndex % 2 === 0 ? 1 + swing : 1 - swing);
+}
+
+export function sliceIntoGrains(audio, sampleRate, grainMs = 55, overlap = 0.62) {
+  if (!audio || !audio.length || sampleRate <= 0) return [];
+  const grainLength = Math.max(32, Math.round(sampleRate * clamp(grainMs, 10, 180) / 1000));
+  const hop = Math.max(1, Math.round(grainLength * (1 - clamp(overlap, 0, 0.95))));
+  const grains = [];
+  for (let start = 0; start < audio.length; start += hop) {
+    const length = Math.min(grainLength, audio.length - start);
+    if (length < Math.min(32, grainLength / 2)) break;
+    grains.push({ start, length });
+  }
+  return grains;
+}
+
+function randomGenerator(seed) {
+  let value = (Number(seed) || 0x6d2b79f5) >>> 0;
+  return () => {
+    value += 0x6D2B79F5;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function renderGranularCloud(source, sampleRate, durationSeconds, options = {}) {
+  if (!source?.length || sampleRate <= 0) return new Float32Array(0);
+  const duration = clamp(durationSeconds, 0.02, 300);
+  const outputLength = Math.max(1, Math.round(sampleRate * duration));
+  const output = new Float32Array(outputLength);
+  const weights = new Float32Array(outputLength);
+  const grainLength = Math.max(32, Math.round(sampleRate * clamp(options.grainMs ?? 55, 10, 180) / 1000));
+  const density = clamp(options.density ?? 18, 1, 60);
+  const jitter = clamp(options.pitchJitter ?? 0, 0, 12);
+  const spread = clamp(options.positionSpread ?? 1, 0, 1);
+  const random = randomGenerator(options.seed);
+  const hop = Math.max(1, Math.round(sampleRate / density));
+  const sourceMax = Math.max(0, source.length - 2);
+  let sequentialPosition = 0;
+
+  for (let start = 0; start < outputLength; start += hop) {
+    const grainStart = Math.floor((sequentialPosition * (1 - spread) + random() * sourceMax * spread) % (sourceMax + 1));
+    sequentialPosition = (sequentialPosition + hop * (1 - spread)) % (sourceMax + 1);
+    const semitones = (random() * 2 - 1) * jitter;
+    const rate = 2 ** (semitones / 12);
+    const count = Math.min(grainLength, outputLength - start);
+    const phaseOffset = random() * Math.max(1, grainLength - 1);
+    for (let i = 0; i < count; i += 1) {
+      const phase = i / Math.max(1, grainLength - 1);
+      const hann = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
+      const sourcePosition = (grainStart + phaseOffset + i * rate) % (source.length - 1);
+      const index = Math.floor(sourcePosition);
+      const fraction = sourcePosition - index;
+      const sample = source[index] * (1 - fraction) + source[index + 1] * fraction;
+      output[start + i] += sample * hann;
+      weights[start + i] += hann;
+    }
+  }
+  let peak = 0;
+  for (let i = 0; i < output.length; i += 1) {
+    output[i] = weights[i] > 1e-5 ? output[i] / weights[i] : 0;
+    peak = Math.max(peak, Math.abs(output[i]));
+  }
+  if (peak > 0.96) {
+    const gain = 0.96 / peak;
+    for (let i = 0; i < output.length; i += 1) output[i] *= gain;
+  }
+  return output;
+}
+
+export function renderGranularBuffer(audioBuffer, durationSeconds, options = {}) {
+  if (!audioBuffer || typeof audioBuffer.getChannelData !== 'function') {
+    throw new TypeError('A valid decoded AudioBuffer is required.');
+  }
+  const sampleRate = Number.isFinite(audioBuffer.sampleRate) && audioBuffer.sampleRate > 0
+    ? Math.round(audioBuffer.sampleRate)
+    : 44100;
+  const samples = renderGranularCloud(audioBuffer.getChannelData(0), sampleRate, durationSeconds, options);
+  return { samples, sampleRate };
+}
+
+export function encodeWav24(left, right, sampleRate = 44100) {
+  if (!left || !right || left.length !== right.length) throw new Error('Stereo buffers must have equal length.');
+  const frameCount = left.length;
+  const dataBytes = frameCount * 6;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  const writeText = (offset, text) => { for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i)); };
+  writeText(0, 'RIFF'); view.setUint32(4, 36 + dataBytes, true); writeText(8, 'WAVE');
+  writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 2, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 6, true); view.setUint16(32, 6, true); view.setUint16(34, 24, true);
+  writeText(36, 'data'); view.setUint32(40, dataBytes, true);
+  let offset = 44;
+  for (let i = 0; i < frameCount; i += 1) {
+    for (const sample of [left[i], right[i]]) {
+      const value = Math.max(-1, Math.min(1, Number.isFinite(sample) ? sample : 0));
+      const integer = value < 0 ? Math.round(value * 8388608) : Math.round(value * 8388607);
+      view.setUint8(offset++, integer & 0xff);
+      view.setUint8(offset++, (integer >> 8) & 0xff);
+      view.setUint8(offset++, (integer >> 16) & 0xff);
+    }
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
 }
