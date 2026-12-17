@@ -26,7 +26,7 @@
 
 ### Verificações locais
 
-- npm test: 24/24 aprovados.
+- npm test: 25/25 aprovados.
 - npm run check: sintaxe aprovada para os módulos do aplicativo.
 - Testes de preparação do Pages: 5/5 aprovados em fixture local, incluindo arquivo v3 com módulo music-theory.
 - Verificações manuais de código: imports ES module do carregador precisam mapear core.js, audio.js, app.js e music-theory.js para URLs blob independentes.
