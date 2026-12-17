@@ -1,7 +1,7 @@
 # INSECTARIUM 3.0 — Unified Sound Sources & Sequencer
 
 **Data:** 17/12/2026  
-**Estado:** implementação e verificação automatizada concluídas na branch; CI remoto, merge e Pages ainda precisam ser confirmados. Audição humana e testes físicos continuam obrigatórios.
+**Estado:** implementada, mergeada no `main` e publicada no GitHub Pages em 17/12/2026. PR #13: `2642f44c72e2e54c3e41eed98f7e04660c386283`; CI de push `50183809107` aprovado; deployment Pages `50183807163` aprovado. Audição humana e testes físicos continuam obrigatórios.
 
 ## Objetivo
 
@@ -88,7 +88,7 @@ A automação não substitui a audição humana.
 
 ## Checklist humano obrigatório
 
-1. Abrir a URL de produção após o deploy e confirmar atualização do cache PWA.
+1. Abrir a URL de produção e confirmar atualização do cache PWA após recarga forçada/limpeza de cache, especialmente para instalações PWA antigas.
 2. Criar uma composição com synth, pista BioPunkPrei, pista Dragon Fly, bateria individual, objeto bioacústico e Drum Kit.
 3. Confirmar que tudo toca junto, na mesma métrica/BPM, e que STOP encerra todas as fontes.
 4. Testar level, pan, mute e FX por pista, inclusive na primeira reprodução após carregar sessão salva.
