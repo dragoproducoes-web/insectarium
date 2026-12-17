@@ -2,22 +2,29 @@
 
 Data: 2026-12-17
 
-## Concluído no pacote local
-- Biblioteca versionada de presets: instrument, drum-piece, kit, track, session.
-- Validação, normalização, migração v0 e sessão JSON antiga.
-- Import/export, duplicação, conflito de ID/nome e confirmação de sobrescrita.
-- Persistência IndexedDB v2 com fallback em memória e isolamento de cópias.
+## Etapa 2.1 — presets versionados
+- Biblioteca versionada: instrument, drum-piece, kit, track, session.
+- Validação, migração, import/export, duplicação, conflitos e confirmação de sobrescrita.
+- IndexedDB v2 com fallback em memória.
 - UI separada do SAVE/LOAD de padrão.
+- Verificação da entrega local: 44/44 testes.
 
-## Verificação
-- `npm test`: 44/44 aprovados.
-- `npm run check`: aprovado.
-- Smoke estático: 10/10 IDs essenciais do painel presentes e referenciados; 113 IDs HTML sem duplicação.
-- Chromium headless travou durante inicialização; browser smoke não aprovado.
-- Nenhum teste físico Windows ou iOS Safari nesta sessão.
+## Etapas 2.2A/B — síntese DSP de bateria
+- Dez vozes DSP determinísticas e 18 presets de fábrica.
+- `createDrumPiecePreset` usa o schema versionado existente.
+- Testes incluem parâmetros de cada voz, seed, envelopes, diferenças tímbricas, limites, sample rates e compatibilidade de preset.
+- Verificação do pacote Windows completo extraído: 67/67 testes e `npm run check` aprovado.
+- Pacote DSP isolado: 23/23 testes e syntax check aprovado.
+- Audition: 18 WAVs individuais e uma sequência de aproximadamente 11,845 s, estéreo PCM 24-bit/44.1 kHz.
 
 ## Não concluído
-Drum synth, dez vozes bioacústicas, scheduler integration, BioPunkPrei, Dragon Fly, efeitos por pista/master, limiter, gravação mic-to-granular, biblioteca ampliada e ritmo cultural documentado.
+- Editor/preview de peça, composição de kit, choke em tempo real e integração ao scheduler.
+- Dez objetos bioacústicos, BioPunkPrei, Dragon Fly, efeitos por pista/master, limiter, gravação mic-to-granular, biblioteca ampliada e ritmo cultural documentado.
+- Browser smoke e testes físicos Windows/iPhone não realizados.
+- GitHub Pages não foi atualizado nesta etapa.
+
+## Suno
+Conta Free. `Sounds` exige Pro; nenhum sample Suno foi gerado. O DSP é síntese original e determinística.
 
 ## Publicação
-Este status e a especificação estão numa branch de feature. A aplicação Pages não foi atualizada por este commit.
+Código completo desta etapa está nos pacotes de desenvolvimento anexados à conversa. Esta branch contém planejamento, auditoria e roadmap. O site publicado permanece na versão anterior.
