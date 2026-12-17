@@ -225,3 +225,6 @@ Implementação proposta nesta branch:
 **TDD / CI:** primeiro workflow RED falhou como esperado por módulo ausente; após implementação, o workflow encontrou três regressões de cache antigo e uma expectativa incorreta do estudo do ponto fixo. As expectativas foram corrigidas. GitHub Actions run 92: 5/5 testes Python de preparação Pages, 195/195 testes Node, zero falhas, npm run check aprovado e artifact github-pages criado (242,074 bytes). Como a execução ocorreu em pull_request, deploy foi ignorado; o artifact não é ainda a publicação em produção.
 
 **Limites:** não houve smoke visual em navegador real, audição humana nem teste físico Windows/iPhone/Safari nesta sessão. Revisão do diff e merge ainda pendentes.
+
+
+**Fechamento pós-merge / produção:** PR #12 mergeada em 17/12/2026 (merge commit 76b441ee13a8a74d5e349065da41c0b14c9aa00a). GitHub Actions run 50173093714 concluiu build e deploy com sucesso; o job Deploy to GitHub Pages reportou sucesso e confirmou o ambiente https://dragoproducoes-web.github.io/insectarium/. A versão 2.9.0 está publicada. Permanecem pendentes apenas smoke visual/auditivo e teste físico Windows/iPhone/Safari, que não foram executados nesta sessão.
