@@ -13,7 +13,7 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 | 2.6 | Bancos autorais BioPunkPrei e Dragon Fly | Código integrado ao source tree main e Pages publicado na 2.8; 17 patches, 4 macros por patch e audition renderizado; browser/device smoke pendente |
 | 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Integrada e publicada com a base 2.8; 183/183 testes + syntax check aprovados |
 | 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Mergeada/publicada; CI 187/187 + 5 testes Python + syntax check; teste físico pendente |
-| 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Implementada em branch isolada; 195/195 testes, 5/5 Pages prep e syntax check aprovados; PR/deploy pendentes |
+| 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Mergeada e publicada no Pages; 195/195 testes, 5/5 Pages prep e syntax check aprovados; teste físico/auditivo pendente |
 | 2.10 | Consolidação dos ZIPs Windows/Pages, testes de navegador e dispositivos, publicação | Pendente |
 
 ## Regras de continuidade
@@ -178,7 +178,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 ## Etapa 2.9 — Documented Rhythm Studies (17/12/2026)
 
-**IMPLEMENTAÇÃO EM BRANCH ISOLADA — CI VERDE; PR/DEPLOY PENDENTES**
+**MERGEADA E PUBLICADA NO PAGES (17/12/2026); TESTE FÍSICO/AUDITIVO PENDENTE**
 
 - Cinco estudos: Agbadza Ewe (linha-guia de 12 pulsos), son clave 3–2 e 2–3, ponto fixo analítico do partido-alto e tīntāl de 16 mātrā.
 - Cada item contém contexto, guia de escuta, grade de estudo, limites explícitos da adaptação e fontes acadêmicas/primárias com links.
