@@ -2,48 +2,42 @@
 
 Sintetizador bioacústico experimental e sequenciador generativo multitrilha.
 
-Abrir: https://dragoproducoes-web.github.io/insectarium/
+Abrir a versão publicada (ainda sem as alterações da Etapa 2.2): https://dragoproducoes-web.github.io/insectarium/
 
-## Recursos
+## Recursos da versão publicada
 
-- Matriz de semicolcheias com métrica configurável (1–16 / 2, 4, 8 ou 16) e até 32 pistas; inicia com as oito vozes originais.
+- Matriz de semicolcheias com métrica configurável (1–16 / 2, 4, 8 ou 16) e até 32 pistas.
 - Randomizador individual para cada parâmetro, além de randomização completa por pista.
-- Modo tonal independente por pista, com 69 coleções de alturas: modos diatônicos, menores harmônicas/melódicas, simétricas, japonesas, thaats indianos, maqamat em aproximação 24-EDO e coleções indonésias aproximadas em 12-TET.
-- Modo atonal por pista: serialismo dodecafônico (P, I, R, RI) ou coleção livre sem centro tonal funcional.
+- Modo tonal independente por pista, com 69 coleções de alturas, e modo atonal com serialismo P/I/R/RI ou coleção livre.
 - Teoria dos conjuntos: forma normal, forma prima, vetor intervalar, transposição e inversão.
 - Sete motores: PULSE, TONE, NOISE, FM, ADD, SUB e GRANULAR.
 - Importação de áudio para síntese granular, gravação de takes, biblioteca local, padrões JSON e exportação WAV estéreo PCM 24-bit.
 
-## Windows 10/11
+## Expansão sonora — estado da implementação
 
-1. A versão generativa desta etapa está publicada no GitHub Pages e funciona no navegador.
-2. O pacote INSECTARIUM_WINDOWS.zip no repositório ainda corresponde à versão anterior; não use esse ZIP para testar os novos recursos.
-3. O pacote Windows será atualizado após a validação final do build web.
+A Tarefa 2.1 (biblioteca versionada de presets) e as Tarefas 2.2A/B (motor DSP puro de bateria, dez vozes e 18 presets de fábrica) foram implementadas e testadas no pacote Windows de desenvolvimento.
 
-## Linux
+- Plano e trilha ativa: [docs/INSECTARIUM_ETAPA2_ROADMAP.md](docs/INSECTARIUM_ETAPA2_ROADMAP.md)
+- Plano Superpowers/TDD: [docs/superpowers/plans/2026-12-17-insectarium-drum-dsp.md](docs/superpowers/plans/2026-12-17-insectarium-drum-dsp.md)
+- Catálogo percussivo: [docs/DRUM_FACTORY_PRESETS.md](docs/DRUM_FACTORY_PRESETS.md)
+- Especificação completa: [docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md](docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md)
 
-Na pasta extraída, execute:
+**Limite importante:** o DSP de bateria ainda não está ligado ao editor nem ao sequenciador. Kits, choke em tempo real e integração ao relógio de áudio são a Tarefa 2.4. A página GitHub Pages permanece na versão anterior; o pacote local não equivale a publicação.
 
-    bash ABRIR_INSECTARIUM_LINUX.sh
+## Pacote Windows
 
-## GitHub Pages
+A versão de desenvolvimento da Etapa 2.2 está sendo entregue como INSECTARIUM_WINDOWS_ETAPA2_DRUM_DSP.zip nesta conversa. Ela preserva a biblioteca de presets da Tarefa 2.1 e acrescenta src/drums.js, testes e script de audition. Não confundir com o pacote Windows antigo do repositório.
 
-A publicação está em https://dragoproducoes-web.github.io/insectarium/.
-O workflow pages.yml extrai o ZIP, valida a aplicação e publica o conteúdo no Pages. O carregador da raiz reescreve as importações ES module para URLs blob, inclusive o módulo de teoria musical.
+## Suno
 
-## Armazenamento
-
-A biblioteca fica no armazenamento local do navegador/dispositivo. Limpar os dados do site pode apagar padrões, samples e takes. Exporte os WAVs importantes para uma pasta do computador ou do iPhone.
-
-## Teoria e escopo cultural
-
-As coleções de maqam são modelos experimentais em 24-EDO; não substituem a afinação situada e os percursos melódicos próprios de cada tradição. Slendro/Pelog e coleções associadas a ragas são apresentados como inventários ou aproximações, não como simulações culturais completas. Consulte docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md para a especificação, os critérios de análise e as referências acadêmicas.
-
-## Expansão BioPunkPrei / Dragon Fly
-
-A especificação técnica auditada para kits de bateria, síntese bioacústica, presets, efeitos, limiter, gravação granular e world rhythms está em [docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md](docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md). Esta especificação ainda não significa que esses recursos estejam implementados; a implementação será feita em fases com testes de regressão.
+A conta conectada está no plano Free e não tem o recurso Sounds (Pro). O motor foi sintetizado localmente; não há dependência de Suno nem samples gerados por IA.
 
 ## Testes
 
+No pacote de desenvolvimento Windows:
+
     npm test
     npm run check
+    npm run render:drums
+
+Última execução do pacote extraído: 67/67 testes e syntax check aprovados. Não foi concluído smoke test de navegador nem teste físico Windows/iPhone.
