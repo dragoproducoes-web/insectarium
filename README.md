@@ -39,6 +39,10 @@ A biblioteca fica no armazenamento local do navegador/dispositivo. Limpar os dad
 
 As coleções de maqam são modelos experimentais em 24-EDO; não substituem a afinação situada e os percursos melódicos próprios de cada tradição. Slendro/Pelog e coleções associadas a ragas são apresentados como inventários ou aproximações, não como simulações culturais completas. Consulte docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md para a especificação, os critérios de análise e as referências acadêmicas.
 
+## Expansão BioPunkPrei / Dragon Fly
+
+A especificação técnica auditada para kits de bateria, síntese bioacústica, presets, efeitos, limiter, gravação granular e world rhythms está em [docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md](docs/INSECTARIUM_EXPANSAO_BIOPUNK_DRAGONFLY.md). Esta especificação ainda não significa que esses recursos estejam implementados; a implementação será feita em fases com testes de regressão.
+
 ## Testes
 
     npm test
