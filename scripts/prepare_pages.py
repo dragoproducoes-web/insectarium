@@ -76,7 +76,7 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
             label="compound meter step accents")
     _ensure_patch(app_js,
         "  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);",
-        "  const pitch = selected().pitch;\\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));",
+        "  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));",
         "pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId",
         label="mode-aware set analysis")
     styles = output_dir / "styles.css"
