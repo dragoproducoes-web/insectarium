@@ -40,16 +40,16 @@ class PreparePagesTests(unittest.TestCase):
                 if already_patched else
                 '<input id="ambienceSeconds" type="number" min="5" max="120" value="30"><div class="control-grid pitch-tonal-only pitch-range-grid"></div>')
             audio = (
-                "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\\n    const resumePromise = this.ctx.resume();\\n    await resumePromise;\\n"
+                "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\n    const resumePromise = this.ctx.resume();\n    await resumePromise;\n"
                 if already_patched else
-                "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\\n    await this.ctx.resume();\\n"
+                "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\n    await this.ctx.resume();\n"
             ) + (
-                "    const filter = this.ctx.createBiquadFilter();\\n"
-                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n"
-                "    output.connect(filter);\\n    filter.connect(envelope);\\n"
+                "    const filter = this.ctx.createBiquadFilter();\n"
+                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
+                "    output.connect(filter);\n    filter.connect(envelope);\n"
                 if already_patched or version3 else
-                "    output.connect(envelope);\\n    const filter = this.ctx.createBiquadFilter();\\n"
-                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\\n"
+                "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();\n"
+                "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
             )
             zf.writestr("INSECTARIUM_WINDOWS/src/audio.js", audio)
             app = ("    const sampleRate = buffer.sampleRate;\n  const primaryGroupSteps = session.beatUnit === 8 ? 6 : 4;\n  step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;\n  const pitch = selected().pitch;\n  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));\n$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });\n" if already_patched else "    const sampleRate = 44100;\n  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {\n  step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;\n  step.type = 'button'; step.className = `step${active ? ' active' : ''}`;\n  const item = SCALE_CATALOG.find(scale => scale.id === selected().pitch.collectionId);\n$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });\n")
