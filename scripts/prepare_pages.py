@@ -62,6 +62,14 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         'id="ambienceSeconds" type="number" min="5" max="120"',
         'id="ambienceSeconds" type="number" min="5" max="60"',
         'id="ambienceSeconds" type="number" min="5" max="60"', label="ambience duration limit")
+    _ensure_patch(output_dir / "index.html",
+        'class="control-grid pitch-tonal-only pitch-range-grid"',
+        'class="control-grid pitch-range-grid"',
+        'class="control-grid pitch-range-grid"', label="octave range availability in atonal modes")
+    _ensure_patch(output_dir / "src/music-theory.js",
+        "  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';",
+        "  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;",
+        "const root = mode === 'tonal' ?", label="atonal collection without hidden tonal root")
 
     # Version 1/2 archives need the historical repair; version 3 already contains it.
     core_js = output_dir / "src/core.js"
