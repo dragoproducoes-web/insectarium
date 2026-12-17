@@ -87,8 +87,8 @@
 ### Task 7: Remote review, merge and publication
 **Files:** GitHub branch `feat/insectarium-stage-3-0-unified-bank-sequencer`.
 
-- [ ] Create PR against main.
-- [ ] Inspect complete remote diff and CI artifact contents.
-- [ ] Merge only after all remote checks pass.
-- [ ] Confirm Pages production build/deploy and artifact source tree.
-- [ ] Keep human audio and physical platform tests open until performed.
+- [x] Create PR against main (`#13`).
+- [x] Inspect complete remote diff, Pages artifact contents and final CI results.
+- [x] Merge after all remote checks passed (squash commit `2642f44c72e2e54c3e41eed98f7e04660c386283`).
+- [x] Confirm Pages production build/deploy and complete artifact source tree (deployment run `50183807163`).
+- [x] Keep human audio and physical platform tests open until performed.
