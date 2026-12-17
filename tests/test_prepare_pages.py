@@ -28,9 +28,9 @@ class PreparePagesTests(unittest.TestCase):
     def _write_archive(self, archive, *, already_patched=False, version3=False):
         with zipfile.ZipFile(archive, "w") as zf:
             zf.writestr("INSECTARIUM_WINDOWS/index.html",
-                '<input id="ambienceSeconds" type="number" min="5" max="60" value="30">'
+                '<input id="ambienceSeconds" type="number" min="5" max="60" value="30"><div class="control-grid pitch-range-grid"></div>'
                 if already_patched or version3 else
-                '<input id="ambienceSeconds" type="number" min="5" max="120" value="30>')
+                '<input id="ambienceSeconds" type="number" min="5" max="120" value="30"><div class="control-grid pitch-tonal-only pitch-range-grid"></div>')
             audio = ("    const filter = this.ctx.createBiquadFilter();\n"
                 "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n"
                 "    output.connect(filter);\n    filter.connect(envelope);\n"
