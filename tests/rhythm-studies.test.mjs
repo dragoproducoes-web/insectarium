@@ -42,6 +42,8 @@ test('tintal study represents all sixteen bols and the four vibhag structure', (
   assert.deepEqual(study.vibhagStarts, [0, 4, 8, 12]);
   assert.deepEqual(study.clapBeats, [0, 4, 12]);
   assert.equal(study.khaliBeat, 8);
+  assert.deepEqual(study.lanes.find(lane => lane.voice === 'low-tom').steps, [0, 12, 16, 28, 60]);
+  assert.deepEqual(study.lanes.find(lane => lane.voice === 'high-tom').steps, [4, 8, 20, 24, 52, 56]);
 });
 
 test('study application changes only meter and drum patterns while preserving synthesis tracks and tempo', () => {
