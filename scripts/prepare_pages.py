@@ -47,6 +47,14 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
 
     audio_js = output_dir / "src/audio.js"
     _ensure_patch(audio_js,
+        "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });",
+        "    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });\\n    const resumePromise = this.ctx.resume();",
+        "const resumePromise = this.ctx.resume();", label="resume iOS audio context inside user gesture")
+    _ensure_patch(audio_js,
+        "    await this.ctx.resume();",
+        "    await resumePromise;",
+        "await resumePromise;", label="await early iOS audio resume")
+    _ensure_patch(audio_js,
         "    output.connect(envelope);\n    const filter = this.ctx.createBiquadFilter();",
         "    const filter = this.ctx.createBiquadFilter();",
         "    output.connect(filter);", label="audio filter connection")
