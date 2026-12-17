@@ -58,6 +58,26 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         _ensure_patch(app_js,
             "    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;",
             "const sampleRate = buffer.sampleRate;", label="granular sample rate")
+    app_content = app_js.read_text(encoding="utf-8")
+    if "const stepsPerBeat = 16 / session.beatUnit;" in app_content or "const primaryGroupSteps =" in app_content:
+        _ensure_patch(app_js,
+            "  const stepsPerBeat = 16 / session.beatUnit;\\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
+            "  const stepsPerBeat = 16 / session.beatUnit;\\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
+            "const primaryGroupSteps =", label="compound meter grouping")
+        _ensure_patch(app_js,
+            "step.className = `step-header${stepIndex % stepsPerBeat === 0 ? ' beat-start' : ''}`;",
+            "step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
+            "step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
+            label="compound meter header accents")
+        _ensure_patch(app_js,
+            "step.type = 'button'; step.className = `step${active ? ' active' : ''}`;",
+            "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
+            "step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;",
+            label="compound meter step accents")
+    styles = output_dir / "styles.css"
+    css = styles.read_text(encoding="utf-8")
+    if ".step.beat-start { border-left-color:#6b7d53; }" not in css:
+        styles.write_text(css + "\\n.step-header:nth-child(4n + 2) { color:#819083; font-weight:400; }\\n.step-header.beat-start { color:var(--lime); font-weight:900; }\\n.step:nth-child(4n + 2) { border-left-color:#3a493e; }\\n.step.beat-start { border-left-color:#6b7d53; }\\n", encoding="utf-8")
     _ensure_patch(output_dir / "index.html",
         'id="ambienceSeconds" type="number" min="5" max="120"',
         'id="ambienceSeconds" type="number" min="5" max="60"',
