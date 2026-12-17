@@ -42,7 +42,7 @@ class PreparePagesTests(unittest.TestCase):
             zf.writestr("INSECTARIUM_WINDOWS/src/app.js", app)
             core = "export const session = { version: 3 };\nexport function normalizeTrack(track,index,stepCount=16) {}\n" if version3 else LEGACY_CORE
             zf.writestr("INSECTARIUM_WINDOWS/src/core.js", core)
-            music = "export function generatePitchOffsets(pitch = {}) {\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;\\n  return [root, mode];\\n}\\n" if already_patched else "export function generatePitchOffsets(pitch = {}) {\\n  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\\n  return [root, mode];\\n}\\n"
+            music = "export function generatePitchOffsets(pitch = {}) {\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\n  const root = mode === 'tonal' ? ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12 : 0;\n  return [root, mode];\n}\n" if already_patched else "export function generatePitchOffsets(pitch = {}) {\n  const root = ((Math.trunc(Number(pitch.root) || 0) % 12) + 12) % 12;\n  const mode = pitch.mode === 'atonal' ? 'atonal' : 'tonal';\n  return [root, mode];\n}\n"
             zf.writestr("INSECTARIUM_WINDOWS/src/music-theory.js", music)
             zf.writestr("INSECTARIUM_WINDOWS/src/storage.js", "export const storage = true;\n")
             zf.writestr("INSECTARIUM_WINDOWS/src/recorder-worklet.js", "export const recorder = true;\n")
@@ -78,7 +78,9 @@ class PreparePagesTests(unittest.TestCase):
             root = Path(tmp); archive = root / "package.zip"; self._write_archive(archive, version3=True)
             output = prepare_pages(archive, root / "site")
             self.assertIn("version: 3", (output / "src/core.js").read_text())
-            self.assertTrue((output / "src/music-theory.js").is_file())
+            self.assertIn("const root = mode === 'tonal' ?", (output / "src/music-theory.js").read_text())
+            self.assertIn("const primaryGroupSteps =", (output / "src/app.js").read_text())
+            self.assertIn(".step.beat-start", (output / "styles.css").read_text())
 
     def test_rejects_archive_without_an_index(self):
         with tempfile.TemporaryDirectory() as tmp:
