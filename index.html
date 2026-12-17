@@ -108,6 +108,10 @@
       let appText = textDecoder.decode(bySuffix(files, 'src/app.js'));
       appText = appText.replace("    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;");
       appText = appText.replace(
+        "$('#stopBtn').addEventListener('click', () => { audio.stop(); playingStep = -1; paintPlayhead(); });",
+        "$('#stopBtn').addEventListener('click', () => { audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });"
+      );
+      appText = appText.replace(
         "  const stepsPerBeat = 16 / session.beatUnit;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {",
         "  const stepsPerBeat = 16 / session.beatUnit;\n  const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;\n  for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {"
       );
