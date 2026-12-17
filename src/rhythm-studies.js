@@ -12,7 +12,7 @@ const freeze = value => {
 export const RHYTHM_STUDIES = freeze([
   {
     id: 'ewe-agbadza-standard',
-    title: 'Agbadza · Ewe bell timeline',
+    title: 'Ewe standard pattern · Agbadza context',
     tradition: 'Ewe · Ghana and Togo',
     region: 'Southeastern Ghana / southern Togo',
     cycleSteps: 24,
