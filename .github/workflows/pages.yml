@@ -20,10 +20,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Test the Pages preparation script
         run: python3 -m unittest discover -s tests -v
-
       - name: Extract and patch the application archive
         run: |
           python3 - <<'PY'
@@ -33,16 +31,13 @@ jobs:
           cp README.md _site/README.md
           cp AUDITORIA.md _site/AUDITORIA.md
           touch _site/.nojekyll
-
       - name: Validate JavaScript syntax
         run: |
-          for file in app.js audio.js core.js storage.js recorder-worklet.js; do
+          for file in app.js audio.js core.js music-theory.js storage.js recorder-worklet.js; do
             node --check "_site/src/$file"
           done
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
@@ -57,7 +52,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
