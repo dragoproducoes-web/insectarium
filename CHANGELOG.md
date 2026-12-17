@@ -105,3 +105,12 @@
 - Added review/confirmation UI: save take only, save and load as granular source, or discard.
 - Added local library action to load saved recordings into the selected granular track.
 - Added tests for capture constraints and mono/stereo chunk assembly. CI, browser/device validation and production deployment pending.
+
+
+## 2026-12-17 — Stage 2.9: Documented Rhythm Studies (branch)
+
+- Added five documented study entries: Ewe Agbadza bell timeline, Cuban son clave 3–2 and 2–3, Brazilian partido-alto fixed-point analytical reduction, and North Indian tīntāl.
+- Added contextual notes, listening guides, explicit transcription/adaptation limits and academic/primary source links.
+- Added visual step-grid study browser and confirmed load into the drum kit, preserving BPM, synthesis tracks, drum timbres, levels and pan while replacing drum patterns and adapting the technical cycle grid.
+- Added immutable catalog validation, rhythm adapter, unit tests and PWA cache v9.
+- Stage remains subject to CI, review and Pages deployment; synthetic drum voices are explicitly not represented as authentic traditional instruments.
