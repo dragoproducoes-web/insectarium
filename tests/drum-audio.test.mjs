@@ -165,3 +165,14 @@ test('closed hat wins a same-time choke without delaying its own scheduled onset
   assert.deepEqual(closed.source.starts, [2.5]);
   assert.equal(engine.activeCount(), 2);
 });
+
+
+test('individual drum lanes route their voice through the assigned track effects bus', () => {
+  const context = new FakeContext();
+  const master = new FakeNode();
+  const trackBus = new FakeNode();
+  const engine = new DrumAudioEngine({ context, masterGain: master, renderVoice: () => new Float32Array(8) });
+  const voice = engine.schedule(slot('track-drum', 'snare'), 2.375, trackBus);
+  assert.equal(voice.panner.connections[0], trackBus);
+  assert.equal(master.connections.length, 0, 'the individual lane must not bypass its track FX bus');
+});
