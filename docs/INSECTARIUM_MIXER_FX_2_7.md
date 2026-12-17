@@ -1,6 +1,6 @@
 # INSECTARIUM — Mixer FX / Etapa 2.7
 
-**Estado em 17/12/2026:** código integrado ao branch `main`. A execução 67 do workflow publicou um pacote Pages legado que não continha a árvore completa 2.7. O workflow foi corrigido no commit `f4cefb979093d4e254b2e41eef8384f289911431` para copiar o source tree atual, exigir os módulos do mixer/limiter e executar `npm test` + `npm run check` sobre a pasta de publicação. A execução 71 está aguardando runner; a publicação integral só estará confirmada após build e deploy concluídos com sucesso. Teste auditivo humano e teste físico Windows/iPhone continuam pendentes.
+**Estado em 17/12/2026:** código integrado ao branch `main`. A execução 67 do workflow publicou um pacote Pages legado que não continha a árvore completa 2.7. O workflow foi corrigido no commit `f4cefb979093d4e254b2e41eef8384f289911431` para copiar o source tree atual, exigir os módulos do mixer/limiter e executar `npm test` + `npm run check` sobre a pasta de publicação. A execução 71 concluiu `build` e `deploy` com sucesso. O job de build executou `npm test` (183 aprovados, zero falhas) e `npm run check`; o artifact contém os módulos de mixer, limiter e peak meter. A publicação integral está confirmada. Teste auditivo humano e teste físico Windows/iPhone continuam pendentes.
 
 ## O que aparece no aplicativo
 
