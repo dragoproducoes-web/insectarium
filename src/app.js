@@ -844,7 +844,7 @@ async function startMicrophoneCapture() {
     $('#micRecordBtn').disabled = true;
     $('#micStopBtn').disabled = false;
     $('#micCancelBtn').disabled = false;
-    $('#micCaptureStatus').textContent = 'MICROPHONE LIVE · 48K/44.1K CONTEXT RATE';
+    $('#micCaptureStatus').textContent = `MICROPHONE LIVE · ${audio.ctx.sampleRate} HZ`;
     $('#micReviewActions').classList.add('hidden');
     showToast('MICROFONE ATIVO · captura independente do sequenciador e do master.');
   } catch (error) {
@@ -998,7 +998,7 @@ async function refreshLibrary() {
     const item = document.createElement('article'); item.className = 'recording-item';
     const top = document.createElement('div'); top.className = 'recording-item-top';
     const name = document.createElement('div'); name.className = 'recording-name'; name.textContent = recording.name;
-    const kind = document.createElement('span'); kind.className = 'recording-kind'; kind.textContent = recording.kind === 'ambience' ? 'AMBIENCE' : 'TAKE';
+    const kind = document.createElement('span'); kind.className = 'recording-kind'; kind.textContent = recording.kind === 'ambience' ? 'AMBIENCE' : recording.kind === 'microphone' ? 'MIC TAKE' : 'TAKE';
     top.append(name, kind);
     const meta = document.createElement('div'); meta.className = 'recording-meta';
     meta.textContent = `${new Date(recording.createdAt).toLocaleString('pt-BR')} · ${formatDuration(recording.duration)} · ${formatBytes(recording.blob.size)} · WAV 24-BIT`;
