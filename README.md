@@ -1,27 +1,24 @@
 # INSECTARIUM
 
-Sintetizador bioacústico experimental e sequenciador de 16 passos.
+Sintetizador bioacústico experimental e sequenciador generativo multitrilha.
 
-**Abrir o instrumento:** https://dragoproducoes-web.github.io/insectarium/
+Abrir: https://dragoproducoes-web.github.io/insectarium/
 
 ## Recursos
 
-- Sequenciador de 8 pistas × 16 passos.
+- Matriz de semicolcheias com métrica configurável (1–16 / 2, 4, 8 ou 16) e até 32 pistas; inicia com as oito vozes originais.
+- Randomizador individual para cada parâmetro, além de randomização completa por pista.
+- Modo tonal independente por pista, com 69 coleções de alturas: modos diatônicos, menores harmônicas/melódicas, simétricas, japonesas, thaats indianos, maqamat em aproximação 24-EDO e coleções indonésias aproximadas em 12-TET.
+- Modo atonal por pista: serialismo dodecafônico (P, I, R, RI) ou coleção livre sem centro tonal funcional.
+- Teoria dos conjuntos: forma normal, forma prima, vetor intervalar, transposição e inversão.
 - Sete motores: PULSE, TONE, NOISE, FM, ADD, SUB e GRANULAR.
-- Controles de frequência, envelope, pan, volume, filtro, ressonância, parciais e modulação FM.
-- Importação de áudio para síntese granular e renderização de ambiências.
-- Gravação de takes, biblioteca local, padrões JSON e exportação WAV estéreo PCM 24-bit.
-- Valores padrão audíveis e migração automática de padrões antigos.
+- Importação de áudio para síntese granular, gravação de takes, biblioteca local, padrões JSON e exportação WAV estéreo PCM 24-bit.
 
 ## Windows 10/11
 
-1. Baixe o pacote INSECTARIUM_WINDOWS_CORRIGIDO.zip distribuído junto à auditoria.
-2. Extraia o arquivo.
-3. Abra a pasta INSECTARIUM_WINDOWS.
-4. Execute ABRIR_INSECTARIUM_WINDOWS.bat.
-5. Mantenha a janela do terminal aberta enquanto usa o instrumento.
-
-Requer Python 3 instalado. Não exige pip nem bibliotecas Python adicionais.
+1. A versão generativa desta etapa está publicada no GitHub Pages e funciona no navegador.
+2. O pacote INSECTARIUM_WINDOWS.zip no repositório ainda corresponde à versão anterior; não use esse ZIP para testar os novos recursos.
+3. O pacote Windows será atualizado após a validação final do build web.
 
 ## Linux
 
@@ -31,16 +28,18 @@ Na pasta extraída, execute:
 
 ## GitHub Pages
 
-A publicação está em:
-
-https://dragoproducoes-web.github.io/insectarium/
-
-O workflow .github/workflows/pages.yml extrai o ZIP, aplica os reparos compatíveis, valida a sintaxe e publica o conteúdo no Pages. O carregador também trata corretamente a importação dos módulos criados a partir do ZIP.
+A publicação está em https://dragoproducoes-web.github.io/insectarium/.
+O workflow pages.yml extrai o ZIP, valida a aplicação e publica o conteúdo no Pages. O carregador da raiz reescreve as importações ES module para URLs blob, inclusive o módulo de teoria musical.
 
 ## Armazenamento
 
 A biblioteca fica no armazenamento local do navegador/dispositivo. Limpar os dados do site pode apagar padrões, samples e takes. Exporte os WAVs importantes para uma pasta do computador ou do iPhone.
 
-## Auditoria
+## Teoria e escopo cultural
 
-Consulte AUDITORIA.md para os defeitos encontrados, correções e resultados dos testes.
+As coleções de maqam são modelos experimentais em 24-EDO; não substituem a afinação situada e os percursos melódicos próprios de cada tradição. Slendro/Pelog e coleções associadas a ragas são apresentados como inventários ou aproximações, não como simulações culturais completas. Consulte docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md para a especificação, os critérios de análise e as referências acadêmicas.
+
+## Testes
+
+    npm test
+    npm run check

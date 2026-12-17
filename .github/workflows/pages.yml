@@ -20,29 +20,27 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Test the Pages preparation script
         run: python3 -m unittest discover -s tests -v
-
       - name: Extract and patch the application archive
         run: |
           python3 - <<'PY'
           from scripts.prepare_pages import prepare_pages
-          prepare_pages("INSECTARIUM_WINDOWS.zip", "_site")
+          prepare_pages("INSECTARIUM_PAGES.zip", "_site")
           PY
           cp README.md _site/README.md
           cp AUDITORIA.md _site/AUDITORIA.md
+          mkdir -p _site/docs/superpowers/plans
+          cp docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md _site/docs/
+          cp docs/superpowers/plans/2026-12-16-insectarium-generative-music-engine.md _site/docs/superpowers/plans/
           touch _site/.nojekyll
-
       - name: Validate JavaScript syntax
         run: |
-          for file in app.js audio.js core.js storage.js recorder-worklet.js; do
+          for file in app.js audio.js core.js music-theory.js storage.js recorder-worklet.js; do
             node --check "_site/src/$file"
           done
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
