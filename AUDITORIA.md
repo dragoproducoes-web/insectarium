@@ -5,10 +5,11 @@ Data: 17/12/2026
 ## Estado de integração e publicação — atualização final do dia
 
 - O source tree completo das etapas 2.4, 2.5, 2.6 e 2.7 foi enviado ao repositório `dragoproducoes-web/insectarium` no commit `5abfda333966b42d83371e7a740d9a2f709b7a04`.
-- O workflow **Publish INSECTARIUM** (execução 67) concluiu os jobs `build` e `deploy` com sucesso. O build executou os testes de preparação do Pages, extraiu/preparou o aplicativo e rodou os testes da aplicação e verificações de sintaxe.
-- URL publicada: https://dragoproducoes-web.github.io/insectarium/.
-- O resultado confirma build e deploy. Não confirma teste auditivo humano, compatibilidade física em Windows/iPhone nem inspeção visual independente em navegador.
-- As anotações abaixo que descrevem sincronização/publicação pendente são registros históricos do momento de fechamento de cada etapa; foram superadas por esta integração.
+- A execução 67 do workflow **Publish INSECTARIUM** concluiu `build` e `deploy`, mas a inspeção do log/artifact mostrou que publicou o ZIP legado `INSECTARIUM_PAGES.zip`, não a árvore completa 2.7.
+- O workflow foi corrigido no commit `f4cefb979093d4e254b2e41eef8384f289911431`: agora copia a árvore do repositório, exige os módulos de mixer/limiter e executa `npm test` e `npm run check` sobre o próprio artefato de publicação.
+- A execução 71 está aguardando runner. A publicação integral só será confirmada quando os jobs `build` e `deploy` dessa execução terminarem com sucesso.
+- URL do site: https://dragoproducoes-web.github.io/insectarium/. Teste auditivo humano, compatibilidade física em Windows/iPhone e inspeção visual independente continuam pendentes.
+- As anotações abaixo que descrevem sincronização pendente são registros históricos. A sincronização do código foi concluída; a validação do deploy integral permanece pendente conforme o estado acima.
 
 ## Recursos entregues
 
@@ -175,7 +176,7 @@ Suno Free: duas referências curtas geradas; ambas retornaram percussão de mão
 
 ## Etapa 2.7 — Channel Strips e Master FX (17/12/2026)
 
-**IMPLEMENTADA, INTEGRADA AO MAIN E PUBLICADA NO GITHUB PAGES — 17/12/2026**
+**IMPLEMENTADA E INTEGRADA AO MAIN — PUBLICAÇÃO INTEGRAL EM VALIDAÇÃO**
 
 - `src/mixer-fx.js`: schema de FX v4, defaults flat/bypass, ranges limitados e rejeição de valores não finitos.
 - `src/mixer-fx-audio.js`: EQ biquad de sete bandas, compressor, reverb convolutivo determinístico, delay com feedback limitado e limpeza de nós.
