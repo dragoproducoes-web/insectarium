@@ -8,9 +8,9 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 | 2.2A | Núcleo DSP puro: dez vozes de bateria/percussão determinísticas | Concluída localmente; 10 vozes; testes RED/GREEN |
 | 2.2B | Catálogo de fábrica, diferenças medidas e compatibilidade com preset `drum-piece` | Concluída localmente; 18 presets; 67/67 testes no fechamento da etapa |
 | 2.3 | Editor por peça, browser de presets, A/B e preview isolado | Concluída localmente; 86/86 testes; browser/device smoke pendente |
-| 2.4 | Composição de kits, choke groups em tempo real e integração ao scheduler | Concluída no pacote local; 10 slots, 3 kits factory, choke real e scheduler; 120/120 testes; sincronização remota e browser/device smoke pendentes |
-| 2.5 | Dez objetos bioacústicos sintetizados, editor, preview e documentação | **Concluída no pacote local; 138/138 testes; 10 WAVs e audition renderizados; GitHub/Pages e browser/device smoke pendentes** |
-| 2.6 | Bancos autorais BioPunkPrei e Dragon Fly | **Concluída localmente; 17 patches, 4 macros por patch, audition renderizado; GitHub/Pages e browser/device smoke pendentes** |
+| 2.4 | Composição de kits, choke groups em tempo real e integração ao scheduler | Código integrado ao source tree main e Pages publicado na 2.8; 10 slots, 3 kits factory, 120/120 testes históricos; browser/device smoke pendente |
+| 2.5 | Dez objetos bioacústicos sintetizados, editor, preview e documentação | Código integrado ao source tree main e Pages publicado na 2.8; 138/138 testes históricos, 10 WAVs e audition renderizados; browser/device smoke pendente |
+| 2.6 | Bancos autorais BioPunkPrei e Dragon Fly | Código integrado ao source tree main e Pages publicado na 2.8; 17 patches, 4 macros por patch e audition renderizado; browser/device smoke pendente |
 | 2.7 | EQ, compressor, reverb, delay por pista/master; limiter e peak meter | Integrada e publicada com a base 2.8; 183/183 testes + syntax check aprovados |
 | 2.8 | Gravação de microfone diretamente no fluxo granular e gestão de takes | Mergeada/publicada; CI 187/187 + 5 testes Python + syntax check; teste físico pendente |
 | 2.9 | Estudos rítmicos de tradições musicais com fontes e contexto | Implementação em branch isolada; TDD e documentação adicionados; CI/revisão/publicação pendentes |
@@ -24,7 +24,7 @@ Atualizado em 2026-12-17. Este arquivo é a fonte de verdade do estado das subdi
 - Cada etapa atualiza este arquivo, `AUDITORIA.md` e `CHANGELOG.md`, além de acrescentar testes.
 - Uma tarefa só passa a “implementada localmente” depois de RED/GREEN observado, suíte integral, syntax check e revisão do diff.
 - GitHub branch, pacote Windows e pacote Pages são artefatos distintos; não confundir arquivo anexado com publicação web ativa.
-- A 2.5 foi iniciada em cima do pacote local 2.4, embora o source tree da 2.4 ainda não esteja sincronizado no GitHub. A 2.5 não pode ser mesclada nem publicada antes de sincronizar/verificar o source tree completo da 2.4 e depois a 2.5. O trabalho local pode avançar em branch isolada, sem reescrever a base anterior.
+- Histórico: a 2.5 foi iniciada sobre o pacote local 2.4 e a 2.6 sobre o ZIP local 2.5. O bloqueio de sincronização foi resolvido em 17/12/2026: o Pages workflow run 71 publicou o source tree completo do repositório, incluindo os módulos das etapas 2.4–2.7; a etapa 2.8 foi integrada e publicada depois. O status local antigo não deve ser confundido com o estado atual do main.
 
 ## Etapa 2.2 — decisões técnicas
 
@@ -60,7 +60,7 @@ Verificação adicional após revisão:
 
 ## Etapa 2.4 — composição de kits, choke e scheduler (17/12/2026)
 
-**CONCLUÍDA NO PACOTE WINDOWS LOCAL — CÓDIGO AINDA NÃO SINCRONIZADO COM O GITHUB / NÃO PUBLICADA NO PAGES**
+**CÓDIGO INTEGRADO AO MAIN E PAGES PUBLICADO NO WORKFLOW RUN 71; TESTE FÍSICO PENDENTE**
 
 - `src/drum-kit.js`: dez slots fixos e independentes; parâmetros DSP por voz; padrões alinhados ao número de passos da métrica; level, pan e choke group por slot; validação estrita; migração de sessões antigas; adaptadores de preset `kit`; atribuição de peça sem sobrescrever padrão/mix/choke.
 - `src/drum-audio.js`: renderização antecipada para `AudioBuffer`, cache LRU limitado por voz/parâmetros/sample rate, `AudioBufferSourceNode.start(when)` no tempo absoluto do contexto, level/pan e registry de choke groups.
@@ -107,7 +107,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 ## Etapa 2.5 — Bioacoustic Object Lab (17/12/2026)
 
-**CONCLUÍDA NO PACOTE WINDOWS LOCAL — NÃO SINCRONIZADA COM O SOURCE TREE REMOTO / NÃO PUBLICADA NO PAGES**
+**CÓDIGO INTEGRADO AO MAIN E PAGES PUBLICADO NO WORKFLOW RUN 71; TESTE FÍSICO PENDENTE**
 
 - `src/bioacoustics.js`: dez objetos procedurais com mecanismos distintos (duas interpretações de estridulação, tymbal, voo individual e coro, percussão em substrato, snap/click, tremulação, ar forçado e crepitação alar). O DSP é determinístico, puro, sem dependências de runtime; 8 parâmetros por objeto; sample rate 8–192 kHz; duração 0,08–4 s; teto de pico 0,88.
 - `BioacousticPreview`: AudioContext dedicado, cancelamento durante `resume()` pendente, proteção contra previews concorrentes e limpeza de nós inclusive quando `source.start()` falha.
@@ -123,7 +123,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 | Etapa | Entrega | Estado |
 |---|---|---|
-| 2.6 | Bancos autorais BioPunkPrei e Dragon Fly, construídos a partir dos objetos, drums e futuras camadas | Concluída localmente; 17 patches, 4 macros por patch; GitHub/Pages e browser/device smoke pendentes |
+| 2.6 | Bancos autorais BioPunkPrei e Dragon Fly, construídos a partir dos objetos, drums e futuras camadas | Integrada ao main e publicada no Pages via run 71; 17 patches, 4 macros por patch; browser/device smoke pendente |
 | 2.7 | Cadeia de FX por pista/master, limiter e peak meter | Concluída localmente; browser/device smoke pendente |
 | 2.8 | Captura de microfone diretamente no fluxo granular, takes e confirmação | Pendente |
 | 2.9 | Estudos rítmicos documentados, com fontes primárias/acadêmicas e contexto cultural | Pendente |
@@ -131,12 +131,12 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 **Rastreio GitHub:** [Issue #4 — sincronização da Etapa 2.4](https://github.com/dragoproducoes-web/insectarium/issues/4) · [Issue #5 — Etapa 2.5](https://github.com/dragoproducoes-web/insectarium/issues/5) · [Issue #6 — Etapa 2.6](https://github.com/dragoproducoes-web/insectarium/issues/6).
 
-**Bloqueio de release herdado:** antes de mesclar/publicar, sincronizar e verificar no GitHub o código executável completo das etapas 2.4 e 2.5. A branch remota atual contém documentação de rastreio, não o source tree executável.
+**Bloqueio de release resolvido:** o source tree executável das etapas 2.4–2.7 foi sincronizado e publicado no Pages no workflow run 71. O run 71 confirmou a presença dos módulos e testes no artifact. A etapa 2.8 também foi mesclada/publicada posteriormente. A partir daqui, a 2.9 pode seguir seu próprio ciclo de PR/CI/deploy.
 
 
 ## Etapa 2.6 — BioPunkPrei / Dragon Fly Sound Banks (17/12/2026)
 
-**CONCLUÍDA NO PACOTE WINDOWS LOCAL — SOURCE TREE NÃO SINCRONIZADO COM GITHUB / NÃO PUBLICADA NO PAGES**
+**CÓDIGO INTEGRADO AO MAIN E PAGES PUBLICADO NO WORKFLOW RUN 71; TESTE FÍSICO PENDENTE**
 
 - `src/sound-banks.js`: 2 bancos autorais, 17 patches (9 + 8), três famílias de payload (`track`, `kit`, `bioacoustic`) e quatro macros mapeados por patch.
 - `src/presets.js`: `bioacoustic` como novo tipo aditivo do schema v1; presets anteriores continuam válidos.
@@ -178,7 +178,7 @@ Foram geradas duas referências instrumentais curtas no Suno v6-mini, em conta F
 
 ## Etapa 2.9 — Documented Rhythm Studies (17/12/2026)
 
-**IMPLEMENTAÇÃO EM BRANCH ISOLADA — CI E DEPLOY PENDENTES**
+**IMPLEMENTAÇÃO EM BRANCH ISOLADA — CI VERDE; PR/DEPLOY PENDENTES**
 
 - Cinco estudos: Agbadza Ewe (linha-guia de 12 pulsos), son clave 3–2 e 2–3, ponto fixo analítico do partido-alto e tīntāl de 16 mātrā.
 - Cada item contém contexto, guia de escuta, grade de estudo, limites explícitos da adaptação e fontes acadêmicas/primárias com links.
