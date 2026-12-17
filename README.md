@@ -116,7 +116,7 @@ Veja `docs/INSECTARIUM_PROMPT_MESTRE_MOTOR_MUSICAL.md` para especificação e re
 
 ## Publicação web
 
-A URL `https://dragoproducoes-web.github.io/insectarium/` permanece ativa. Atenção: a execução 67 publicou o pacote legado `INSECTARIUM_PAGES.zip`, não a árvore completa 2.7. O commit `f4cefb979093d4e254b2e41eef8384f289911431` corrigiu o workflow para publicar diretamente a árvore completa do repositório e exigir `src/mixer-fx.js` e `src/limiter-worklet.js` no artefato, além de executar `npm test` e `npm run check` sobre o conteúdo publicado. A nova execução 71 está aguardando o runner; até os jobs `build` e `deploy` terminarem com sucesso, não considere o mixer 2.7 confirmado no site. Mesmo após o deploy, ainda será necessário teste auditivo humano e teste físico em Windows/iPhone.
+A URL `https://dragoproducoes-web.github.io/insectarium/` permanece ativa. Atenção: a execução 67 publicou o pacote legado `INSECTARIUM_PAGES.zip`, não a árvore completa 2.7. O commit `f4cefb979093d4e254b2e41eef8384f289911431` corrigiu o workflow para publicar diretamente a árvore completa do repositório e exigir `src/mixer-fx.js` e `src/limiter-worklet.js` no artefato, além de executar `npm test` e `npm run check` sobre o conteúdo publicado. A execução 71 concluiu os jobs `build` e `deploy` com sucesso. O log confirma `npm test`: 183 aprovados, zero falhas; `npm run check` também passou. O artifact publicado contém `src/mixer-fx.js`, `src/mixer-fx-audio.js`, `src/mixer-fx-ui.js`, `src/limiter-worklet.js` e `src/peak-meter.js`. A publicação integral da árvore 2.7 está confirmada. Ainda será necessário teste auditivo humano e teste físico em Windows/iPhone.
 
 
 ## Presets e objetos percussivos (Etapa 2 / Tarefas 1 e 2.2)
