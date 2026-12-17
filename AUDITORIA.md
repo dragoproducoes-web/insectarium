@@ -41,3 +41,27 @@
 ## Publicação
 
 https://dragoproducoes-web.github.io/insectarium/
+
+
+## Expansão sonora — Etapa 2 / Tarefas 2.2A e 2.2B: motor DSP de bateria (17/12/2026)
+
+**IMPLEMENTADO LOCALMENTE — MOTOR OFFLINE; NÃO INTEGRADO AO SEQUENCIADOR**
+
+- `src/drums.js`: dez vozes determinísticas — kick, snare, closed-hat, open-hat, low-tom, high-tom, clap, rim, shaker e metal-percussion.
+- Parâmetros por voz e validação: número finito fora do range é limitado; tipo incorreto, NaN, Infinity, sample rate inválido, velocity fora de 0–1 e seed inválida são recusados.
+- Sample rates suportados: 8–192 kHz; duração máxima: 4 s; pico de saída limitado a 0,88.
+- 18 presets de fábrica: 3 kicks, 3 snares, 3 closed hats, 3 open hats e 6 auxiliares.
+- `createDrumPiecePreset` entrega payload `{ voice, parameters, modelVersion }` ao schema de preset existente.
+- `scripts/render-drums.mjs` exporta takes individuais, WAV de audition sequencial e manifest.
+
+Verificação:
+- RED observado inicialmente: `ERR_MODULE_NOT_FOUND` porque `src/drums.js` não existia.
+- RED adicional identificou controles sem efeito no shaker e low tom; as relações de DSP foram corrigidas e um teste agora percorre todos os parâmetros numéricos.
+- `npm test`: 67/67 aprovados, incluindo os 44 herdados da Tarefa 2.1.
+- `npm run check`: aprovado para todos os módulos e script de render.
+- `npm run render:drums`: 18 takes + WAV de audition de aproximadamente 11,845 s; RIFF PCM estéreo 24-bit/44.1 kHz.
+- Nenhum módulo de scheduler, swing, transport ou `src/audio.js` foi alterado.
+- Nenhum smoke test de browser ou teste físico Windows/iPhone nesta sessão.
+- Suno Sounds não utilizado: a conta disponível é Free; a ferramenta exige Pro.
+
+Pendências: editor/preview, composição de kits, choke em execução e scheduler (Tarefa 2.4), dez objetos bioacústicos, BioPunkPrei/Dragon Fly, FX, limiter, gravação granular, ritmos documentados e integração/publicação final.
