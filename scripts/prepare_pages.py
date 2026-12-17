@@ -52,9 +52,12 @@ def prepare_pages(archive_path: str | Path, output_dir: str | Path) -> Path:
         "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n",
         "    filter.Q.setValueAtTime(params.filterResonance * 18, when);\n    output.connect(filter);\n    filter.connect(envelope);\n",
         "    filter.connect(envelope);", label="filter setup")
-    _ensure_patch(output_dir / "src/app.js",
-        "    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;",
-        "const sampleRate = buffer.sampleRate;", label="granular sample rate")
+    app_js = output_dir / "src/app.js"
+    app_content = app_js.read_text(encoding="utf-8")
+    if "const sampleRate = 44100;" in app_content or "const sampleRate = buffer.sampleRate;" in app_content:
+        _ensure_patch(app_js,
+            "    const sampleRate = 44100;", "    const sampleRate = buffer.sampleRate;",
+            "const sampleRate = buffer.sampleRate;", label="granular sample rate")
     _ensure_patch(output_dir / "index.html",
         'id="ambienceSeconds" type="number" min="5" max="120"',
         'id="ambienceSeconds" type="number" min="5" max="60"',
