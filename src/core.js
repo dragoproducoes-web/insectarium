@@ -65,9 +65,15 @@ function normalizeLoopBars(value, beatsPerBar, beatUnit) {
 function normalizeBeatsInLoop(value, beatsPerBar, beatUnit, loopBars) {
   const requested = Number(value);
   const legacyBars = normalizeLoopBars(loopBars ?? 1, beatsPerBar, beatUnit);
-  const fallback = beatsPerBar * legacyBars;
-  const exact = loopBars === 'custom' && Number.isFinite(requested) ? requested : loopBars !== undefined && loopBars !== null ? fallback : requested;
-  return Math.round(clamp(Number.isFinite(exact) ? exact : fallback, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
+  const shortcutBeats = beatsPerBar * legacyBars;
+  // A selected symmetric shortcut is authoritative; a custom selection uses the exact beat count.
+  // A missing loopBars value identifies imported sessions that may already carry an exact count.
+  const exact = loopBars === 'custom'
+    ? requested
+    : Number.isFinite(requested) && (loopBars === undefined || loopBars === null)
+      ? requested
+      : shortcutBeats;
+  return Math.round(clamp(Number.isFinite(exact) ? exact : shortcutBeats, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
 }
 
 function loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit) {
@@ -242,12 +248,31 @@ export function normalizeSession(input) {
     return normalized;
   });
   const globalPitch = normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {});
-  if (!source.globalPitch) {
-    for (const track of tracks) {
-      if (track.source?.type !== 'drum' || Object.hasOwn(track.source?.parameters || {}, 'pitch')) {
-        track.stepPitches = generatePitchOffsets(globalPitch, stepsPerLoop, Math.random);
-      }
+  const scale = getScale(globalPitch.mode === 'tonal' ? globalPitch.scaleId : globalPitch.method === 'serial' ? 'chromatic' : globalPitch.collectionId);
+  const allowedPitchClasses = new Set(scale.intervals.map(interval => {
+    const pitchClass = Math.round(interval + (globalPitch.mode === 'tonal' ? globalPitch.root : 0));
+    return ((pitchClass % 12) + 12) % 12;
+  }));
+  const lowOctave = Math.max(0, Math.min(7, globalPitch.octaveLow));
+  const highOctave = Math.max(lowOctave, Math.min(8, globalPitch.octaveHigh));
+  const allowedMidiNotes = [];
+  for (let octave = lowOctave; octave <= highOctave; octave += 1) {
+    for (const pitchClass of allowedPitchClasses) allowedMidiNotes.push((octave + 1) * 12 + pitchClass);
+  }
+  for (const track of tracks) {
+    const hasPitchControl = track.source?.type !== 'drum' || Object.hasOwn(track.source?.parameters || {}, 'pitch');
+    if (!hasPitchControl) continue;
+    const generated = generatePitchOffsets(globalPitch, stepsPerLoop, Math.random);
+    if (globalPitch.mode === 'atonal' && globalPitch.method === 'serial') {
+      track.stepPitches = generated;
+      continue;
     }
+    track.stepPitches = Array.from({ length: stepsPerLoop }, (_, index) => {
+      const current = track.stepPitches[index];
+      if (!Number.isFinite(current)) return generated[index];
+      return allowedMidiNotes.reduce((nearest, candidate) =>
+        Math.abs(candidate - current) < Math.abs(nearest - current) ? candidate : nearest, allowedMidiNotes[0] ?? generated[index]);
+    });
   }
   return {
     version: 5,
