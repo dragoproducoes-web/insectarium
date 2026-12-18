@@ -23,11 +23,21 @@ class FakeOscillator extends FakeNode {
   start(time) { this.started += 1; this.startTime = time; }
   stop(time) { this.stopped.push(time); }
 }
+class FakeBufferSource extends FakeNode {
+  constructor() { super(); this.loop = false; this.started = 0; this.stopped = []; }
+  start(time) { this.started += 1; this.startTime = time; }
+  stop(time) { this.stopped.push(time); }
+}
 class FakeContext {
-  constructor() { this.currentTime = 10; this.sampleRate = 48000; this.oscillators = []; this.gains = []; this.filters = []; this.panners = []; }
+  constructor() { this.currentTime = 10; this.sampleRate = 48000; this.oscillators = []; this.gains = []; this.filters = []; this.panners = []; this.bufferSources = []; }
+  createBuffer(channels, length, sampleRate) {
+    const data = Array.from({ length: channels }, () => new Float32Array(length));
+    return { getChannelData: channel => data[channel], length, sampleRate };
+  }
+  createBufferSource() { const node = new FakeBufferSource(); this.bufferSources.push(node); return node; }
   createOscillator() { const node = new FakeOscillator(); this.oscillators.push(node); return node; }
   createGain() { const node = new FakeNode(); node.gain = audioParam(1); this.gains.push(node); return node; }
-  createBiquadFilter() { const node = new FakeNode(); node.frequency = audioParam(22000); node.Q = audioParam(0); this.filters.push(node); return node; }
+  createBiquadFilter() { const node = new FakeNode(); node.type = 'lowpass'; node.frequency = audioParam(22000); node.Q = audioParam(0); this.filters.push(node); return node; }
   createStereoPanner() { const node = new FakeNode(); node.pan = audioParam(0); this.panners.push(node); return node; }
 }
 
@@ -152,4 +162,26 @@ test('STOP during fade-in ramps down from the instantaneous envelope level', () 
   const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
   assert.ok(output.gain.events.some(event => event[0] === 'set' && Math.abs(event[1] - 0.2) < 0.0001 && event[2] === 12));
   assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && event[2] === 14));
+});
+
+
+test('builds the extended harmonic, breath-noise and two-formant synthesis graph', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({
+    partial3Level: 0.2, partial4Level: 0.15, partial5Level: 0.1,
+    breathLevel: 0.25, breathCutoff: 6400, bodyLevel: 0.3,
+    formant1Frequency: 350, formant1Q: 4, formant2Frequency: 2100, formant2Q: 6,
+  });
+  assert.equal(context.oscillators.length, 8, 'seven tonal voices plus vibrato');
+  assert.equal(context.bufferSources.length, 1, 'one deterministic looping breath-noise source');
+  assert.equal(context.bufferSources[0].loop, true);
+  assert.ok(context.filters.some(node => node.type === 'highpass'));
+  assert.ok(context.filters.some(node => node.type === 'bandpass' && node.frequency.value === 350));
+  assert.ok(context.filters.some(node => node.type === 'bandpass' && node.frequency.value === 2100));
+  assert.equal(generator.graph.voices.length, 7);
+  generator.update({ partial3Level: 0.4, breathLevel: 0.1, bodyLevel: 0.45, formant1Frequency: 500 });
+  assert.equal(context.oscillators.length, 8, 'live updates reuse the same graph');
+  assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.4)));
+  assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.45)));
 });
