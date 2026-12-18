@@ -322,6 +322,9 @@ export class InsectariumAudio {
         if (!bus.panner.pan.setTargetAtTime) bus.panner.pan.value = Math.max(-1, Math.min(1, Number(track.params?.pan) || 0));
       }
       this.#updateActiveTrackVoices(track);
+      if (track.source?.type === 'bioacoustic') {
+        this.bioacousticEngine?.updateVoiceParameters(id, track.source.parameters || {});
+      }
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
