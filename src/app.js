@@ -984,7 +984,6 @@ function updateSelectedSourceParameter(key, value, trackId = selected().id) {
   track.source = normalizeTrackSource({ ...track.source, parameters: { ...(track.source.parameters || {}), [key]: value } });
   audio.setSession(session);
   queueSave();
-  if (selected().id === track.id) renderSelectedSourceParameters();
   return true;
 }
 
@@ -1037,7 +1036,6 @@ function updateKitPieceParameter(key, value, slotId = selectedDrumKitSlotId) {
   slot.parameters = normalized.parameters;
   audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
-  renderDrumKitMatrix();
   queueSave();
   return true;
 }
