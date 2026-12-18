@@ -88,6 +88,12 @@ export class InsectariumAudio {
   }
 
   async #initialize() {
+    // Preserve injected/mock contexts used by offline tests and integrations.
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') await this.ctx.resume();
+      this.initialized = true;
+      return this.ctx;
+    }
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AudioContextClass) throw new Error('Este navegador não oferece Web Audio. Atualize o Safari do iPhone.');
     this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });
