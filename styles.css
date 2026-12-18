@@ -743,3 +743,11 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 .beats-in-loop-label { color:var(--muted); font-size:8px; letter-spacing:.08em; }
 #beatsInLoop { min-height:28px; padding:4px 6px; border:1px solid #46564b; border-radius:4px; background:#101713; color:var(--text); font:inherit; font-size:11px; }
 @media(max-width:820px) { #beatsInLoop { min-height:24px; font-size:10px; } .beats-in-loop-label { font-size:7px; } }
+
+
+/* The pitch-class palette visualizes the same global collection used by the note generator. */
+.pitch-class-map { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:5px; margin:10px 0 14px; }
+.pitch-class-chip { display:grid; place-items:center; min-height:32px; border:1px solid #35443a; border-radius:5px; color:#68766c; background:#131b16; font-size:9px; font-weight:800; }
+.pitch-class-chip.in-scale { color:#d8eee2; border-color:#527c69; background:#203b30; }
+.pitch-class-chip.tonic { color:#172018; border-color:var(--lime); background:var(--lime); box-shadow:0 0 10px rgba(212,237,104,.18); }
+@media(max-width:480px) { .pitch-class-map { gap:2px; } .pitch-class-chip { min-height:27px; font-size:7px; } }
