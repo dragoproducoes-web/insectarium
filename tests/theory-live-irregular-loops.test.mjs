@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { normalizeSession } from '../src/core.js';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+function sectionBounds(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `missing ${marker}`);
+  const open = source.lastIndexOf('<section', start);
+  const close = source.indexOf('</section>', start);
+  return { open, close };
+}
+
+test('theory panel is structurally inside the track inspector', () => {
+  const inspector = sectionBounds(html, 'class="inspector panel"');
+  const pitch = html.indexOf('id="pitchPanel"');
+  assert.ok(pitch > inspector.open && pitch < inspector.close, 'PITCH / THEORY must be inside the inspector section');
+});
+
+test('the track inspector follows the two sequencers before other laboratories', () => {
+  const kit = html.indexOf('id="drumKitPanel"');
+  const matrix = html.indexOf('id="matrixPanel"');
+  const inspector = html.indexOf('class="inspector panel"');
+  assert.ok(kit >= 0 && matrix >= 0 && inspector >= 0);
+  assert.ok(kit < matrix && matrix < inspector, 'kit → matrix → contextual inspector');
+  assert.ok(inspector < html.indexOf('id="rhythmStudyTitle"'), 'rhythm study must not split sequencers from their inspector');
+});
+
+test('exact beat count is independently editable in the transport', () => {
+  assert.match(html, /id="beatsInLoop"/);
+  assert.match(html, /BEATS IN LOOP|BEATS\/LOOP/i);
+});
+
+test('custom loops use exact beats independently of meter', () => {
+  const fiveBeats = normalizeSession({ beatsPerBar: 4, beatUnit: 4, beatsInLoop: 5 });
+  assert.equal(fiveBeats.beatsInLoop, 5);
+  assert.equal(fiveBeats.stepsPerLoop, 20);
+  const sevenBeatsOfEighths = normalizeSession({ beatsPerBar: 7, beatUnit: 8, beatsInLoop: 7 });
+  assert.equal(sevenBeatsOfEighths.stepsPerLoop, 14);
+  const thirteenBeats = normalizeSession({ beatsPerBar: 4, beatUnit: 4, beatsInLoop: 13 });
+  assert.equal(thirteenBeats.stepsPerLoop, 52);
+  assert.ok(fiveBeats.tracks.every(track => track.steps.length === 20));
+  assert.ok(fiveBeats.drumKit.slots.every(slot => slot.steps.length === 20));
+});
+
+test('legacy loopBars migrate to exact beat count without losing the loop', () => {
+  const legacy = normalizeSession({ beatsPerBar: 4, beatUnit: 4, loopBars: 2 });
+  assert.equal(legacy.beatsInLoop, 8);
+  assert.equal(legacy.stepsPerLoop, 32);
+});
