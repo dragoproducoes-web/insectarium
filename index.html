@@ -33,15 +33,19 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="it">Italiano</option>
           </select>
         </label>
-        <a class="manual-link" id="manualLink" href="./manual.html" target="_blank" rel="noopener" data-help-ignore="true" data-i18n="header.manual">MANUAL</a>
+        <button class="manual-link" id="manualLink" type="button" data-help-ignore="true" data-i18n="header.manual">MANUAL</button>
       </div>
       <div class="version-chip">FIELD UNIT <span>01</span></div>
     </header>
 
-    <section class="quick-help-panel panel hidden" id="quickHelpPanel" aria-labelledby="quickHelpTitle" aria-live="polite" data-help-ignore="true">
-      <div class="quick-help-panel-heading"><span class="quick-help-question" aria-hidden="true">?</span><div><h2 id="quickHelpTitle" data-i18n="help.title">Ajuda rápida</h2><p id="quickHelpInstruction" data-i18n="help.inactive">Ative o botão ? e toque ou aponte para qualquer controle para entender sua função. O controle não será acionado enquanto a ajuda estiver ativa.</p></div><button id="quickHelpCloseBtn" type="button" class="btn btn-quiet" data-help-ignore="true" data-i18n="help.close">FECHAR AJUDA</button></div>
-      <div class="quick-help-content"><strong id="quickHelpControlTitle">Aponte para um controle</strong><p id="quickHelpDescription">A explicação do controle selecionado aparece aqui.</p></div>
+    <section class="quick-help-panel panel hidden" id="quickHelpPanel" aria-labelledby="quickHelpControlTitle" aria-live="polite" data-help-ignore="true" role="status">
+      <div class="quick-help-content"><div class="quick-help-content-heading"><strong id="quickHelpControlTitle">Controle</strong><button id="quickHelpCloseBtn" type="button" aria-label="Fechar ajuda" data-help-ignore="true">×</button></div><p id="quickHelpDescription"></p></div>
     </section>
+
+    <dialog class="manual-dialog" id="manualDialog" aria-label="Manual do INSECTARIUM">
+      <div class="manual-dialog-bar"><strong>INSECTARIUM / MANUAL</strong><button class="btn btn-quiet" id="manualCloseBtn" type="button" data-i18n="manual.close">FECHAR</button></div>
+      <iframe title="Manual do INSECTARIUM" src="./manual.html" loading="lazy"></iframe>
+    </dialog>
 
     <section class="transport panel" aria-label="Controles principais">
       <div class="tempo-wrap">
@@ -67,6 +71,7 @@
       </div>
       <div class="file-buttons">
         <button class="btn btn-quiet" id="saveBtn" type="button" data-i18n="transport.save">SAVE</button>
+        <button class="btn btn-quiet" id="clearSequencerBtn" type="button" data-i18n="transport.clear">CLEAR</button>
         <button class="btn btn-quiet" id="loadBtn" type="button" data-i18n="transport.load">LOAD</button>
         <button class="btn btn-library" id="libraryBtn" type="button" data-i18n="transport.recordings"><span>▤</span> RECORDINGS <b id="recordingCount">0</b></button>
       </div>
