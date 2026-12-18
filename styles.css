@@ -726,3 +726,9 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 .signal-stage-actions button { min-width:27px; min-height:26px; border:1px solid #536a58; border-radius:4px; background:#26392c; color:var(--lime); font-weight:900; cursor:pointer; touch-action:manipulation; }
 .signal-stage-actions button:disabled { opacity:.28; cursor:not-allowed; }
 @media(max-width:480px) { .signal-flow-map { padding:8px; } .signal-flow-heading { align-items:flex-start; flex-direction:column; gap:4px; } .signal-flow-heading small { text-align:left; } .signal-flow-node { min-width:104px; flex-basis:104px; padding:7px; } }
+
+
+/* Measure starts remain visible across multi-bar loops. */
+.step-header.bar-start, .step.bar-start, .drum-kit-header .bar-start, .drum-kit-step.bar-start { border-left:2px solid rgba(183,214,143,.82); }
+.step.bar-start { box-shadow:inset 2px 0 rgba(183,214,143,.55); }
+.signal-flow-arrow { flex-direction:row; }
