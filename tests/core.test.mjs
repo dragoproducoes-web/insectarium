@@ -140,7 +140,7 @@ test('session preserves dynamic track counts from one to thirty-two and caps uns
 
 test('version 2 sessions migrate to version 5 without losing their original tracks or steps', () => {
   const legacy = normalizeSession({version:2,tracks:[{name:'OLD',steps:[true,false,true]}]});
-  assert.equal(legacy.version,4);
+  assert.equal(legacy.version,5);
   assert.equal(legacy.tracks.length,1);
   assert.deepEqual(legacy.tracks[0].steps.slice(0,4),[true,false,true,false]);
   assert.equal(legacy.tracks[0].pitch.mode,'tonal');
