@@ -965,7 +965,7 @@ function renderSelectedSourceParameters() {
   for (const [key, bounds] of Object.entries(ranges)) {
     const value = Number(source.parameters?.[key] ?? bounds[0]);
     const item = document.createElement('div'); item.className = 'source-parameter-control';
-    const top = document.createElement('div'); top.className = 'source-parameter-control-top';
+    const top = document.createElement('div'); top.className = 'source-parameter-top';
     const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
     const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
     const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this source parameter'; dice.addEventListener('click', () => randomizeSourceParameter(key, track.id));
@@ -1016,7 +1016,7 @@ function renderKitPieceEditor() {
   for (const [key, bounds] of Object.entries(ranges)) {
     const value = Number(slot.parameters?.[key] ?? bounds[0]);
     const item = document.createElement('div'); item.className = 'source-parameter-control';
-    const top = document.createElement('div'); top.className = 'source-parameter-control-top';
+    const top = document.createElement('div'); top.className = 'source-parameter-top';
     const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
     const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
     const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this kit piece parameter'; dice.addEventListener('click', () => randomizeKitPieceParameter(key, slot.id));
