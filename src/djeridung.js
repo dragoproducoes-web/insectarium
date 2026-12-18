@@ -143,6 +143,7 @@ export class DjeridungGenerator {
     this.isPlaying = true;
     const time = graph.startedAt;
     for (const voice of graph.voices) {
+      voice.oscillator.type = voice.name === 'fundamental' ? next.waveform : 'sine';
       voice.oscillator.frequency.setValueAtTime?.(midiNoteToFrequency(next.note) * voice.multiplier, time);
       voice.gain.gain.setValueAtTime?.(0.0001, time);
       voice.gain.gain.linearRampToValueAtTime?.(voice.name === 'fundamental' ? 1 : next[voice.levelKey], time + 0.04);

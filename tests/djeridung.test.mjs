@@ -58,6 +58,8 @@ test('starts one sustained four-layer pedal plus vibrato without depending on a 
   assert.equal(generator.isPlaying, true);
   assert.equal(context.oscillators.length, 5, 'four harmonic voices and one vibrato LFO');
   assert.ok(context.oscillators.every(node => node.started === 1));
+  assert.equal(context.oscillators[0].type, 'triangle', 'selected waveform is active from the first sample');
+  assert.ok(context.oscillators.slice(1, 4).every(node => node.type === 'sine'));
   assert.ok(context.oscillators.every(node => node.stopped.length === 0));
   assert.ok(context.gains.some(node => node.connections.includes(destination)));
   assert.equal(generator.settings.note, 36);
