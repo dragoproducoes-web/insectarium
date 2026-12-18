@@ -796,3 +796,7 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 .drum-editor-toolbar-actions #drumEditorLiveAllBtn.is-live { color:#142018; background:var(--lime); border-color:var(--lime); }
 .drum-parameter-top { display:flex; align-items:center; gap:5px; }
 .drum-parameter-top label { margin-right:auto; min-width:0; }
+
+.sound-bank-macro-top { display:flex; align-items:center; gap:5px; }
+.sound-bank-macro-top label { margin-right:auto; min-width:0; }
+.sound-bank-toolbar #soundBankLiveAllBtn.is-live { color:#142018; background:var(--lime); border-color:var(--lime); }
