@@ -2355,6 +2355,7 @@ function bindSoundBankControls() {
     renderSoundBankBrowser();
   });
   $('#soundBankLoadBtn').addEventListener('click', applySelectedSoundPatch);
+  $('#soundBankLiveAllBtn').addEventListener('click', () => toggleSoundBankMacroLive(selectedSoundBankPatch(), '__ALL__'));
 }
 
 function updateTrackSourceControls() {
