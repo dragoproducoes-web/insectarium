@@ -290,6 +290,15 @@ function updateLiveButtonStates() {
   const drumAll = $('#drumEditorLiveAllBtn');
   const drumAllActive = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, '__ALL__'));
   if (drumAll) { drumAll.classList.toggle('is-live', drumAllActive); drumAll.setAttribute('aria-pressed', String(drumAllActive)); drumAll.textContent = drumAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  $('[data-sound-bank-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(`soundbank:${selectedSoundPatchId}`, button.dataset.soundBankLiveRandomize));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const soundBankAll = $('#soundBankLiveAllBtn');
+  const soundBankAllActive = liveRandomizers.has(liveKey(`soundbank:${selectedSoundPatchId}`, '__ALL__'));
+  if (soundBankAll) { soundBankAll.classList.toggle('is-live', soundBankAllActive); soundBankAll.setAttribute('aria-pressed', String(soundBankAllActive)); soundBankAll.textContent = soundBankAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   const allActive = liveRandomizers.has(liveKey(trackId, '__ALL__'));
   const allButton = $('#randomizeTrackLiveBtn');
   allButton.classList.toggle('is-live', allActive);
@@ -301,6 +310,26 @@ function tickLiveRandomizers() {
   const changed = new Set();
   let bioChanged = false;
   for (const [key, item] of liveRandomizers) {
+    if (item.target === 'soundbank') {
+      const patch = SOUND_BANKS.flatMap(bank => bank.patches).find(candidate => candidate.id === item.patchId);
+      if (!patch || activeSoundBankTarget?.patchId !== item.patchId || activeSoundBankTarget.kind !== patch.kind
+        || (item.trackId && !session.tracks.some(track => track.id === item.trackId))) {
+        liveRandomizers.delete(key); continue;
+      }
+      const macros = item.macroId === '__ALL__' ? patch.macros : patch.macros.filter(macro => macro.id === item.macroId);
+      for (const macro of macros) soundBankMacroValues[macro.id] = Number((macro.min + Math.random() * (macro.max - macro.min)).toFixed(3));
+      applyLiveSoundBankMacros(patch);
+      if (selectedSoundPatchId === patch.id) {
+        for (const macro of macros) {
+          const input = document.querySelector(`#soundMacro-${macro.id}`);
+          const output = document.querySelector(`#soundMacro-${macro.id}-value`);
+          if (input) input.value = String(soundBankMacroValues[macro.id]);
+          if (output) output.textContent = soundBankMacroValues[macro.id].toFixed(2);
+        }
+      }
+      changed.add(item.trackId || 'soundbank');
+      continue;
+    }
     if (item.target === 'drum-editor') {
       const parameterKeys = item.parameterKey === '__ALL__'
         ? Object.keys(DRUM_PARAMETER_RANGES[item.voice] || {})
@@ -2166,7 +2195,7 @@ function selectedSoundBankPatch() {
 function applyLiveSoundBankMacros(patch) {
   const active = activeSoundBankTarget;
   if (!active || active.patchId !== patch.id || active.kind !== patch.kind) return false;
-  if (active.trackId && active.trackId !== selected().id) return false;
+  if (active.trackId && !session.tracks.some(track => track.id === active.trackId)) return false;
   const rendered = applyPatchMacros(patch, soundBankMacroValues);
   if (patch.kind === 'track') {
     const track = session.tracks.find(item => item.id === active.trackId);
@@ -2219,6 +2248,43 @@ function applyLiveSoundBankMacros(patch) {
   return true;
 }
 
+function randomizeSoundBankMacro(patch, macro) {
+  const value = macro.min + Math.random() * (macro.max - macro.min);
+  soundBankMacroValues[macro.id] = Number(value.toFixed(3));
+  const input = document.querySelector(`#soundMacro-${macro.id}`);
+  const output = document.querySelector(`#soundMacro-${macro.id}-value`);
+  if (input) input.value = String(soundBankMacroValues[macro.id]);
+  if (output) output.textContent = soundBankMacroValues[macro.id].toFixed(2);
+  applyLiveSoundBankMacros(patch);
+}
+
+function toggleSoundBankMacroLive(patch, macroId = '__ALL__') {
+  const active = activeSoundBankTarget;
+  if (!active || active.patchId !== patch.id || active.kind !== patch.kind) {
+    showToast('Carregue o patch em uma pista ou no kit antes de ativar LIVE.');
+    return;
+  }
+  const targetId = `soundbank:${patch.id}`;
+  const allKey = liveKey(targetId, '__ALL__');
+  const itemKey = liveKey(targetId, macroId);
+  if (macroId === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.target === 'soundbank' && item.patchId === patch.id) liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { target: 'soundbank', patchId: patch.id, macroId: '__ALL__', trackId: active.trackId || null });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { target: 'soundbank', patchId: patch.id, macroId, trackId: active.trackId || null });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
+}
+
 function renderSoundBankBrowser() {
   const bank = getSoundBank(selectedSoundBankId);
   for (const button of $$('.sound-bank-tab')) {
@@ -2252,7 +2318,9 @@ function renderSoundBankBrowser() {
     const top = document.createElement('div'); top.className = 'sound-bank-macro-top';
     const label = document.createElement('label'); label.htmlFor = `soundMacro-${item.id}`; label.textContent = item.label;
     const output = document.createElement('output'); output.id = `soundMacro-${item.id}-value`; output.textContent = Number(soundBankMacroValues[item.id]).toFixed(2);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this macro'; dice.setAttribute('aria-label', `Randomize ${item.label}`); dice.addEventListener('click', () => randomizeSoundBankMacro(patch, item));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.soundBankLiveRandomize = item.id; live.textContent = '↻'; live.title = 'Toggle live macro randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleSoundBankMacroLive(patch, item.id));
+    top.append(label, output, dice, live);
     const input = document.createElement('input'); input.type = 'range'; input.id = `soundMacro-${item.id}`; input.min = String(item.min); input.max = String(item.max); input.step = '0.01'; input.value = String(soundBankMacroValues[item.id]);
     input.setAttribute('aria-label', `${item.label} performance macro`);
     input.addEventListener('input', () => {
