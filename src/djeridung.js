@@ -12,6 +12,8 @@ export const DJERIDUNG_DEFAULTS = Object.freeze({
   vibratoRate: 0.18,
   vibratoDepth: 3.5,
   pan: 0,
+  fadeIn: 1.5,
+  fadeOut: 2,
 });
 
 const WAVEFORMS = new Set(['sine', 'triangle', 'sawtooth', 'square']);
@@ -26,6 +28,8 @@ const LIMITS = Object.freeze({
   vibratoRate: [0.05, 8],
   vibratoDepth: [0, 25],
   pan: [-1, 1],
+  fadeIn: [0, 10],
+  fadeOut: [0, 10],
 });
 
 const clamp = (value, [minimum, maximum]) => Math.max(minimum, Math.min(maximum, value));
@@ -155,8 +159,11 @@ export class DjeridungGenerator {
     graph.vibrato.frequency.setValueAtTime?.(next.vibratoRate, time);
     graph.vibratoGain.gain.setValueAtTime?.(next.vibratoDepth, time);
     graph.vibrato.start(time);
-    graph.outputGain.gain.setValueAtTime?.(0.0001, time);
-    graph.outputGain.gain.linearRampToValueAtTime?.(Math.max(0.0001, next.level), time + 0.07);
+    graph.outputGain.gain.cancelScheduledValues?.(time);
+    graph.outputGain.gain.setValueAtTime?.(0, time);
+    if (next.fadeIn === 0) graph.outputGain.gain.setValueAtTime?.(next.level, time);
+    else graph.outputGain.gain.linearRampToValueAtTime?.(next.level, time + next.fadeIn);
+    graph.envelope = { startTime: time, startLevel: 0, targetLevel: next.level, fadeIn: next.fadeIn };
     return true;
   }
 
@@ -173,8 +180,17 @@ export class DjeridungGenerator {
     this.isPlaying = false;
     graph.stopping = true;
     const time = this.context.currentTime || 0;
-    const stopAt = time + 0.12;
-    rampParam(graph.outputGain.gain, 0, time, 0.12);
+    const elapsed = Math.max(0, time - graph.envelope.startTime);
+    const fadeIn = graph.envelope.fadeIn;
+    const currentLevel = fadeIn === 0 || elapsed >= fadeIn
+      ? graph.envelope.targetLevel
+      : graph.envelope.startLevel + (graph.envelope.targetLevel - graph.envelope.startLevel) * (elapsed / fadeIn);
+    const fadeOut = this.settings.fadeOut;
+    const stopAt = time + fadeOut;
+    graph.outputGain.gain.cancelScheduledValues?.(time);
+    graph.outputGain.gain.setValueAtTime?.(currentLevel, time);
+    if (fadeOut === 0) graph.outputGain.gain.setValueAtTime?.(0, time);
+    else graph.outputGain.gain.linearRampToValueAtTime?.(0, stopAt);
     let remaining = graph.voices.length + 1;
     const finished = () => {
       remaining -= 1;
