@@ -978,10 +978,11 @@ function renderSelectedSourceParameters() {
   updateLiveButtonStates();
 }
 
-function updateSelectedSourceParameter(key, value, trackId = selected().id) {
+function updateSelectedSourceParameter(controlKey, value, trackId) {
+  trackId = trackId || selected().id;
   const track = session.tracks.find(item => item.id === trackId);
   if (!track || !['drum','bioacoustic'].includes(track.source?.type)) return false;
-  track.source = normalizeTrackSource({ ...track.source, parameters: { ...(track.source.parameters || {}), [key]: value } });
+  track.source = normalizeTrackSource({ ...track.source, parameters: { ...(track.source.parameters || {}), [controlKey]: value } });
   audio.setSession(session);
   queueSave();
   return true;
@@ -1000,10 +1001,11 @@ function randomizeSourceParameters(keys, trackId = selected().id) {
   return true;
 }
 
-function randomizeSourceParameter(key, trackId = selected().id) {
+function randomizeSourceParameter(controlKey, trackId) {
+  trackId = trackId || selected().id;
   const track = session.tracks.find(item => item.id === trackId);
   if (!track) return false;
-  return randomizeSourceParameters([key], trackId);
+  return randomizeSourceParameters([controlKey], trackId);
 }
 
 function renderKitPieceEditor() {
@@ -1029,10 +1031,11 @@ function renderKitPieceEditor() {
   updateLiveButtonStates();
 }
 
-function updateKitPieceParameter(key, value, slotId = selectedDrumKitSlotId) {
+function updateKitPieceParameter(controlKey, value, slotId) {
+  slotId = slotId || selectedDrumKitSlotId;
   const slot = session.drumKit.slots.find(item => item.id === slotId);
   if (!slot) return false;
-  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [key]: value } });
+  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [controlKey]: value } });
   slot.parameters = normalized.parameters;
   audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
@@ -1055,8 +1058,8 @@ function randomizeKitPieceParameters(keys, slotId = selectedDrumKitSlotId) {
   return true;
 }
 
-function randomizeKitPieceParameter(key, slotId = selectedDrumKitSlotId) {
-  return randomizeKitPieceParameters([key], slotId);
+function randomizeKitPieceParameter(controlKey, slotId) {
+  return randomizeKitPieceParameters([controlKey], slotId || selectedDrumKitSlotId);
 }
 
 function updateInspector() {
