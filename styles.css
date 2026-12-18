@@ -704,3 +704,25 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
  .swing-wrap { grid-column:4; grid-row:1; }
  .master-wrap { grid-column:5; grid-row:1; }
 }
+
+
+/* Live, reorderable audio routing map. */
+.signal-flow-map { padding:10px 12px; margin:0 0 12px; border:1px solid rgba(120,200,176,.35); border-radius:7px; background:#111b15; }
+.signal-flow-heading { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:9px; }
+.signal-flow-heading strong { color:var(--teal); font-size:9px; letter-spacing:.13em; }
+.signal-flow-heading small { color:var(--muted); font-size:8px; text-align:right; }
+.signal-flow-chain { display:flex; align-items:stretch; gap:5px; overflow-x:auto; padding:2px 1px 6px; scrollbar-width:thin; }
+.signal-flow-node { min-width:112px; max-width:180px; flex:1 0 112px; display:flex; flex-direction:column; justify-content:center; gap:4px; padding:9px; border:1px solid #45574a; border-radius:6px; background:#1b2921; }
+.signal-flow-node strong { color:#dce8dc; font-size:8px; letter-spacing:.06em; }
+.signal-flow-node small { color:#92a596; font-size:7px; line-height:1.35; }
+.signal-flow-node.signal-source { border-color:#678356; }
+.signal-flow-node.signal-active { border-color:#78c8b0; background:#203c32; }
+.signal-flow-node.signal-bypass { border-style:dashed; opacity:.82; }
+.signal-flow-node.signal-fixed { border-color:#c38c5e; background:#38291f; }
+.signal-flow-node.signal-fixed strong { color:#ffd5a8; }
+.signal-flow-node.signal-destination { border-color:#6d8ca1; }
+.signal-flow-arrow { flex:0 0 12px; display:grid; place-items:center; color:var(--teal); font-size:14px; }
+.signal-stage-actions { display:flex; gap:4px; margin-top:3px; }
+.signal-stage-actions button { min-width:27px; min-height:26px; border:1px solid #536a58; border-radius:4px; background:#26392c; color:var(--lime); font-weight:900; cursor:pointer; touch-action:manipulation; }
+.signal-stage-actions button:disabled { opacity:.28; cursor:not-allowed; }
+@media(max-width:480px) { .signal-flow-map { padding:8px; } .signal-flow-heading { align-items:flex-start; flex-direction:column; gap:4px; } .signal-flow-heading small { text-align:left; } .signal-flow-node { min-width:104px; flex-basis:104px; padding:7px; } }
