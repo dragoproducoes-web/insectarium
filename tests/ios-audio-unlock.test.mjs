@@ -19,9 +19,13 @@ test('audio initialization is shared instead of building duplicate output graphs
 });
 
 
-test('audible master output bypasses the recorder worklet on iOS', async () => {
+test('master output uses the iOS media stream while recorder remains isolated', async () => {
   const audio = await readFile(new URL('../src/audio.js', import.meta.url), 'utf8');
-  assert.match(audio, /this\.outputBus\.connect\(this\.ctx\.destination\)/);
+  assert.match(audio, /this\.outputBus\.connect\(this\.mediaStreamDestination \|\| this\.ctx\.destination\)/);
+  assert.match(audio, /this\.mediaStreamDestination = this\.ctx\.createMediaStreamDestination\(\)/);
+  assert.match(audio, /this\.mediaOutputElement\.srcObject = this\.mediaStreamDestination\.stream/);
+  assert.match(audio, /this\.mediaOutputElement\.play\(\)/);
+  assert.match(audio, /getOutputDestination\(\)/);
   assert.match(audio, /this\.captureMonitorGain\.gain\.value = 0/);
   assert.match(audio, /this\.workletNode\.connect\(this\.captureMonitorGain\)/);
   assert.match(audio, /this\.captureNode\.connect\(this\.captureMonitorGain\)/);
@@ -33,13 +37,14 @@ test('portrait transport actions have dedicated rows without changing landscape 
   assert.match(css, /\.file-buttons\s*\{[\s\S]*?grid-row:\s*3/);
 });
 
-test('speaker diagnostic emits a short tone directly to AudioContext.destination from a tap', async () => {
+test('speaker diagnostic emits a short tone through the active output destination from a tap', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="speakerTestBtn"/);
   assert.match(app, /speakerTestBtn.*testSpeakerOutput/);
   assert.match(app, /function testSpeakerOutput\(\)/);
   assert.match(app, /oscillator\.frequency\.value = 440/);
-  assert.match(app, /gain\.connect\(context\.destination\)/);
+  assert.match(app, /gain\.connect\(audio\.getOutputDestination\(\) \|\| context\.destination\)/);
+  assert.match(app, /audio\.activateOutputFromGesture\(\)/);
   assert.match(app, /context\.state === 'running' \? Promise\.resolve\(\) : context\.resume\(\)/);
 });

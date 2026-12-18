@@ -6,6 +6,8 @@ import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
 
+const isAppleMobileAudioHost = () => /iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent || '') || (globalThis.navigator?.platform === 'MacIntel' && (globalThis.navigator?.maxTouchPoints || 0) > 1);
+
 const nowId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 export class InsectariumAudio {
@@ -23,6 +25,9 @@ export class InsectariumAudio {
     this.drumStrip = null;
     this.trackStrips = new Map();
     this.outputBus = null;
+    this.mediaStreamDestination = null;
+    this.mediaOutputElement = null;
+    this.useMediaStreamOutput = false;
     this.captureMonitorGain = null;
     this.limiterNode = null;
     this.limiterFallback = null;
@@ -63,10 +68,29 @@ export class InsectariumAudio {
     // AudioContext creation and resume must begin before any awaited work.
     try {
       const pending = this.init();
+      // Start the HTMLMediaElement route synchronously during the trusted tap.
+      // On iOS this route is more reliable than AudioContext.destination.
+      this.activateOutputFromGesture();
       pending.catch(error => this.onWarning(`Não foi possível liberar o áudio: ${error.message}`));
       return pending;
     } catch (error) {
       this.onWarning(`Não foi possível liberar o áudio: ${error.message}`);
+      return Promise.reject(error);
+    }
+  }
+
+  getOutputDestination() {
+    return this.mediaStreamDestination || this.ctx?.destination || null;
+  }
+
+  activateOutputFromGesture() {
+    if (!this.mediaOutputElement) return Promise.resolve();
+    try {
+      const playback = this.mediaOutputElement.play();
+      playback?.catch?.(error => console.warn('iOS media output activation was rejected:', error));
+      return playback || Promise.resolve();
+    } catch (error) {
+      console.warn('iOS media output activation failed:', error);
       return Promise.reject(error);
     }
   }
@@ -98,6 +122,22 @@ export class InsectariumAudio {
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AudioContextClass) throw new Error('Este navegador não oferece Web Audio. Atualize o Safari do iPhone.');
     this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });
+    this.useMediaStreamOutput = isAppleMobileAudioHost() && typeof this.ctx.createMediaStreamDestination === 'function' && typeof document !== 'undefined';
+    if (this.useMediaStreamOutput) {
+      // Safari/iOS can report a running AudioContext and active analyser signal
+      // while rendering no audible samples to destination. Route the master bus
+      // through a real-time MediaStream played by HTMLAudioElement instead.
+      this.mediaStreamDestination = this.ctx.createMediaStreamDestination();
+      this.mediaOutputElement = document.createElement('audio');
+      this.mediaOutputElement.autoplay = true;
+      this.mediaOutputElement.playsInline = true;
+      this.mediaOutputElement.setAttribute('aria-hidden', 'true');
+      this.mediaOutputElement.className = 'visually-hidden';
+      this.mediaOutputElement.srcObject = this.mediaStreamDestination.stream;
+      document.body?.append(this.mediaOutputElement);
+      // Called while primeFromGesture is still on the original user tap.
+      this.activateOutputFromGesture();
+    }
     // Safari on iOS requires resume() to be requested directly inside the user's
     // Play gesture. Do this before any AudioWorklet await can outlive activation.
     await this.ctx.resume();
@@ -107,7 +147,7 @@ export class InsectariumAudio {
     // Keep the audible master path independent from recorder pass-through.
     // Some iOS Safari builds can run AudioWorklet recording while its output
     // remains silent; capture stays connected through a zero-gain monitor.
-    this.outputBus.connect(this.ctx.destination);
+    this.outputBus.connect(this.mediaStreamDestination || this.ctx.destination);
     this.captureMonitorGain = this.ctx.createGain();
     this.captureMonitorGain.gain.value = 0;
     this.captureMonitorGain.connect(this.ctx.destination);
