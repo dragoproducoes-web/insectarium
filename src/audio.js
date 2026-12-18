@@ -504,13 +504,15 @@ export class InsectariumAudio {
   #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
-    const sourceDestination = this.trackBuses.get(String(track.id))?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    const liveTrackBus = this.trackBuses.get(String(track.id));
+    const sourceDestination = liveTrackBus?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    const fallbackTrackLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
     if (source.type === 'drum') {
-      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: 1, pan: 0, chokeGroup: null }, when, sourceDestination);
+      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
-      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: 1, pan: 0 }, when, sourceDestination);
+      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
