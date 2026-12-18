@@ -72,8 +72,11 @@ test('active bioacoustic voice pitch responds to live frequency changes', () => 
   const context = new Context();
   const engine = new BioacousticAudioEngine({ context, renderVoice: () => new Float32Array(512) });
   const voice = engine.schedule({ id: 'bio-lane', objectId: 'cicada-tymbal', parameters: { frequency: 1200, decay: 0.5 }, level: 1, pan: 0 }, 2.1);
+  const originalSource = voice.source;
   assert.equal(engine.updateVoiceParameters('bio-lane', { frequency: 2400, decay: 0.5 }), 1);
-  assert.equal(voice.source.playbackRate.value, 2);
+  assert.notEqual(voice.source, originalSource);
+  assert.equal(voice.parameters.frequency, 2400);
+  assert.ok(originalSource.stops.length > 0);
   assert.equal(engine.updateVoiceParameters('other-lane', { frequency: 3600 }), 0);
   engine.destroy();
 });
