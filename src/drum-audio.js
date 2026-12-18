@@ -196,12 +196,12 @@ export class DrumAudioEngine {
     return true;
   }
 
-  updateSlotParameters(slotId, voiceName, parameters) {
+  updateSlotParameters(slotId, voiceName, nextParameters) {
     if (!this.context) return 0;
     let updated = 0;
     for (const voice of this.activeVoices) {
       if (voice.active && voice.slotId === String(slotId) && voice.voice === voiceName) {
-        if (this.#replaceActiveVoiceParameters(voice, voiceName, parameters)) updated += 1;
+        if (this.#replaceActiveVoiceParameters(voice, voiceName, nextParameters)) updated += 1;
       }
     }
     return updated;
