@@ -537,13 +537,13 @@ export class InsectariumAudio {
     if (source.type === 'drum') {
       const drumParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote) && Object.hasOwn(drumParameters, 'pitch')) drumParameters.pitch = midiNoteToFrequency(midiNote);
-      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: drumParameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
+      this.drumEngine?.schedule({ id: track.id, trackId: track.id, stepIndex, voice: source.voice, parameters: drumParameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
       const bioParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote)) bioParameters.frequency = midiNoteToFrequency(midiNote);
-      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
+      this.bioacousticEngine?.schedule({ id: track.id, stepIndex, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
