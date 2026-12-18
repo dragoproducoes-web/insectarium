@@ -10,6 +10,8 @@ const CONTROL_FORMATS = Object.freeze({
   djeridungVibratoRate: value => Number(value).toFixed(2) + ' Hz',
   djeridungVibratoDepth: value => Number(value).toFixed(1) + ' cents',
   djeridungPan: value => Number(value).toFixed(2),
+  djeridungFadeIn: value => Number(value).toFixed(1) + ' s',
+  djeridungFadeOut: value => Number(value).toFixed(1) + ' s',
 });
 
 export function createDjeridungControls({
@@ -38,6 +40,8 @@ export function createDjeridungControls({
       vibratoRate: Number(element('djeridungVibratoRate')?.value),
       vibratoDepth: Number(element('djeridungVibratoDepth')?.value),
       pan: Number(element('djeridungPan')?.value),
+      fadeIn: Number(element('djeridungFadeIn')?.value),
+      fadeOut: Number(element('djeridungFadeOut')?.value),
     };
     if (element('djeridungFollowTheory')?.checked) {
       const session = getSession();
@@ -101,6 +105,7 @@ export function createDjeridungControls({
       djeridungCutoff: settings.cutoff, djeridungResonance: settings.resonance,
       djeridungVibratoRate: settings.vibratoRate, djeridungVibratoDepth: settings.vibratoDepth,
       djeridungPan: settings.pan,
+      djeridungFadeIn: settings.fadeIn, djeridungFadeOut: settings.fadeOut,
     };
     for (const [id, value] of Object.entries(values)) element(id).value = String(value);
     updateReadouts();
