@@ -89,6 +89,7 @@ export class BioacousticAudioEngine {
       objectId: voice.objectId,
       parameters,
       renderedFrequency: parameters.frequency,
+      stepIndex: Number.isInteger(voice.stepIndex) ? voice.stepIndex : null,
     };
     this.activeVoices.add(active);
     source.onended = () => this.#removeVoice(active);
@@ -111,6 +112,27 @@ export class BioacousticAudioEngine {
       else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
       else param.value = ratio;
       voice.parameters = parameters;
+      updated += 1;
+    }
+    return updated;
+  }
+
+  updateVoicePitch(voiceId, stepPitches = []) {
+    if (!this.context) return 0;
+    const id = String(voiceId);
+    const time = this.context.currentTime || 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (!voice.active || voice.voiceId !== id || !Number.isInteger(voice.stepIndex) || !voice.source.playbackRate) continue;
+      const midi = stepPitches[voice.stepIndex];
+      if (!Number.isFinite(midi)) continue;
+      const target = Math.max(40, Math.min(12000, 440 * (2 ** ((midi - 69) / 12))));
+      const ratio = Math.max(0.25, Math.min(4, target / Math.max(1, voice.renderedFrequency)));
+      const param = voice.source.playbackRate;
+      param.cancelScheduledValues?.(time);
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(ratio, time, 0.02);
+      else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
+      else param.value = ratio;
       updated += 1;
     }
     return updated;
