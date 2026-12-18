@@ -24,62 +24,78 @@
           <div class="brand-subtitle">BIOACOUSTIC SYNTHESIS LAB <i>/</i> GENERATIVE SEQUENCER</div>
         </div>
       </div>
+      <div class="masthead-tools" aria-label="Ferramentas de interface">
+        <button class="quick-help-toggle" id="quickHelpToggle" type="button" aria-pressed="false" aria-controls="quickHelpPanel" data-help-ignore="true">
+          <span class="quick-help-question" aria-hidden="true">?</span><span data-i18n="header.quickHelp">AJUDA RÁPIDA</span>
+        </button>
+        <label class="language-select-wrap" data-help-ignore="true"><span data-i18n="header.language">IDIOMA</span>
+          <select id="languageSelect" aria-label="Idioma da interface" data-help-ignore="true">
+            <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="it">Italiano</option>
+          </select>
+        </label>
+        <a class="manual-link" id="manualLink" href="./manual.html" target="_blank" rel="noopener" data-help-ignore="true" data-i18n="header.manual">MANUAL</a>
+      </div>
       <div class="version-chip">FIELD UNIT <span>01</span></div>
     </header>
 
+    <section class="quick-help-panel panel hidden" id="quickHelpPanel" aria-labelledby="quickHelpTitle" aria-live="polite" data-help-ignore="true">
+      <div class="quick-help-panel-heading"><span class="quick-help-question" aria-hidden="true">?</span><div><h2 id="quickHelpTitle" data-i18n="help.title">Ajuda rápida</h2><p id="quickHelpInstruction" data-i18n="help.inactive">Ative o botão ? e toque ou aponte para qualquer controle para entender sua função. O controle não será acionado enquanto a ajuda estiver ativa.</p></div><button id="quickHelpCloseBtn" type="button" class="btn btn-quiet" data-help-ignore="true" data-i18n="help.close">FECHAR AJUDA</button></div>
+      <div class="quick-help-content"><strong id="quickHelpControlTitle">Aponte para um controle</strong><p id="quickHelpDescription">A explicação do controle selecionado aparece aqui.</p></div>
+    </section>
+
     <section class="transport panel" aria-label="Controles principais">
       <div class="tempo-wrap">
-        <label for="bpm">TEMPO</label>
+        <label for="bpm" data-i18n="transport.tempo">TEMPO</label>
         <div class="bpm-control"><input id="bpm" type="number" min="40" max="240" value="112"><span>BPM</span></div>
       </div>
       <div class="meter-wrap control-block">
-        <label for="beatsPerBar">METER</label>
+        <label for="beatsPerBar" data-i18n="transport.meter">METER</label>
         <div class="meter-control"><select id="beatsPerBar" aria-label="Beats per bar"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select><span>/</span><select id="beatUnit" aria-label="Beat unit"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></div>
       </div>
       <div class="swing-wrap control-block">
-        <div class="control-label"><label for="swing">SWING</label><output id="swingValue">0%</output></div>
+        <div class="control-label"><label for="swing" data-i18n="transport.swing">SWING</label><output id="swingValue">0%</output></div>
         <input id="swing" type="range" min="0" max="49" value="0">
       </div>
       <div class="master-wrap control-block">
-        <div class="control-label"><label for="master">MASTER</label><output id="masterValue">80%</output></div>
+        <div class="control-label"><label for="master" data-i18n="transport.master">MASTER</label><output id="masterValue">80%</output></div>
         <input id="master" type="range" min="0" max="100" value="80">
       </div>
       <div class="transport-buttons">
-        <button class="btn btn-play" id="playBtn" type="button"><span>▶</span> PLAY</button>
-        <button class="btn btn-stop" id="stopBtn" type="button"><span>■</span> STOP</button>
-        <button class="btn btn-rec" id="recBtn" type="button"><span>●</span> REC</button>
+        <button class="btn btn-play" id="playBtn" type="button" data-i18n="transport.play"><span>▶</span> PLAY</button>
+        <button class="btn btn-stop" id="stopBtn" type="button" data-i18n="transport.stop"><span>■</span> STOP</button>
+        <button class="btn btn-rec" id="recBtn" type="button" data-i18n="transport.rec"><span>●</span> REC</button>
       </div>
       <div class="file-buttons">
-        <button class="btn btn-quiet" id="saveBtn" type="button">SAVE</button>
-        <button class="btn btn-quiet" id="loadBtn" type="button">LOAD</button>
-        <button class="btn btn-library" id="libraryBtn" type="button"><span>▤</span> RECORDINGS <b id="recordingCount">0</b></button>
+        <button class="btn btn-quiet" id="saveBtn" type="button" data-i18n="transport.save">SAVE</button>
+        <button class="btn btn-quiet" id="loadBtn" type="button" data-i18n="transport.load">LOAD</button>
+        <button class="btn btn-library" id="libraryBtn" type="button" data-i18n="transport.recordings"><span>▤</span> RECORDINGS <b id="recordingCount">0</b></button>
       </div>
     </section>
 
     <section class="preset-panel panel" aria-label="Biblioteca de presets">
-      <div class="preset-title"><span class="eyebrow">PRESET LIBRARY</span><strong>INSTRUMENT / TRACK / SESSION</strong><small id="presetHelp">Salva motor, parâmetros tímbricos e configuração de alturas da voz selecionada.</small></div>
+      <div class="preset-title"><span class="eyebrow" data-i18n="preset.title">PRESET LIBRARY</span><strong>INSTRUMENT / TRACK / SESSION</strong><small id="presetHelp">Salva motor, parâmetros tímbricos e configuração de alturas da voz selecionada.</small></div>
       <div class="preset-controls">
-        <label class="visually-hidden" for="presetKindSelect">Tipo de preset</label>
+        <label class="visually-hidden" for="presetKindSelect" data-i18n="preset.kind">Tipo de preset</label>
         <select id="presetKindSelect" aria-label="Tipo de preset">
           <option value="instrument">INSTRUMENT</option><option value="kit">DRUM KIT</option>
           <option value="track">TRACK</option>
           <option value="session">SESSION</option><option value="bioacoustic">BIOACOUSTIC OBJECT</option>
         </select>
-        <label class="visually-hidden" for="presetNameInput">Nome do preset</label>
-        <input id="presetNameInput" type="text" maxlength="80" placeholder="Nome do preset" autocomplete="off">
-        <label class="visually-hidden" for="savedPresetSelect">Presets salvos</label>
+        <label class="visually-hidden" for="presetNameInput" data-i18n="preset.name">Nome do preset</label>
+        <input id="presetNameInput" type="text" maxlength="80" placeholder="Nome do preset" data-i18n-placeholder="preset.name" autocomplete="off">
+        <label class="visually-hidden" for="savedPresetSelect" data-i18n="preset.saved">Presets salvos</label>
         <select id="savedPresetSelect" aria-label="Presets salvos"><option value="">— PRESETS LOCAIS —</option></select>
-        <button class="btn btn-play" id="savePresetBtn" type="button">SAVE PRESET</button>
-        <button class="btn btn-quiet" id="applyPresetBtn" type="button" disabled>APPLY</button>
-        <button class="btn btn-quiet" id="duplicatePresetBtn" type="button" disabled>DUPLICATE</button>
-        <button class="btn btn-quiet" id="exportPresetBtn" type="button" disabled>EXPORT</button>
-        <button class="btn btn-quiet" id="importPresetBtn" type="button">IMPORT</button>
+        <button class="btn btn-play" id="savePresetBtn" type="button" data-i18n="preset.save">SAVE PRESET</button>
+        <button class="btn btn-quiet" id="applyPresetBtn" type="button" disabled data-i18n="preset.apply">APPLY</button>
+        <button class="btn btn-quiet" id="duplicatePresetBtn" type="button" disabled data-i18n="preset.duplicate">DUPLICATE</button>
+        <button class="btn btn-quiet" id="exportPresetBtn" type="button" disabled data-i18n="preset.export">EXPORT</button>
+        <button class="btn btn-quiet" id="importPresetBtn" type="button" data-i18n="preset.import">IMPORT</button>
       </div>
     </section>
 
     <section class="sound-bank-panel panel bank-biopunkprei" id="soundBankPanel" aria-labelledby="soundBankTitle">
       <div class="sound-bank-heading">
-        <div><span class="eyebrow">AUTHORIAL INSTRUMENTS / 03.0</span><h2 id="soundBankTitle">SOUND BANKS</h2><p>Dois bancos que podem coexistir na mesma composição. Escolha uma família, carregue um patch na pista selecionada e programe os passos na matriz principal.</p></div>
+        <div><span class="eyebrow">AUTHORIAL INSTRUMENTS / 03.0</span><h2 id="soundBankTitle" data-i18n="bank.title">SOUND BANKS</h2><p data-i18n="bank.description">Dois bancos que podem coexistir na mesma composição. Escolha uma família, carregue um patch na pista selecionada e programe os passos na matriz principal.</p></div>
         <span class="sound-bank-kind" id="soundBankKind">TRACK PATCH</span>
       </div>
       <div class="sound-bank-tabs" id="soundBankTabs" role="tablist" aria-label="Sound bank family">
@@ -88,7 +104,7 @@
       </div>
       <div class="sound-bank-patch-panel" id="soundBankPatchPanel" role="tabpanel" aria-labelledby="bankTabBioPunkPrei" tabindex="0">
         <div class="sound-bank-toolbar">
-          <label for="soundBankPatchSelect">PATCH<select id="soundBankPatchSelect"></select></label>
+          <label for="soundBankPatchSelect" data-i18n="bank.patch">PATCH<select id="soundBankPatchSelect"></select></label>
           <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
           <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
         </div>
@@ -99,22 +115,22 @@
 
     <section class="drum-editor-panel panel" aria-labelledby="drumEditorTitle">
       <div class="drum-editor-heading">
-        <div><span class="eyebrow">SYNTHESIS WORKBENCH / 02.3</span><h2 id="drumEditorTitle">DRUM PIECE LAB</h2><p>Dez vozes sintetizadas · edição independente · preview isolado do sequenciador.</p></div>
+        <div><span class="eyebrow">SYNTHESIS WORKBENCH / 02.3</span><h2 id="drumEditorTitle" data-i18n="drum.title">DRUM PIECE LAB</h2><p>Dez vozes sintetizadas · edição independente · preview isolado do sequenciador.</p></div>
         <div class="drum-editor-status" id="drumEditorStatus" role="status" aria-live="polite">EDITOR READY</div>
       </div>
       <div class="drum-browser-bar">
         <label>FAMILY<select id="drumFamilySelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="hats">HI-HATS</option><option value="toms">TOMS</option><option value="auxiliary">AUXILIARY</option></select></label>
         <label>VOICE<select id="drumVoiceSelect"></select></label>
         <label class="drum-preset-field">FACTORY / LOCAL PRESETS<select id="drumPresetSelect"><option value="">— SELECT PRESET —</option></select></label>
-        <button class="btn btn-quiet" id="drumLoadPresetBtn" type="button">LOAD</button>
+        <button class="btn btn-quiet" id="drumLoadPresetBtn" type="button" data-i18n="drum.load">LOAD</button>
       </div>
       <div class="drum-editor-main">
         <div class="drum-parameter-area"><div class="drum-parameter-heading"><div><span class="eyebrow">VOICE MORPHOLOGY</span><strong id="drumVoiceTitle">KICK</strong></div><span>RANGES / NORMALIZED</span></div><div id="drumParameterGrid" class="drum-parameter-grid"></div></div>
         <aside class="drum-actions">
-          <label class="drum-name-label" for="drumPresetName">PRESET NAME</label><input id="drumPresetName" maxlength="80" value="Untitled Kick" placeholder="Nome do timbre">
-          <div class="drum-preview-controls"><button class="btn btn-audition" id="drumPreviewBtn" type="button">▶ PREVIEW</button><button class="btn btn-quiet" id="drumPreviewStopBtn" type="button" disabled>■ STOP</button></div>
-          <div class="drum-ab-grid"><div class="drum-ab-slot"><b>A</b><span id="drumSlotAStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureABtn" type="button">CAPTURE A</button><button class="btn btn-quiet" id="drumPlayABtn" type="button" disabled>PLAY A</button></div><div class="drum-ab-slot"><b>B</b><span id="drumSlotBStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureBBtn" type="button">CAPTURE B</button><button class="btn btn-quiet" id="drumPlayBBtn" type="button" disabled>PLAY B</button></div></div>
-          <div class="drum-utility-actions"><button class="btn btn-quiet" id="drumResetBtn" type="button">RESET</button><button class="btn btn-play" id="drumSaveBtn" type="button">SAVE</button><button class="btn btn-quiet" id="drumApplyBtn" type="button">APPLY TO EDITOR</button><button class="btn btn-play" id="drumKitAssignBtn" type="button">ASSIGN TO KIT SLOT</button><button class="btn btn-play" id="drumAssignTrackBtn" type="button">ASSIGN TO TRACK</button><button class="btn btn-quiet" id="drumDuplicateBtn" type="button">DUPLICATE</button><button class="btn btn-quiet" id="drumExportBtn" type="button">EXPORT JSON</button><button class="btn btn-quiet" id="drumImportBtn" type="button">IMPORT JSON</button></div>
+          <label class="drum-name-label" for="drumPresetName" data-i18n="drum.presets">PRESET NAME</label><input id="drumPresetName" maxlength="80" value="Untitled Kick" placeholder="Nome do timbre">
+          <div class="drum-preview-controls"><button class="btn btn-audition" id="drumPreviewBtn" type="button" data-i18n="drum.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="drumPreviewStopBtn" type="button" disabled data-i18n="drum.stop">■ STOP</button></div>
+          <div class="drum-ab-grid"><div class="drum-ab-slot"><b>A</b><span id="drumSlotAStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureABtn" type="button" data-i18n="drum.captureA">CAPTURE A</button><button class="btn btn-quiet" id="drumPlayABtn" type="button" disabled data-i18n="drum.playA">PLAY A</button></div><div class="drum-ab-slot"><b>B</b><span id="drumSlotBStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureBBtn" type="button" data-i18n="drum.captureB">CAPTURE B</button><button class="btn btn-quiet" id="drumPlayBBtn" type="button" disabled data-i18n="drum.playB">PLAY B</button></div></div>
+          <div class="drum-utility-actions"><button class="btn btn-quiet" id="drumResetBtn" type="button" data-i18n="drum.reset">RESET</button><button class="btn btn-play" id="drumSaveBtn" type="button" data-i18n="drum.save">SAVE</button><button class="btn btn-quiet" id="drumApplyBtn" type="button" data-i18n="drum.apply">APPLY TO EDITOR</button><button class="btn btn-play" id="drumKitAssignBtn" type="button" data-i18n="drum.assignKit">ASSIGN TO KIT SLOT</button><button class="btn btn-play" id="drumAssignTrackBtn" type="button" data-i18n="drum.assignTrack">ASSIGN TO TRACK</button><button class="btn btn-quiet" id="drumDuplicateBtn" type="button" data-i18n="drum.duplicate">DUPLICATE</button><button class="btn btn-quiet" id="drumExportBtn" type="button" data-i18n="drum.export">EXPORT JSON</button><button class="btn btn-quiet" id="drumImportBtn" type="button" data-i18n="drum.import">IMPORT JSON</button></div>
           <p class="drum-editor-note">APPLY carrega o preset no editor. ASSIGN TO KIT SLOT envia o timbre ao kit; ASSIGN TO TRACK cria/atualiza uma pista individual na matriz principal.</p>
         </aside>
       </div>
@@ -122,14 +138,14 @@
 
     <section class="drum-kit-panel panel" aria-labelledby="drumKitTitle">
       <div class="drum-kit-heading">
-        <div><span class="eyebrow">KIT COMPOSITION / 02.4</span><h2 id="drumKitTitle">DRUM KIT SEQUENCER</h2><p>Dez peças independentes · padrões sincronizados à métrica · choke groups reais.</p></div>
+        <div><span class="eyebrow">KIT COMPOSITION / 02.4</span><h2 id="drumKitTitle" data-i18n="kit.title">DRUM KIT SEQUENCER</h2><p>Dez peças independentes · padrões sincronizados à métrica · choke groups reais.</p></div>
         <div class="drum-kit-meta" id="drumKitMeta">10 PIECES / 16 STEPS</div>
       </div>
       <div class="drum-kit-toolbar">
         <label>SELECT PIECE<select id="drumKitSlotSelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="closed-hat">CLOSED HAT</option><option value="open-hat">OPEN HAT</option><option value="low-tom">LOW TOM</option><option value="high-tom">HIGH TOM</option><option value="clap">CLAP</option><option value="rim">RIM</option><option value="shaker">SHAKER</option><option value="metal-percussion">METAL PERCUSSION</option></select></label>
         <label class="drum-kit-name-field">KIT NAME<input id="drumKitName" maxlength="80" value="Insectarium Kit 01" placeholder="Nome do kit"></label>
         <label class="drum-kit-preset-field">LOCAL KITS<select id="drumKitPresetSelect"><option value="">— SELECT KIT —</option></select></label>
-        <button class="btn btn-quiet" id="drumKitLoadBtn" type="button" disabled>LOAD</button>
+        <button class="btn btn-quiet" id="drumKitLoadBtn" type="button" disabled data-i18n="kit.load">LOAD</button>
       </div>
       <div class="drum-kit-matrix-scroll"><div class="drum-kit-matrix" id="drumKitMatrix"></div></div>
       <div class="drum-kit-bottom">
@@ -139,10 +155,10 @@
           <label>CHOKE GROUP<input id="drumKitChokeGroup" type="text" maxlength="32" value="" placeholder="empty = none"></label>
         </div>
         <div class="drum-kit-actions">
-          <button class="btn btn-play" id="drumKitSaveBtn" type="button">SAVE KIT</button>
-          <button class="btn btn-quiet" id="drumKitDuplicateBtn" type="button">DUPLICATE</button>
-          <button class="btn btn-quiet" id="drumKitExportBtn" type="button">EXPORT JSON</button>
-          <button class="btn btn-quiet" id="drumKitImportBtn" type="button">IMPORT JSON</button>
+          <button class="btn btn-play" id="drumKitSaveBtn" type="button" data-i18n="kit.save">SAVE KIT</button>
+          <button class="btn btn-quiet" id="drumKitDuplicateBtn" type="button" data-i18n="kit.duplicate">DUPLICATE</button>
+          <button class="btn btn-quiet" id="drumKitExportBtn" type="button" data-i18n="kit.export">EXPORT JSON</button>
+          <button class="btn btn-quiet" id="drumKitImportBtn" type="button" data-i18n="kit.import">IMPORT JSON</button>
         </div>
       </div>
       <p class="drum-kit-note">Os passos são disparados pelo mesmo relógio de áudio do sequenciador. CLOSED HAT e OPEN HAT compartilham o grupo HITHAT por padrão; personalize grupos quando quiser criar outros cortes articulatórios.</p>
@@ -150,13 +166,13 @@
 
     <section class="rhythm-study-panel panel" aria-labelledby="rhythmStudyTitle">
       <div class="rhythm-study-heading">
-        <div><span class="eyebrow">ETHNOMUSICOLOGY / 02.9</span><h2 id="rhythmStudyTitle">DOCUMENTED RHYTHM STUDIES</h2><p>Estudos de ciclos rítmicos com contexto, guia de escuta, transcrição declarada e fontes consultáveis.</p></div>
+        <div><span class="eyebrow">ETHNOMUSICOLOGY / 02.9</span><h2 id="rhythmStudyTitle" data-i18n="rhythm.title">DOCUMENTED RHYTHM STUDIES</h2><p>Estudos de ciclos rítmicos com contexto, guia de escuta, transcrição declarada e fontes consultáveis.</p></div>
         <div class="rhythm-study-status" id="rhythmStudyStatus" role="status" aria-live="polite">STUDY READY</div>
       </div>
       <div class="rhythm-study-toolbar">
-        <label for="rhythmStudySelect">STUDY<select id="rhythmStudySelect"></select></label>
+        <label for="rhythmStudySelect" data-i18n="rhythm.study">STUDY<select id="rhythmStudySelect"></select></label>
         <div class="rhythm-study-meta"><strong id="rhythmStudyTradition">EWE · GHANA AND TOGO</strong><span id="rhythmStudyMeter">12 PULSES / 12/8 GRID</span><small id="rhythmStudyGrouping"></small></div>
-        <button class="btn btn-play" id="loadRhythmStudyBtn" type="button">LOAD INTO DRUM KIT</button>
+        <button class="btn btn-play" id="loadRhythmStudyBtn" type="button" data-i18n="rhythm.load">LOAD INTO DRUM KIT</button>
       </div>
       <div class="rhythm-study-grid" id="rhythmStudyGrid" aria-label="Rhythmic study pattern"></div>
       <p class="rhythm-study-bols hidden" id="rhythmStudyBols"></p>
@@ -171,22 +187,22 @@
 
     <section class="bioacoustic-panel panel" aria-labelledby="bioacousticTitle">
       <div class="bioacoustic-heading">
-        <div><span class="eyebrow">MECHANISM SYNTHESIS / 02.5</span><h2 id="bioacousticTitle">BIOACOUSTIC OBJECT LAB</h2><p>Dez objetos originais inspirados em mecanismos documentados · síntese procedural, não gravações de espécies.</p></div>
+        <div><span class="eyebrow">MECHANISM SYNTHESIS / 02.5</span><h2 id="bioacousticTitle" data-i18n="bio.title">BIOACOUSTIC OBJECT LAB</h2><p>Dez objetos originais inspirados em mecanismos documentados · síntese procedural, não gravações de espécies.</p></div>
         <div class="bioacoustic-status" id="bioacousticStatus" role="status" aria-live="polite">OBJECT READY</div>
       </div>
       <div class="bioacoustic-toolbar">
-        <label for="bioacousticObjectSelect">SOUND OBJECT<select id="bioacousticObjectSelect"></select></label>
+        <label for="bioacousticObjectSelect" data-i18n="bio.object">SOUND OBJECT<select id="bioacousticObjectSelect"></select></label>
         <div class="bioacoustic-description"><strong id="bioacousticObjectName">CRICKET RAIL</strong><span id="bioacousticObjectNote">Rasping pulse train · granular friction · resonant body</span><small id="bioacousticMechanism">Friction between a file and scraper produces a train of short pulses; the body resonance colors the frictional excitation.</small></div>
-        <div class="bioacoustic-actions"><button class="btn btn-audition" id="bioacousticPreviewBtn" type="button">▶ PREVIEW</button><button class="btn btn-quiet" id="bioacousticStopBtn" type="button" disabled>■ STOP</button><button class="btn btn-play" id="bioacousticAssignTrackBtn" type="button">ASSIGN TO TRACK</button><button class="btn btn-play" id="bioacousticExportBtn" type="button">EXPORT WAV</button></div>
+        <div class="bioacoustic-actions"><button class="btn btn-audition" id="bioacousticPreviewBtn" type="button" data-i18n="bio.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="bioacousticStopBtn" type="button" disabled data-i18n="bio.stop">■ STOP</button><button class="btn btn-play" id="bioacousticAssignTrackBtn" type="button" data-i18n="bio.assign">ASSIGN TO TRACK</button><button class="btn btn-play" id="bioacousticExportBtn" type="button" data-i18n="bio.export">EXPORT WAV</button></div>
       </div>
       <div class="bioacoustic-controls" id="bioacousticParameterGrid"></div>
-      <div class="bioacoustic-footer"><label for="bioacousticDuration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
+      <div class="bioacoustic-footer"><label for="bioacousticDuration" data-i18n="bio.duration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
     </section>
 
     <section class="matrix-panel panel">
       <div class="section-heading">
         <div><span class="eyebrow">SEQUENCER</span><h1>PATTERN MATRIX</h1></div>
-        <div class="matrix-heading-tools"><div class="matrix-meta" id="matrixMeta">8 VOICES <i>/</i> 16 STEPS <i>/</i> 4/4</div><div class="track-management"><button class="btn btn-quiet" id="addTrackBtn" type="button">＋ TRACK</button><button class="btn btn-quiet" id="duplicateTrackBtn" type="button">DUPLICATE</button><button class="btn btn-quiet btn-remove-track" id="removeTrackBtn" type="button">− REMOVE</button></div></div>
+        <div class="matrix-heading-tools"><div class="matrix-meta" id="matrixMeta">8 VOICES <i>/</i> 16 STEPS <i>/</i> 4/4</div><div class="track-management"><button class="btn btn-quiet" id="addTrackBtn" type="button" data-i18n="matrix.add">＋ TRACK</button><button class="btn btn-quiet" id="duplicateTrackBtn" type="button" data-i18n="matrix.duplicate">DUPLICATE</button><button class="btn btn-quiet btn-remove-track" id="removeTrackBtn" type="button" data-i18n="matrix.remove">− REMOVE</button></div></div>
       </div>
       <div class="matrix-scroll">
         <div class="matrix-grid" id="matrixGrid">
@@ -201,116 +217,117 @@
       <div class="inspector-head">
         <div class="selected-track"><span class="eyebrow">VOICE EDITOR</span><strong id="selectedTrackName">RASP</strong><span id="selectedEngineBadge" class="engine-badge">PULSE</span></div>
         <div class="track-actions">
-          <label class="engine-select-label" for="engineSelect">ENGINE</label>
+          <label class="engine-select-label" for="engineSelect" data-i18n="track.engine">ENGINE</label>
           <select id="engineSelect" aria-label="Synthesis engine">
             <option>PULSE</option><option>TONE</option><option>NOISE</option><option>FM</option><option>ADD</option><option>SUB</option><option>GRANULAR</option>
           </select><button class="dice-btn" data-randomize="engine" title="Randomizar motor" aria-label="Randomizar motor">⚄</button>
           <button class="btn btn-quiet" id="randomizeTrackBtn" type="button">⚄ ALL</button><button class="btn btn-quiet live-all-btn" id="randomizeTrackLiveBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><label class="live-rate-label" for="liveRate">RATE</label><select id="liveRate" class="live-rate" aria-label="Live randomizer interval"><option value="100">100 ms</option><option value="250">250 ms</option><option value="500" selected>500 ms</option><option value="1000">1 s</option></select>
-          <button class="btn btn-audition" id="auditionBtn" type="button">▶ AUDITION</button>
+          <button class="btn btn-audition" id="auditionBtn" type="button" data-i18n="track.audition">▶ AUDITION</button>
         </div>
       </div>
       <div class="track-source-toolbar" aria-label="Track sound source">
-        <label for="trackSourceType">TRACK SOURCE<select id="trackSourceType"><option value="synth">SYNTH ENGINE</option><option value="drum">DRUM PIECE</option><option value="bioacoustic">BIOACOUSTIC OBJECT</option></select></label>
-        <label id="trackSourceVoiceField" for="trackSourceVoice" class="hidden">VOICE / OBJECT<select id="trackSourceVoice"></select></label>
+        <label for="trackSourceType" data-i18n="track.source">TRACK SOURCE<select id="trackSourceType"><option value="synth" data-i18n="track.synth">SYNTH ENGINE</option><option value="drum" data-i18n="track.drum">DRUM PIECE</option><option value="bioacoustic" data-i18n="track.bio">BIOACOUSTIC OBJECT</option></select></label>
+        <label id="trackSourceVoiceField" for="trackSourceVoice" class="hidden" data-i18n="track.voice">VOICE / OBJECT<select id="trackSourceVoice"></select></label>
         <p id="trackSourceHelp" role="status">SYNTH · frequência, envelope, espectro e granular da pista selecionada.</p>
       </div>
       <nav class="tabs" role="tablist" aria-label="Voice controls" data-synth-only>
-        <button class="tab active" data-tab="voice" role="tab" aria-selected="true">VOICE / ENVELOPE</button>
-        <button class="tab" data-tab="spectrum" role="tab" aria-selected="false">SPECTRUM / MODULATION</button>
-        <button class="tab" data-tab="granular" role="tab" aria-selected="false">GRANULAR / FIELD AUDIO</button>
-        <button class="tab" data-tab="pitch" role="tab" aria-selected="false">PITCH / THEORY</button>
+        <button class="tab active" data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
+        <button class="tab" data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
+        <button class="tab" data-tab="granular" role="tab" aria-selected="false" data-i18n="tabs.granular">GRANULAR / FIELD AUDIO</button>
+        <button class="tab" data-tab="pitch" role="tab" aria-selected="false" data-i18n="tabs.pitch">PITCH / THEORY</button>
       </nav>
       <div class="tab-panel" id="voicePanel">
         <div class="control-grid">
-          <div class="parameter" data-synth-only><div class="parameter-top"><label for="frequency">FREQUENCY</label><output id="frequencyValue">440 Hz</output><button class="dice-btn" data-randomize="frequency" title="Randomizar frequency" aria-label="Randomizar frequency">⚄</button></div><input id="frequency" type="range" min="30" max="12000" step="1"></div>
-          <div class="parameter" data-synth-only><div class="parameter-top"><label for="decay">DECAY</label><output id="decayValue">0.42 s</output><button class="dice-btn" data-randomize="decay" title="Randomizar decay" aria-label="Randomizar decay">⚄</button></div><input id="decay" type="range" min="0.05" max="2.5" step="0.01"></div>
-          <div class="parameter" data-synth-only><div class="parameter-top"><label for="attackMs">ATTACK</label><output id="attackMsValue">2 ms</output><button class="dice-btn" data-randomize="attackMs" title="Randomizar attack" aria-label="Randomizar attack">⚄</button></div><input id="attackMs" type="range" min="0.1" max="100" step="0.1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="velocity">VELOCITY</label><output id="velocityValue">0.72</output><button class="dice-btn" data-randomize="velocity" title="Randomizar velocity" aria-label="Randomizar velocity">⚄</button></div><input id="velocity" type="range" min="0" max="1" step="0.01"></div>
-          <div class="parameter"><div class="parameter-top"><label for="pan">PAN</label><output id="panValue">0.00</output><button class="dice-btn" data-randomize="pan" title="Randomizar pan" aria-label="Randomizar pan">⚄</button></div><input id="pan" type="range" min="-1" max="1" step="0.01"></div>
-          <div class="parameter"><div class="parameter-top"><label for="trackVolume">TRACK LEVEL</label><output id="trackVolumeValue">80%</output><button class="dice-btn" data-randomize="trackVolume" title="Randomizar track level" aria-label="Randomizar track level">⚄</button></div><input id="trackVolume" type="range" min="0" max="100" step="1"></div>
+          <div class="parameter" data-synth-only><div class="parameter-top"><label for="frequency" data-i18n="param.frequency">FREQUENCY</label><output id="frequencyValue">440 Hz</output><button class="dice-btn" data-randomize="frequency" title="Randomizar frequency" aria-label="Randomizar frequency">⚄</button></div><input id="frequency" type="range" min="30" max="12000" step="1"></div>
+          <div class="parameter" data-synth-only><div class="parameter-top"><label for="decay" data-i18n="param.decay">DECAY</label><output id="decayValue">0.42 s</output><button class="dice-btn" data-randomize="decay" title="Randomizar decay" aria-label="Randomizar decay">⚄</button></div><input id="decay" type="range" min="0.05" max="2.5" step="0.01"></div>
+          <div class="parameter" data-synth-only><div class="parameter-top"><label for="attackMs" data-i18n="param.attack">ATTACK</label><output id="attackMsValue">2 ms</output><button class="dice-btn" data-randomize="attackMs" title="Randomizar attack" aria-label="Randomizar attack">⚄</button></div><input id="attackMs" type="range" min="0.1" max="100" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="velocity" data-i18n="param.velocity">VELOCITY</label><output id="velocityValue">0.72</output><button class="dice-btn" data-randomize="velocity" title="Randomizar velocity" aria-label="Randomizar velocity">⚄</button></div><input id="velocity" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="pan" data-i18n="param.pan">PAN</label><output id="panValue">0.00</output><button class="dice-btn" data-randomize="pan" title="Randomizar pan" aria-label="Randomizar pan">⚄</button></div><input id="pan" type="range" min="-1" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="trackVolume" data-i18n="param.trackLevel">TRACK LEVEL</label><output id="trackVolumeValue">80%</output><button class="dice-btn" data-randomize="trackVolume" title="Randomizar track level" aria-label="Randomizar track level">⚄</button></div><input id="trackVolume" type="range" min="0" max="100" step="1"></div>
         </div>
       </div>
       <div class="tab-panel hidden" id="spectrumPanel" data-synth-only>
         <div class="control-grid">
-          <div class="parameter"><div class="parameter-top"><label for="harmonics">PARTIALS</label><output id="harmonicsValue">12</output><button class="dice-btn" data-randomize="harmonics" title="Randomizar partials" aria-label="Randomizar partials">⚄</button></div><input id="harmonics" type="range" min="1" max="32" step="1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="harmonicTilt">HARMONIC TILT</label><output id="harmonicTiltValue">1.00</output><button class="dice-btn" data-randomize="harmonicTilt" title="Randomizar harmonic tilt" aria-label="Randomizar harmonic tilt">⚄</button></div><input id="harmonicTilt" type="range" min="0" max="3.5" step="0.05"></div>
-          <div class="parameter"><div class="parameter-top"><label for="fmRatio">FM RATIO</label><output id="fmRatioValue">1.41×</output><button class="dice-btn" data-randomize="fmRatio" title="Randomizar fm ratio" aria-label="Randomizar fm ratio">⚄</button></div><input id="fmRatio" type="range" min="0.1" max="8" step="0.01"></div>
-          <div class="parameter"><div class="parameter-top"><label for="fmIndex">FM INDEX</label><output id="fmIndexValue">5.00</output><button class="dice-btn" data-randomize="fmIndex" title="Randomizar fm index" aria-label="Randomizar fm index">⚄</button></div><input id="fmIndex" type="range" min="0" max="24" step="0.1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="filterCutoff">FILTER CUTOFF</label><output id="filterCutoffValue">2600 Hz</output><button class="dice-btn" data-randomize="filterCutoff" title="Randomizar filter cutoff" aria-label="Randomizar filter cutoff">⚄</button></div><input id="filterCutoff" type="range" min="100" max="18000" step="10"></div>
-          <div class="parameter"><div class="parameter-top"><label for="filterResonance">RESONANCE</label><output id="filterResonanceValue">0.35</output><button class="dice-btn" data-randomize="filterResonance" title="Randomizar resonance" aria-label="Randomizar resonance">⚄</button></div><input id="filterResonance" type="range" min="0" max="1" step="0.01"></div>
-          <div class="parameter"><div class="parameter-top"><label for="noiseColor">NOISE COLOR</label><output id="noiseColorValue">0.50</output><button class="dice-btn" data-randomize="noiseColor" title="Randomizar noise color" aria-label="Randomizar noise color">⚄</button></div><input id="noiseColor" type="range" min="0" max="1" step="0.01"></div>
-          <div class="parameter profile-parameter"><div class="parameter-top"><label for="harmonicProfile">PARTIAL PROFILE</label><button class="dice-btn" data-randomize="harmonicProfile" title="Randomizar perfil" aria-label="Randomizar perfil">⚄</button></div><select id="harmonicProfile"><option>Natural</option><option>Odd</option><option>Even</option><option>Bell</option><option>Formant</option><option>Inharmonic</option></select></div>
+          <div class="parameter"><div class="parameter-top"><label for="harmonics" data-i18n="param.partials">PARTIALS</label><output id="harmonicsValue">12</output><button class="dice-btn" data-randomize="harmonics" title="Randomizar partials" aria-label="Randomizar partials">⚄</button></div><input id="harmonics" type="range" min="1" max="32" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="harmonicTilt" data-i18n="param.harmonicTilt">HARMONIC TILT</label><output id="harmonicTiltValue">1.00</output><button class="dice-btn" data-randomize="harmonicTilt" title="Randomizar harmonic tilt" aria-label="Randomizar harmonic tilt">⚄</button></div><input id="harmonicTilt" type="range" min="0" max="3.5" step="0.05"></div>
+          <div class="parameter"><div class="parameter-top"><label for="fmRatio" data-i18n="param.fmRatio">FM RATIO</label><output id="fmRatioValue">1.41×</output><button class="dice-btn" data-randomize="fmRatio" title="Randomizar fm ratio" aria-label="Randomizar fm ratio">⚄</button></div><input id="fmRatio" type="range" min="0.1" max="8" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="fmIndex" data-i18n="param.fmIndex">FM INDEX</label><output id="fmIndexValue">5.00</output><button class="dice-btn" data-randomize="fmIndex" title="Randomizar fm index" aria-label="Randomizar fm index">⚄</button></div><input id="fmIndex" type="range" min="0" max="24" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="filterCutoff" data-i18n="param.filterCutoff">FILTER CUTOFF</label><output id="filterCutoffValue">2600 Hz</output><button class="dice-btn" data-randomize="filterCutoff" title="Randomizar filter cutoff" aria-label="Randomizar filter cutoff">⚄</button></div><input id="filterCutoff" type="range" min="100" max="18000" step="10"></div>
+          <div class="parameter"><div class="parameter-top"><label for="filterResonance" data-i18n="param.resonance">RESONANCE</label><output id="filterResonanceValue">0.35</output><button class="dice-btn" data-randomize="filterResonance" title="Randomizar resonance" aria-label="Randomizar resonance">⚄</button></div><input id="filterResonance" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="noiseColor" data-i18n="param.noiseColor">NOISE COLOR</label><output id="noiseColorValue">0.50</output><button class="dice-btn" data-randomize="noiseColor" title="Randomizar noise color" aria-label="Randomizar noise color">⚄</button></div><input id="noiseColor" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter profile-parameter"><div class="parameter-top"><label for="harmonicProfile" data-i18n="param.partialProfile">PARTIAL PROFILE</label><button class="dice-btn" data-randomize="harmonicProfile" title="Randomizar perfil" aria-label="Randomizar perfil">⚄</button></div><select id="harmonicProfile"><option>Natural</option><option>Odd</option><option>Even</option><option>Bell</option><option>Formant</option><option>Inharmonic</option></select></div>
         </div>
       </div>
       <div class="tab-panel hidden" id="granularPanel" data-synth-only>
         <div class="granular-toolbar">
-          <button class="btn btn-import" id="importBtn" type="button">＋ IMPORT AUDIO</button>
+          <button class="btn btn-import" id="importBtn" type="button" data-i18n="granular.import">＋ IMPORT AUDIO</button>
           <input id="audioFile" class="visually-hidden" type="file" accept="audio/*,.wav,.aiff,.aif,.mp3,.m4a,.ogg,.flac">
           <span class="sample-status" id="sampleStatus">NO FIELD RECORDING LOADED <i>/</i> GRANULAR SOURCE READY</span>
         </div>
         <div class="mic-capture-panel" aria-label="Microphone capture">
           <div class="mic-capture-title"><span class="eyebrow">FIELD CAPTURE</span><strong>MICROPHONE → GRANULAR</strong><small>Entrada direta, sem passar pelo master. Até 3 minutos por take.</small></div>
           <div class="mic-capture-actions">
-            <button class="btn btn-rec" id="micRecordBtn" type="button">● RECORD MIC</button>
-            <button class="btn btn-quiet" id="micStopBtn" type="button" disabled>■ STOP & REVIEW</button>
-            <button class="btn btn-quiet" id="micCancelBtn" type="button" disabled>DISCARD CAPTURE</button>
+            <button class="btn btn-rec" id="micRecordBtn" type="button" data-i18n="granular.record">● RECORD MIC</button>
+            <button class="btn btn-quiet" id="micStopBtn" type="button" disabled data-i18n="granular.stop">■ STOP & REVIEW</button>
+            <button class="btn btn-quiet" id="micCancelBtn" type="button" disabled data-i18n="granular.cancel">DISCARD CAPTURE</button>
             <span id="micCaptureStatus" class="mic-capture-status" role="status" aria-live="polite">MICROPHONE READY · PERMISSION REQUESTED ON RECORD</span>
           </div>
           <div id="micReviewActions" class="mic-review-actions hidden">
             <span>TAKE CAPTURED — confirm destination:</span>
-            <button class="btn btn-library" id="micUseBtn" type="button">SAVE + USE AS GRANULAR SOURCE</button>
-            <button class="btn btn-quiet" id="micSaveBtn" type="button">SAVE TAKE ONLY</button>
-            <button class="btn btn-quiet" id="micDiscardTakeBtn" type="button">DISCARD TAKE</button>
+            <button class="btn btn-library" id="micUseBtn" type="button" data-i18n="granular.use">SAVE + USE AS GRANULAR SOURCE</button>
+            <button class="btn btn-quiet" id="micSaveBtn" type="button" data-i18n="granular.save">SAVE TAKE ONLY</button>
+            <button class="btn btn-quiet" id="micDiscardTakeBtn" type="button" data-i18n="granular.discard">DISCARD TAKE</button>
           </div>
         </div>
         <canvas id="waveform" width="1200" height="96" aria-label="Imported audio waveform"></canvas>
         <div class="control-grid granular-controls">
-          <div class="parameter"><div class="parameter-top"><label for="grainMs">GRAIN SIZE</label><output id="grainMsValue">55 ms</output><button class="dice-btn" data-randomize="grainMs" title="Randomizar grain size" aria-label="Randomizar grain size">⚄</button></div><input id="grainMs" type="range" min="10" max="180" step="1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="grainDensity">GRAIN DENSITY</label><output id="grainDensityValue">18 /s</output><button class="dice-btn" data-randomize="grainDensity" title="Randomizar grain density" aria-label="Randomizar grain density">⚄</button></div><input id="grainDensity" type="range" min="1" max="60" step="1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="pitchJitter">PITCH JITTER</label><output id="pitchJitterValue">0.0 st</output><button class="dice-btn" data-randomize="pitchJitter" title="Randomizar pitch jitter" aria-label="Randomizar pitch jitter">⚄</button></div><input id="pitchJitter" type="range" min="0" max="12" step="0.1"></div>
-          <div class="parameter"><div class="parameter-top"><label for="positionSpread">POSITION SPREAD</label><output id="positionSpreadValue">1.00</output><button class="dice-btn" data-randomize="positionSpread" title="Randomizar position spread" aria-label="Randomizar position spread">⚄</button></div><input id="positionSpread" type="range" min="0" max="1" step="0.01"></div>
+          <div class="parameter"><div class="parameter-top"><label for="grainMs" data-i18n="param.grainSize">GRAIN SIZE</label><output id="grainMsValue">55 ms</output><button class="dice-btn" data-randomize="grainMs" title="Randomizar grain size" aria-label="Randomizar grain size">⚄</button></div><input id="grainMs" type="range" min="10" max="180" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="grainDensity" data-i18n="param.grainDensity">GRAIN DENSITY</label><output id="grainDensityValue">18 /s</output><button class="dice-btn" data-randomize="grainDensity" title="Randomizar grain density" aria-label="Randomizar grain density">⚄</button></div><input id="grainDensity" type="range" min="1" max="60" step="1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="pitchJitter" data-i18n="param.pitchJitter">PITCH JITTER</label><output id="pitchJitterValue">0.0 st</output><button class="dice-btn" data-randomize="pitchJitter" title="Randomizar pitch jitter" aria-label="Randomizar pitch jitter">⚄</button></div><input id="pitchJitter" type="range" min="0" max="12" step="0.1"></div>
+          <div class="parameter"><div class="parameter-top"><label for="positionSpread" data-i18n="param.positionSpread">POSITION SPREAD</label><output id="positionSpreadValue">1.00</output><button class="dice-btn" data-randomize="positionSpread" title="Randomizar position spread" aria-label="Randomizar position spread">⚄</button></div><input id="positionSpread" type="range" min="0" max="1" step="0.01"></div>
         </div>
         <div class="granular-bottom">
-          <button class="btn btn-audition" id="granularAuditionBtn" type="button">▶ AUDITION GRAINS</button>
-          <div class="render-duration"><label for="ambienceSeconds">AMBIENCE</label><input id="ambienceSeconds" type="number" min="5" max="60" value="30"><span>SECONDS</span></div>
-          <button class="btn btn-render" id="renderBtn" type="button">RENDER AMBIENCE ↗</button>
+          <button class="btn btn-audition" id="granularAuditionBtn" type="button" data-i18n="granular.audition">▶ AUDITION GRAINS</button>
+          <div class="render-duration"><label for="ambienceSeconds" data-i18n="param.ambienceLength">AMBIENCE</label><input id="ambienceSeconds" type="number" min="5" max="60" value="30"><span>SECONDS</span></div>
+          <button class="btn btn-render" id="renderBtn" type="button" data-i18n="granular.render">RENDER AMBIENCE ↗</button>
         </div>
       </div>
     </section>
 
       <div class="tab-panel hidden" id="pitchPanel" data-synth-only>
+        <div class="eyebrow pitch-panel-eyebrow" data-i18n="pitch.title">PITCH ORGANIZATION</div>
         <div class="pitch-mode-row">
-          <div class="parameter"><div class="parameter-top"><label for="pitchMode">PITCH ORGANIZATION</label><button class="dice-btn" data-randomize="pitchMode" title="Randomizar modo" aria-label="Randomizar modo">⚄</button></div><select id="pitchMode"><option value="tonal">TONAL</option><option value="atonal">ATONAL</option></select></div>
-          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="pitchRoot">TONIC / ROOT</label><button class="dice-btn" data-randomize="pitchRoot" title="Randomizar tônica" aria-label="Randomizar tônica">⚄</button></div><select id="pitchRoot"></select></div>
-          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="scaleSelect">SCALE / COLLECTION</label><button class="dice-btn" data-randomize="scaleSelect" title="Randomizar escala" aria-label="Randomizar escala">⚄</button></div><select id="scaleSelect"></select></div>
+          <div class="parameter"><div class="parameter-top"><label for="pitchMode" data-i18n="param.pitchMode">PITCH ORGANIZATION</label><button class="dice-btn" data-randomize="pitchMode" title="Randomizar modo" aria-label="Randomizar modo">⚄</button></div><select id="pitchMode"><option value="tonal">TONAL</option><option value="atonal">ATONAL</option></select></div>
+          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="pitchRoot" data-i18n="param.root">TONIC / ROOT</label><button class="dice-btn" data-randomize="pitchRoot" title="Randomizar tônica" aria-label="Randomizar tônica">⚄</button></div><select id="pitchRoot"></select></div>
+          <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="scaleSelect" data-i18n="param.scale">SCALE / COLLECTION</label><button class="dice-btn" data-randomize="scaleSelect" title="Randomizar escala" aria-label="Randomizar escala">⚄</button></div><select id="scaleSelect"></select></div>
         </div>
         <div class="control-grid pitch-range-grid">
-          <div class="parameter"><div class="parameter-top"><label for="octaveLow">LOW OCTAVE</label><button class="dice-btn" data-randomize="octaveLow" title="Randomizar oitava mínima" aria-label="Randomizar oitava mínima">⚄</button></div><select id="octaveLow"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
-          <div class="parameter"><div class="parameter-top"><label for="octaveHigh">HIGH OCTAVE</label><button class="dice-btn" data-randomize="octaveHigh" title="Randomizar oitava máxima" aria-label="Randomizar oitava máxima">⚄</button></div><select id="octaveHigh"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></div>
+          <div class="parameter"><div class="parameter-top"><label for="octaveLow" data-i18n="param.lowOctave">LOW OCTAVE</label><button class="dice-btn" data-randomize="octaveLow" title="Randomizar oitava mínima" aria-label="Randomizar oitava mínima">⚄</button></div><select id="octaveLow"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+          <div class="parameter"><div class="parameter-top"><label for="octaveHigh" data-i18n="param.highOctave">HIGH OCTAVE</label><button class="dice-btn" data-randomize="octaveHigh" title="Randomizar oitava máxima" aria-label="Randomizar oitava máxima">⚄</button></div><select id="octaveHigh"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></div>
         </div>
         <div class="pitch-atonal-only hidden">
           <div class="control-grid pitch-range-grid">
-            <div class="parameter"><div class="parameter-top"><label for="atonalMethod">ATONAL METHOD</label><button class="dice-btn" data-randomize="atonalMethod" title="Randomizar método" aria-label="Randomizar método">⚄</button></div><select id="atonalMethod"><option value="serial">SERIAL · 12 TONE</option><option value="modal">ATONAL MODAL · FREE COLLECTION</option></select></div>
-            <div class="parameter atonal-modal-only"><div class="parameter-top"><label for="atonalCollection">PITCH-CLASS COLLECTION</label><button class="dice-btn" data-randomize="atonalCollection" title="Randomizar coleção" aria-label="Randomizar coleção">⚄</button></div><select id="atonalCollection"></select></div>
-            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialForm">SERIAL FORM</label><button class="dice-btn" data-randomize="serialForm" title="Randomizar forma serial" aria-label="Randomizar forma serial">⚄</button></div><select id="serialForm"><option>P</option><option>I</option><option>R</option><option>RI</option></select></div>
-            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialTransposition">TRANSPOSITION</label><button class="dice-btn" data-randomize="serialTransposition" title="Randomizar transposição" aria-label="Randomizar transposição">⚄</button></div><select id="serialTransposition"></select></div>
+            <div class="parameter"><div class="parameter-top"><label for="atonalMethod" data-i18n="param.atonalMethod">ATONAL METHOD</label><button class="dice-btn" data-randomize="atonalMethod" title="Randomizar método" aria-label="Randomizar método">⚄</button></div><select id="atonalMethod"><option value="serial">SERIAL · 12 TONE</option><option value="modal">ATONAL MODAL · FREE COLLECTION</option></select></div>
+            <div class="parameter atonal-modal-only"><div class="parameter-top"><label for="atonalCollection" data-i18n="param.pitchCollection">PITCH-CLASS COLLECTION</label><button class="dice-btn" data-randomize="atonalCollection" title="Randomizar coleção" aria-label="Randomizar coleção">⚄</button></div><select id="atonalCollection"></select></div>
+            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialForm" data-i18n="param.serialForm">SERIAL FORM</label><button class="dice-btn" data-randomize="serialForm" title="Randomizar forma serial" aria-label="Randomizar forma serial">⚄</button></div><select id="serialForm"><option>P</option><option>I</option><option>R</option><option>RI</option></select></div>
+            <div class="parameter atonal-serial-only"><div class="parameter-top"><label for="serialTransposition" data-i18n="param.transposition">TRANSPOSITION</label><button class="dice-btn" data-randomize="serialTransposition" title="Randomizar transposição" aria-label="Randomizar transposição">⚄</button></div><select id="serialTransposition"></select></div>
           </div>
           <div class="set-analysis atonal-modal-only"><div><span class="eyebrow">NORMAL FORM</span><code id="normalFormDisplay">—</code></div><div><span class="eyebrow">PRIME FORM</span><code id="primeFormDisplay">—</code></div><div><span class="eyebrow">INTERVAL VECTOR</span><code id="intervalVectorDisplay">—</code></div></div>
           <div class="serial-display atonal-serial-only"><div><span class="eyebrow">ORDERED ROW / PRIME FORM</span><code id="serialRowDisplay">—</code><small id="serialPrimeForm">—</small></div><button class="btn btn-quiet" id="newSerialRowBtn" type="button">⚄ NEW ROW</button></div>
         </div>
-        <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button">CLEAR NOTES</button></div>
+        <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div>
       </div>
 
     <section class="mixer-panel panel" id="mixerPanel" aria-labelledby="mixerTitle">
       <div class="mixer-heading">
-        <div><span class="eyebrow">MIXER / SIGNAL PROCESSING</span><h2 id="mixerTitle">CHANNEL STRIPS</h2><p>FX independentes por pista, drum bus e master. Os módulos começam em bypass.</p></div>
-        <label class="mixer-channel-label" for="mixerChannelSelect">CHANNEL<select id="mixerChannelSelect" aria-label="Selecionar canal do mixer"></select></label>
+        <div><span class="eyebrow">MIXER / SIGNAL PROCESSING</span><h2 id="mixerTitle" data-i18n="mixer.title">CHANNEL STRIPS</h2><p>FX independentes por pista, drum bus e master. Os módulos começam em bypass.</p></div>
+        <label class="mixer-channel-label" for="mixerChannelSelect" data-i18n="mixer.channel">CHANNEL<select id="mixerChannelSelect" aria-label="Selecionar canal do mixer"></select></label>
       </div>
       <div class="mixer-meter" aria-live="off">
         <div class="mixer-meter-title"><strong>MASTER PEAK METER</strong><span id="mixerClipState">NO CLIP</span></div>
         <div class="mixer-meter-row"><b>L</b><div class="mixer-meter-track"><i id="mixerLeftMeter"></i></div><output id="mixerLeftPeak">−120 dBFS</output></div>
         <div class="mixer-meter-row"><b>R</b><div class="mixer-meter-track"><i id="mixerRightMeter"></i></div><output id="mixerRightPeak">−120 dBFS</output></div>
-        <div class="mixer-meter-meta"><span>PEAK HOLD <output id="mixerPeakHold">−120 dBFS</output></span><span>RMS <output id="mixerRms">−120 dBFS</output></span><button class="btn btn-quiet" id="resetPeakHoldBtn" type="button">RESET HOLD</button></div>
+        <div class="mixer-meter-meta"><span>PEAK HOLD <output id="mixerPeakHold">−120 dBFS</output></span><span>RMS <output id="mixerRms">−120 dBFS</output></span><button class="btn btn-quiet" id="resetPeakHoldBtn" type="button" data-i18n="mixer.reset">RESET HOLD</button></div>
         <small>Sample peak / RMS · dBFS. Não é medidor true-peak ITU. LIMITER: <span id="mixerLimiterMode">NOT INITIALIZED</span></small>
       </div>
       <div class="fx-module-grid" id="fxModuleGrid" aria-label="Channel strip effects"></div>
@@ -323,7 +340,7 @@
 
   <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
   <aside class="recordings-drawer" id="recordingsDrawer" aria-hidden="true">
-    <div class="drawer-head"><div><span class="eyebrow">LOCAL LIBRARY</span><h2>RECORDINGS</h2></div><button class="close-btn" id="closeLibraryBtn" aria-label="Close recordings">×</button></div>
+    <div class="drawer-head"><div><span class="eyebrow">LOCAL LIBRARY</span><h2>RECORDINGS</h2></div><button class="close-btn" id="closeLibraryBtn" aria-label="Close recordings" data-i18n-aria-label="library.close" title="Close recordings" data-i18n-title="library.close">×</button></div>
     <p class="drawer-intro">Takes and rendered ambiences are stored privately on this device. Export WAV files to the Files app to keep an external copy.</p>
     <div id="recordingsList" class="recordings-list"><div class="empty-library">NO RECORDINGS YET<br><span>Press REC to capture the master output.</span></div></div>
     <div class="drawer-footer"><span id="libraryStorageNote">INDEXEDDB · THIS DEVICE</span></div>

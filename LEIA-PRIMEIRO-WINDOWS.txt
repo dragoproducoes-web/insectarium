@@ -1,42 +1,47 @@
-INSECTARIUM — VERSAO PORTATIL WINDOWS / ETAPA 2.7
+INSECTARIUM 3.1 — PACOTE PORTÁTIL WINDOWS
 
-O que precisa:
-- Windows 10 ou 11
-- Python 3 instalado
-- Navegador atualizado (Edge, Chrome ou Firefox)
+Este pacote contém a camada 3.1 de manual visual, ajuda rápida e idiomas sobre o INSECTARIUM 3.0. A implementação foi testada localmente; ainda não está publicada no GitHub Pages. A URL pública permanece na versão 3.0 até a integração desta branch.
 
-COMO ABRIR:
-1. Extraia o arquivo ZIP (botao direito > Extrair tudo).
-2. Abra a pasta INSECTARIUM_WINDOWS.
-3. De dois cliques em ABRIR_INSECTARIUM_WINDOWS.bat.
-4. O navegador abrira o INSECTARIUM automaticamente.
-5. Mantenha a janela preta aberta enquanto usa o programa.
-6. Para fechar, feche o navegador e pressione Ctrl+C na janela preta (ou feche a janela).
+REQUISITOS
+- Windows 10 ou 11.
+- Python 3 instalado (não precisa de bibliotecas extras; não usa pip).
+- Edge, Chrome ou Firefox atualizado.
 
-SE O PYTHON NAO ESTIVER INSTALADO:
-1. Acesse https://www.python.org/downloads/windows/
-2. Baixe e instale Python 3.
-3. Marque a opcao "Add Python to PATH" durante a instalacao.
-4. Execute ABRIR_INSECTARIUM_WINDOWS.bat novamente.
+ABRIR
+1. Extraia o ZIP inteiro para uma pasta local.
+2. Abra a pasta extraída.
+3. Dê dois cliques em ABRIR_INSECTARIUM_WINDOWS.bat.
+4. O navegador deve abrir http://127.0.0.1:8765/index.html.
+5. Mantenha a janela do terminal aberta enquanto usa o app.
+6. Para encerrar, feche a janela ou pressione Ctrl+C no terminal.
 
-Se o navegador nao abrir sozinho, acesse manualmente:
-http://127.0.0.1:8765/index.html
+Se o navegador não abrir automaticamente, copie o endereço acima para o navegador. Se o Python 3 não for encontrado, instale-o em https://www.python.org/downloads/windows/ e marque “Add Python to PATH”.
 
-NAO PRECISA DE INTERNET DEPOIS DE EXTRAIR O ZIP.
-Nao usa pip nem instala bibliotecas adicionais.
+AJUDA RÁPIDA
+- No cabeçalho, ative o botão “?” / “AJUDA RÁPIDA”.
+- Passe o mouse, use Tab para focar ou toque no controle que deseja entender.
+- O painel explica a função e o controle consultado NÃO é acionado enquanto a ajuda estiver ativa.
+- Pressione Esc ou toque novamente em “?” para voltar a editar.
 
-O QUE ESTA NESTA DISTRIBUICAO:
-- Motor musical generativo multitrilha com randomizador LIVE individual e LIVE ALL.
-- Biblioteca versionada de presets e armazenamento local.
-- DRUM PIECE LAB: dez vozes sintetizadas, editor, A/B e preview isolado.
-- DRUM KIT SEQUENCER: dez pecas, tres kits de fabrica, matriz por metrica e choke groups.
-- BIOACOUSTIC OBJECT LAB: dez objetos sonoros procedurais, controles por mecanismo, preview e export WAV.
-- SOUND BANKS: BioPunkPrei e Dragon Fly, 17 patches, quatro macros por patch e carregamento explícito; Seven Cell inclui kit em 7/8.
-- CHANNEL STRIPS: EQ, compressor, reverb e delay por pista/drum bus/master; limiter look-ahead no master e peak/RMS meter estéreo.
-- Sintese granular, importacao de audio, gravacao do master e biblioteca RECORDINGS.
+IDIOMAS
+No seletor do cabeçalho, escolha Português, English, Español, 中文, 日本語, Français ou Italiano. A escolha fica salva neste navegador e não altera sessões, presets ou áudio.
 
-IMPORTANTE SOBRE GRAVACOES E PRESETS:
-Os projetos, presets, samples e takes ficam no armazenamento local do navegador neste computador. Use RECORDINGS > EXPORT e exporte seus padroes/presets para guardar copias fora do navegador. Limpar os dados do navegador pode apagar a biblioteca local.
+MANUAL
+- Manual visual no app: botão MANUAL no cabeçalho.
+- Manual PDF para imprimir/consultar offline: INSECTARIUM_3_1_MANUAL.pdf.
 
-LIMITES DESTA ETAPA:
-Os dez objetos bioacusticos e os bancos sao sinteses originais informadas por mecanismos descritos na literatura. Nao sao gravacoes de insetos nem simulacoes taxonomicas. Os WAVs de audition offline sao referencias deterministicas, nao renders bit-a-bit do motor Web Audio. A publicacao GitHub Pages e os testes fisicos em Windows/iPhone ainda nao foram realizados nesta distribuicao.
+O QUE HÁ NESTA CAMADA 3.1
+- Ajuda contextual global e não intrusiva.
+- Interface e ajuda em sete idiomas.
+- Manual para iniciantes com diagramas da cadeia de sinal, sequenciador, envelope e mixer.
+- Os motores, scheduler, bancos, estrutura das sessões e dados musicais não foram alterados.
+
+VALIDAÇÃO AUTOMATIZADA LOCAL
+- 234/234 testes Node aprovados.
+- npm run check aprovado.
+- 5/5 testes Python de preparação do Pages aprovados.
+- O Chromium headless não concluiu o smoke visual neste ambiente; teste a interface em um navegador normal e em aparelhos reais.
+
+PUBLICAÇÃO
+A versão pública continua sendo INSECTARIUM 3.0 até que a implementação 3.1 seja integrada ao repositório e o GitHub Pages conclua um novo deploy.
+https://dragoproducoes-web.github.io/insectarium/

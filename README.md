@@ -25,7 +25,12 @@ INSECTARIUM transforma padrões rítmicos, ruídos e gravações de campo em mat
 - **MIXER FX / Etapa 2.7:** channel strips independentes por pista, DRUM BUS e MASTER, com EQ de sete bandas, compressor, reverb, delay sincronizável, limiter master e medidor estéreo sample-peak/RMS.
 - **MICROPHONE → GRANULAR / Etapa 2.8:** captura direta de microfone independente do master, takes estéreo PCM, revisão antes de salvar, biblioteca local e carregamento direto como fonte granular.
 - **DOCUMENTED RHYTHM STUDIES / Etapa 2.9:** estudos de Agbadza Ewe, son clave 3–2/2–3, ponto fixo do partido-alto e tīntāl, com contexto, guia de escuta, transcrição declarada, limites e fontes acadêmicas/primárias; carregamento confirmado no DRUM KIT.
+- **INSECTARIUM 3.1 — acessibilidade para iniciantes:** manual visual em `manual.html`, ajuda contextual pelo botão `?` (o controle é explicado sem ser acionado enquanto o modo está ativo) e interface em português, inglês, espanhol, chinês simplificado, japonês, francês e italiano. A escolha de idioma fica salva localmente.
 - Interface instalável como PWA em navegadores compatíveis.
+
+## Manual para iniciantes
+
+Abra `manual.html` no navegador ou use o botão **MANUAL** no cabeçalho do aplicativo. Para explicações imediatas, ative **? AJUDA RÁPIDA** e toque ou aponte para qualquer controle. Enquanto a ajuda estiver ativa, o controle não executa sua ação.
 
 ## Windows 10/11
 

@@ -1,0 +1,596 @@
+import { stepDurationSeconds, nextStepIndex, encodeWav24 } from './core.js';
+import { midiNoteToFrequency } from './music-theory.js';
+import { DrumAudioEngine } from './drum-audio.js';
+import { BioacousticAudioEngine } from './bioacoustic-audio.js';
+import { createDefaultFxStrip } from './mixer-fx.js';
+import { createFxStrip } from './mixer-fx-audio.js';
+import { analyzePeak, advancePeakHold } from './peak-meter.js';
+
+const nowId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+export class InsectariumAudio {
+  constructor({ onStep = () => {}, onState = () => {}, onWarning = () => {}, sampleRate = 44100 } = {}) {
+    this.onStep = onStep;
+    this.onState = onState;
+    this.onWarning = onWarning;
+    this.sampleRate = sampleRate;
+    this.ctx = null;
+    this.masterGain = null;
+    this.masterFxInput = null;
+    this.masterStrip = null;
+    this.drumStrip = null;
+    this.trackStrips = new Map();
+    this.outputBus = null;
+    this.limiterNode = null;
+    this.limiterFallback = null;
+    this.limiterBypassGain = null;
+    this.limiterWetGain = null;
+    this.meterSplitter = null;
+    this.meterLeft = null;
+    this.meterRight = null;
+    this.meterSilenceGain = null;
+    this.meterLeftData = null;
+    this.meterRightData = null;
+    this.peakHoldDbfs = -120;
+    this.peakHoldRemaining = 0;
+    this.lastMeterTime = null;
+    this.captureNode = null;
+    this.session = null;
+    this.playing = false;
+    this.currentStep = -1;
+    this.nextStep = 0;
+    this.nextStepTime = 0;
+    this.scheduler = null;
+    this.sourceBuffers = new Map();
+    this.noiseBuffer = null;
+    this.recording = false;
+    this.recordChunksL = [];
+    this.recordChunksR = [];
+    this.recordedFrames = 0;
+    this.maxRecordSeconds = 180;
+    this.workletNode = null;
+    this.stopResolver = null;
+    this.drumEngine = null;
+    this.bioacousticEngine = null;
+    this.drumKit = null;
+  }
+
+  async init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') await this.ctx.resume();
+      return this.ctx;
+    }
+    const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Este navegador não oferece Web Audio. Atualize o Safari do iPhone.');
+    this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });
+    // Safari on iOS requires resume() to be requested directly inside the user's
+    // Play gesture. Do this before any AudioWorklet await can outlive activation.
+    await this.ctx.resume();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.session?.master ?? 0.8;
+    this.outputBus = this.ctx.createGain();
+    this.limiterBypassGain = this.ctx.createGain();
+    this.limiterWetGain = this.ctx.createGain();
+    this.limiterBypassGain.gain.value = 1;
+    this.limiterWetGain.gain.value = 0;
+    this.masterGain.connect(this.limiterBypassGain);
+    this.limiterBypassGain.connect(this.outputBus);
+    this.limiterWetGain.connect(this.outputBus);
+    this.limiterFallback = this.ctx.createDynamicsCompressor();
+    this.limiterFallback.threshold.value = -1;
+    this.limiterFallback.ratio.value = 20;
+    this.limiterFallback.knee.value = 0;
+    this.limiterFallback.attack.value = 0.003;
+    this.limiterFallback.release.value = 0.08;
+    this.limiterNode = this.limiterFallback;
+    if (this.ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+      try {
+        await this.ctx.audioWorklet.addModule(new URL('./limiter-worklet.js', import.meta.url));
+        const workletLimiter = new AudioWorkletNode(this.ctx, 'insectarium-lookahead-limiter', {
+          numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2,
+          channelCountMode: 'explicit', channelInterpretation: 'speakers',
+          processorOptions: this.session?.masterFx?.limiter || {},
+        });
+        this.limiterFallback.disconnect();
+        this.limiterNode = workletLimiter;
+        this.limiterMode = 'worklet';
+      } catch (error) {
+        console.warn('Look-ahead limiter worklet unavailable; using DynamicsCompressor safety fallback:', error);
+        this.limiterMode = 'compressor-fallback';
+      }
+    } else this.limiterMode = 'compressor-fallback';
+    this.masterGain.connect(this.limiterNode);
+    this.limiterNode.connect(this.limiterWetGain);
+    this.masterStrip = createFxStrip(this.ctx, this.session?.masterFx || createDefaultFxStrip(), this.masterGain, { bpm: this.session?.bpm || 120 });
+    this.masterFxInput = this.masterStrip.input;
+    this.drumStrip = createFxStrip(this.ctx, this.session?.drumFx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 });
+    this.drumEngine = new DrumAudioEngine({ context: this.ctx, masterGain: this.drumStrip.input });
+    this.bioacousticEngine = new BioacousticAudioEngine({ context: this.ctx, destination: this.masterFxInput });
+    // Sessions are often restored before the first user gesture. Build track FX buses now.
+    this.#syncFxStrips();
+    this.#createPeakMeter();
+    // A silent keep-alive oscillator keeps ScriptProcessor fallback callbacks
+    // flowing even when the pattern is momentarily silent or all steps are off.
+    this.keepAliveOscillator = this.ctx.createOscillator();
+    this.keepAliveGain = this.ctx.createGain();
+    this.keepAliveGain.gain.value = 0;
+    this.keepAliveOscillator.connect(this.keepAliveGain);
+    this.keepAliveGain.connect(this.masterGain);
+    this.keepAliveOscillator.start();
+    let workletReady = false;
+    if (this.ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+      try {
+        await this.ctx.audioWorklet.addModule(new URL('./recorder-worklet.js', import.meta.url));
+        this.workletNode = new AudioWorkletNode(this.ctx, 'insectarium-pcm-recorder', {
+          numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2,
+          channelCountMode: 'explicit', channelInterpretation: 'speakers',
+        });
+        this.workletNode.port.onmessage = event => {
+          const message = event.data;
+          if (message?.type === 'chunk') {
+            const left = new Float32Array(message.left);
+            const right = new Float32Array(message.right);
+            this.recordChunksL.push(left); this.recordChunksR.push(right);
+            this.recordedFrames += left.length;
+            if (this.recording && this.recordedFrames >= this.maxRecordSeconds * this.ctx.sampleRate) {
+              this.recording = false;
+              this.workletNode.port.postMessage({ type: 'stop' });
+              this.onWarning('Limite de 3 minutos atingido. A tomada será finalizada e salva.');
+            }
+          } else if (message?.type === 'stopped') {
+            this.stopResolver?.(); this.stopResolver = null;
+          }
+        };
+        this.outputBus.connect(this.workletNode);
+        this.workletNode.connect(this.ctx.destination);
+        workletReady = true;
+      } catch (error) {
+        console.warn('AudioWorklet unavailable; using ScriptProcessor fallback:', error);
+        this.workletNode = null;
+      }
+    }
+    if (!workletReady) {
+      this.captureNode = this.ctx.createScriptProcessor ? this.ctx.createScriptProcessor(2048, 2, 2) : null;
+      if (this.captureNode) this.captureNode.onaudioprocess = event => {
+        const input = event.inputBuffer;
+        const left = input.getChannelData(0);
+        const right = input.numberOfChannels > 1 ? input.getChannelData(1) : left;
+        event.outputBuffer.getChannelData(0).set(left);
+        event.outputBuffer.getChannelData(1).set(right);
+        if (!this.recording) return;
+        if (this.recordedFrames >= this.maxRecordSeconds * this.ctx.sampleRate) {
+          this.recording = false;
+          this.onWarning('Limite de 3 minutos atingido. A tomada será finalizada e salva.');
+          return;
+        }
+        this.recordChunksL.push(new Float32Array(left));
+        this.recordChunksR.push(new Float32Array(right));
+        this.recordedFrames += left.length;
+      };
+      if (this.captureNode) {
+        this.outputBus.connect(this.captureNode);
+        this.captureNode.connect(this.ctx.destination);
+      } else this.outputBus.connect(this.ctx.destination);
+    }
+    await this.ctx.resume();
+    this.onState('ÁUDIO PRONTO');
+    return this.ctx;
+  }
+
+  setSession(session) {
+    this.session = session;
+    this.drumKit = session?.drumKit || null;
+    this.#syncFxStrips();
+    if (this.masterGain) this.masterGain.gain.setTargetAtTime(session.master, this.ctx.currentTime, 0.015);
+  }
+
+  #syncFxStrips() {
+    if (!this.ctx || !this.masterFxInput) return;
+    const tracks = Array.isArray(this.session?.tracks) ? this.session.tracks : [];
+    const liveIds = new Set(tracks.map(track => String(track.id)));
+    for (const [id, strip] of this.trackStrips) {
+      if (!liveIds.has(id)) { strip.dispose(); this.trackStrips.delete(id); }
+    }
+    for (const track of tracks) {
+      const id = String(track.id);
+      const existing = this.trackStrips.get(id);
+      if (existing) existing.update(track.fx || createDefaultFxStrip(), this.session?.bpm || 120);
+      else this.trackStrips.set(id, createFxStrip(this.ctx, track.fx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 }));
+    }
+    this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
+    this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
+    this.#updateLimiter();
+  }
+
+  #updateLimiter() {
+    if (!this.ctx || !this.limiterBypassGain || !this.limiterWetGain) return;
+    const config = this.session?.masterFx?.limiter || createDefaultFxStrip().limiter;
+    const active = config.enabled === true;
+    this.limiterBypassGain.gain.setTargetAtTime(active ? 0 : 1, this.ctx.currentTime, 0.015);
+    this.limiterWetGain.gain.setTargetAtTime(active ? 1 : 0, this.ctx.currentTime, 0.015);
+    if (this.limiterMode === 'worklet') this.limiterNode?.port?.postMessage({ type: 'configure', config });
+    else if (this.limiterFallback) {
+      this.limiterFallback.threshold.setTargetAtTime(config.ceilingDb, this.ctx.currentTime, 0.015);
+      this.limiterFallback.ratio.setTargetAtTime(20, this.ctx.currentTime, 0.015);
+      this.limiterFallback.knee.setTargetAtTime(0, this.ctx.currentTime, 0.015);
+      this.limiterFallback.attack.setTargetAtTime(0.003, this.ctx.currentTime, 0.015);
+      this.limiterFallback.release.setTargetAtTime(config.releaseMs / 1000, this.ctx.currentTime, 0.015);
+    }
+  }
+
+  #createPeakMeter() {
+    if (!this.ctx.createChannelSplitter || !this.ctx.createAnalyser) return;
+    this.meterSplitter = this.ctx.createChannelSplitter(2);
+    this.meterLeft = this.ctx.createAnalyser(); this.meterRight = this.ctx.createAnalyser();
+    this.meterLeft.fftSize = 2048; this.meterRight.fftSize = 2048;
+    this.meterLeftData = new Float32Array(this.meterLeft.fftSize);
+    this.meterRightData = new Float32Array(this.meterRight.fftSize);
+    this.meterSilenceGain = this.ctx.createGain(); this.meterSilenceGain.gain.value = 0;
+    this.outputBus.connect(this.meterSplitter);
+    this.meterSplitter.connect(this.meterLeft, 0); this.meterSplitter.connect(this.meterRight, 1);
+    this.meterLeft.connect(this.meterSilenceGain); this.meterRight.connect(this.meterSilenceGain);
+    this.meterSilenceGain.connect(this.ctx.destination);
+  }
+
+  getMeterSnapshot() {
+    if (!this.meterLeft || !this.meterRight || !this.meterLeftData || !this.meterRightData) return null;
+    this.meterLeft.getFloatTimeDomainData(this.meterLeftData);
+    this.meterRight.getFloatTimeDomainData(this.meterRightData);
+    const left = analyzePeak([this.meterLeftData]);
+    const right = analyzePeak([this.meterRightData]);
+    const result = analyzePeak([this.meterLeftData, this.meterRightData]);
+    const now = this.ctx?.currentTime ?? 0;
+    const elapsed = this.lastMeterTime === null ? 0 : Math.max(0, now - this.lastMeterTime);
+    const hold = advancePeakHold(result.peakDbfs, this.peakHoldDbfs, elapsed, this.peakHoldRemaining, 12, 0.75);
+    this.peakHoldDbfs = hold.value; this.peakHoldRemaining = hold.remaining;
+    this.lastMeterTime = now;
+    return { ...result, leftPeakDbfs: left.peakDbfs, rightPeakDbfs: right.peakDbfs, leftRmsDbfs: left.rmsDbfs, rightRmsDbfs: right.rmsDbfs, peakHoldDbfs: this.peakHoldDbfs, mode: 'sample-peak' };
+  }
+
+  resetPeakHold() { this.peakHoldDbfs = -120; this.peakHoldRemaining = 0; this.lastMeterTime = this.ctx?.currentTime ?? null; }
+
+  updateFxStrip(channelId, config) {
+    if (channelId === 'master') { this.masterStrip?.update(config, this.session?.bpm || 120); this.#updateLimiter(); return; }
+    if (channelId === 'drum') { this.drumStrip?.update(config, this.session?.bpm || 120); return; }
+    const id = String(channelId || '').replace(/^track:/, '');
+    this.trackStrips.get(id)?.update(config, this.session?.bpm || 120);
+  }
+
+  getFxReduction(channelId) {
+    if (channelId === 'master') return this.masterStrip?.getReduction() ?? 0;
+    if (channelId === 'drum') return this.drumStrip?.getReduction() ?? 0;
+    const id = String(channelId || '').replace(/^track:/, '');
+    return this.trackStrips.get(id)?.getReduction() ?? 0;
+  }
+
+  setMaster(value) {
+    if (this.session) this.session.master = Math.max(0, Math.min(1, value));
+    if (this.masterGain && this.ctx) this.masterGain.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+  }
+
+  async play(session) {
+    await this.init();
+    this.setSession(session);
+    if (this.playing) return;
+    this.playing = true;
+    this.nextStep = 0;
+    this.currentStep = -1;
+    this.nextStepTime = this.ctx.currentTime + 0.06;
+    this.scheduler = globalThis.setInterval(() => this.#scheduleAhead(), 20);
+    this.onState('SEQUENCER PLAYING');
+  }
+
+  stop() {
+    this.playing = false;
+    if (this.scheduler !== null) globalThis.clearInterval(this.scheduler);
+    this.scheduler = null;
+    this.currentStep = -1;
+    this.drumEngine?.stopAll(this.ctx?.currentTime ?? 0);
+    this.bioacousticEngine?.stopAll(this.ctx?.currentTime ?? 0);
+    this.onStep(-1);
+    this.onState(this.recording ? 'REC · SEQUENCER STOPPED' : 'ENGINE READY');
+  }
+
+  #scheduleAhead() {
+    if (!this.playing || !this.ctx || !this.session) return;
+    const horizon = this.ctx.currentTime + 0.13;
+    let safety = 0;
+    while (this.nextStepTime < horizon && safety < 24) {
+      const step = this.nextStep;
+      this.#scheduleStep(step, this.nextStepTime);
+      this.currentStep = step;
+      this.onStep(step);
+      this.nextStepTime += stepDurationSeconds(step, this.session.bpm, this.session.swing);
+      this.nextStep = nextStepIndex(step, this.session.stepsPerBar || 16);
+      safety += 1;
+    }
+  }
+
+  #scheduleStep(step, when) {
+    for (const track of this.session.tracks) {
+      if (!track.steps[step] || track.muted) continue;
+      const pitch = track.stepPitches?.[step];
+      this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null);
+    }
+    const drumHits = (this.drumKit?.slots || []).filter(slot => slot.steps[step]);
+    // If both hi-hat articulations share a step, open is scheduled first so closed wins the choke.
+    drumHits.sort((left, right) => Number(left.voice === 'closed-hat') - Number(right.voice === 'closed-hat'));
+    for (const slot of drumHits) this.drumEngine?.schedule(slot, when);
+  }
+
+  async audition(track) {
+    await this.init();
+    this.#triggerTrack(track, this.ctx.currentTime + 0.025, 1.0);
+  }
+
+  addSourceBuffer(id, audioBuffer) {
+    this.sourceBuffers.set(id, audioBuffer);
+  }
+
+  removeSourceBuffer(id) {
+    this.sourceBuffers.delete(id);
+  }
+
+  #makeVoiceGain(when, duration, level) {
+    const gain = this.ctx.createGain();
+    const attack = Math.max(0.002, (this.session?.tracks?.[0]?.params?.attackMs ?? 2) / 1000);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0001, level), when + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.025, duration));
+    return gain;
+  }
+
+  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
+    const params = track.params;
+    const source = track.source || { type: 'synth', bankId: null };
+    const sourceLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
+    const sourceDestination = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    if (source.type === 'drum') {
+      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: sourceLevel, pan: params.pan, chokeGroup: null }, when, sourceDestination);
+      return;
+    }
+    if (source.type === 'bioacoustic') {
+      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: sourceLevel, pan: params.pan }, when, sourceDestination);
+      return;
+    }
+    const duration = Math.max(0.045, Math.min(2.5, params.decay));
+    const level = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
+    const voiceGain = this.ctx.createGain();
+    const pan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    const envelope = this.ctx.createGain();
+    const attack = Math.max(0.001, params.attackMs / 1000);
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.linearRampToValueAtTime(Math.max(0.0001, level), when + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    if (pan) { pan.pan.setValueAtTime(params.pan, when); envelope.connect(pan); pan.connect(voiceGain); }
+    else envelope.connect(voiceGain);
+    voiceGain.gain.value = 1;
+    const channelInput = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    voiceGain.connect(channelInput);
+
+    const output = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(params.filterCutoff, this.ctx.sampleRate * 0.45), when);
+    filter.Q.setValueAtTime(params.filterResonance * 18, when);
+    output.connect(filter);
+    filter.connect(envelope);
+
+    const engine = track.engine;
+    const requestedFrequency = midiNote === null ? params.frequency : midiNoteToFrequency(midiNote);
+    const base = Math.max(25, Math.min(requestedFrequency, this.ctx.sampleRate * 0.42));
+    const stopAt = when + duration + 0.06;
+
+    if (engine === 'GRANULAR') {
+      const buffer = track.sourceId ? this.sourceBuffers.get(track.sourceId) : null;
+      if (buffer) this.#playGrains(track, buffer, when, duration, output, params, requestedFrequency / Math.max(1, params.frequency));
+      else this.#playNoise(output, when, duration, params, 'bandpass');
+      return;
+    }
+
+    if (engine === 'NOISE' || engine === 'PULSE') {
+      const source = this.ctx.createBufferSource();
+      if (engine === 'PULSE') source.buffer = this.#createPulseBuffer(base);
+      else { source.buffer = this.#getNoiseBuffer(); source.loop = true; }
+      const shaping = this.ctx.createBiquadFilter();
+      shaping.type = engine === 'PULSE' ? 'highpass' : 'bandpass';
+      shaping.frequency.setValueAtTime(engine === 'PULSE' ? Math.max(700, params.filterCutoff) : base, when);
+      shaping.Q.setValueAtTime(engine === 'PULSE' ? 0.7 : Math.max(0.4, params.noiseColor * 3), when);
+      source.connect(shaping); shaping.connect(output); source.start(when); source.stop(stopAt);
+      return;
+    }
+
+    if (engine === 'TONE') {
+      this.#oscillator('sine', base, output, when, stopAt);
+      if (params.harmonics > 1) this.#additive(track, base, output, when, stopAt, Math.min(8, params.harmonics), 0.22);
+      return;
+    }
+
+    if (engine === 'FM') {
+      const carrier = this.ctx.createOscillator();
+      const modulator = this.ctx.createOscillator();
+      const modDepth = this.ctx.createGain();
+      carrier.type = 'sine'; modulator.type = 'sine';
+      carrier.frequency.setValueAtTime(base, when);
+      modulator.frequency.setValueAtTime(base * params.fmRatio, when);
+      modDepth.gain.setValueAtTime(base * params.fmIndex, when);
+      modulator.connect(modDepth); modDepth.connect(carrier.frequency); carrier.connect(output);
+      carrier.start(when); modulator.start(when); carrier.stop(stopAt); modulator.stop(stopAt);
+      return;
+    }
+
+    if (engine === 'ADD') {
+      this.#additive(track, base, output, when, stopAt, params.harmonics, 1);
+      return;
+    }
+
+    if (engine === 'SUB') {
+      const oscillator = this.ctx.createOscillator();
+      const lowpass = this.ctx.createBiquadFilter();
+      oscillator.type = 'sawtooth'; oscillator.frequency.setValueAtTime(base, when);
+      lowpass.type = 'lowpass'; lowpass.frequency.setValueAtTime(params.filterCutoff, when);
+      lowpass.Q.setValueAtTime(params.filterResonance * 20, when);
+      oscillator.connect(lowpass); lowpass.connect(output); oscillator.start(when); oscillator.stop(stopAt);
+    }
+  }
+
+  #oscillator(type, frequency, destination, when, stopAt, gainValue = 1) {
+    const oscillator = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, when);
+    gain.gain.value = gainValue;
+    oscillator.connect(gain); gain.connect(destination);
+    oscillator.start(when); oscillator.stop(stopAt);
+  }
+
+  #additive(track, base, destination, when, stopAt, partials, scale = 1) {
+    const p = track.params;
+    const count = Math.max(1, Math.min(32, Math.round(partials)));
+    let total = 0;
+    const weights = [];
+    for (let n = 1; n <= count; n += 1) {
+      let weight = 1 / (n ** (1 + p.harmonicTilt));
+      if (p.harmonicProfile === 'Odd' && n % 2 === 0) weight = 0;
+      if (p.harmonicProfile === 'Even' && n % 2 === 1) weight = 0;
+      if (p.harmonicProfile === 'Bell') weight *= Math.exp(-0.16 * n);
+      if (p.harmonicProfile === 'Formant') weight *= Math.exp(-(((n - 5) / 2.7) ** 2));
+      const frequency = p.harmonicProfile === 'Inharmonic' ? base * (n ** 1.035) : base * n;
+      if (frequency >= this.ctx.sampleRate * 0.46) break;
+      weights.push({ n, frequency, weight }); total += Math.abs(weight);
+    }
+    const normalization = total > 0 ? 1 / total : 1;
+    for (const partial of weights) this.#oscillator('sine', partial.frequency, destination, when, stopAt,
+      partial.weight * normalization * scale * 2.5);
+  }
+
+  #getNoiseBuffer() {
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const length = this.ctx.sampleRate;
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  #createPulseBuffer(frequency) {
+    const rate = this.ctx.sampleRate;
+    const length = Math.max(512, Math.round(rate * 0.22));
+    const buffer = this.ctx.createBuffer(1, length, rate);
+    const data = buffer.getChannelData(0);
+    let position = 0;
+    const interval = Math.max(12, Math.round(rate / Math.max(5, Math.min(150, frequency))));
+    while (position < length) {
+      const clickLength = Math.min(length - position, Math.max(12, Math.round(rate * 0.0015)));
+      const sign = Math.random() > 0.5 ? 1 : -1;
+      for (let i = 0; i < clickLength; i += 1) data[position + i] += sign * Math.exp(-i / (clickLength * 0.18)) * (Math.random() * 0.5 + 0.5);
+      position += interval + Math.round(Math.random() * interval * 0.3);
+    }
+    return buffer;
+  }
+
+  #playNoise(output, when, duration, params, filterType = 'bandpass') {
+    const source = this.ctx.createBufferSource(); source.buffer = this.#getNoiseBuffer(); source.loop = true;
+    const filter = this.ctx.createBiquadFilter(); filter.type = filterType;
+    filter.frequency.setValueAtTime(params.filterCutoff, when); filter.Q.value = Math.max(0.3, params.filterResonance * 10);
+    source.connect(filter); filter.connect(output); source.start(when); source.stop(when + duration);
+  }
+
+  #playGrains(track, buffer, when, duration, output, params, pitchRatio = 1) {
+    const grainSeconds = Math.max(0.012, params.grainMs / 1000);
+    const count = Math.max(1, Math.min(48, Math.round(params.grainDensity * Math.min(duration, 1.5))));
+    const hop = duration / count;
+    for (let grain = 0; grain < count; grain += 1) {
+      const source = this.ctx.createBufferSource(); source.buffer = buffer;
+      const jitter = (Math.random() * 2 - 1) * params.pitchJitter;
+      source.playbackRate.setValueAtTime(pitchRatio * (2 ** (jitter / 12)), when + grain * hop);
+      const maxOffset = Math.max(0, buffer.duration - grainSeconds - 0.002);
+      const offset = Math.random() * maxOffset * params.positionSpread + (1 - params.positionSpread) * maxOffset * ((grain / Math.max(1, count - 1)) % 1);
+      const grainGain = this.ctx.createGain();
+      const startAt = when + grain * hop;
+      grainGain.gain.setValueAtTime(0.0001, startAt);
+      grainGain.gain.linearRampToValueAtTime(Math.max(0.0001, params.velocity * track.volume / Math.sqrt(count)), startAt + 0.004);
+      grainGain.gain.setValueAtTime(Math.max(0.0001, params.velocity * track.volume / Math.sqrt(count)), startAt + grainSeconds * 0.7);
+      grainGain.gain.exponentialRampToValueAtTime(0.0001, startAt + grainSeconds);
+      source.connect(grainGain); grainGain.connect(output);
+      try { source.start(startAt, Math.max(0, Math.min(maxOffset, offset)), grainSeconds); } catch { /* skip invalid grain */ }
+    }
+  }
+
+  async auditionTrack(track) {
+    await this.init();
+    this.#triggerTrack(track, this.ctx.currentTime + 0.03, 1.25);
+  }
+
+  async startRecording(session) {
+    await this.init();
+    if (session) this.setSession(session);
+    if (!this.captureNode && !this.workletNode) throw new Error('O navegador permite síntese, mas não oferece captura PCM compatível para REC. Atualize o Safari.');
+    if (this.recording) return;
+    this.recordChunksL = []; this.recordChunksR = []; this.recordedFrames = 0;
+    this.recording = true;
+    this.workletNode?.port.postMessage({ type: 'start' });
+    this.onState('REC · GRAVANDO MASTER');
+  }
+
+  async stopRecording() {
+    if (!this.recording && this.recordedFrames === 0) return null;
+    this.recording = false;
+    if (this.workletNode) {
+      await new Promise(resolve => {
+        this.stopResolver = resolve;
+        this.workletNode.port.postMessage({ type: 'stop' });
+        globalThis.setTimeout(() => { this.stopResolver?.(); this.stopResolver = null; }, 1500);
+      });
+    }
+    const frames = this.recordedFrames;
+    if (frames < 128) {
+      this.recordChunksL = []; this.recordChunksR = []; this.recordedFrames = 0;
+      throw new Error('Gravação muito curta. Grave pelo menos um segundo e tente novamente.');
+    }
+    const left = new Float32Array(frames); const right = new Float32Array(frames);
+    let offset = 0;
+    for (const chunk of this.recordChunksL) { left.set(chunk.subarray(0, Math.min(chunk.length, frames - offset)), offset); offset += chunk.length; }
+    offset = 0;
+    for (const chunk of this.recordChunksR) { right.set(chunk.subarray(0, Math.min(chunk.length, frames - offset)), offset); offset += chunk.length; }
+    const sampleRate = this.ctx?.sampleRate || this.sampleRate;
+    const blob = encodeWav24(left, right, sampleRate);
+    const result = { id: nowId(), blob, duration: frames / sampleRate, sampleRate };
+    this.recordChunksL = []; this.recordChunksR = []; this.recordedFrames = 0;
+    this.onState('GRAVAÇÃO FINALIZADA');
+    return result;
+  }
+
+  destroy() {
+    this.stop();
+    this.recording = false;
+    for (const node of [
+      this.captureNode, this.workletNode, this.masterGain, this.outputBus, this.limiterNode, this.limiterFallback,
+      this.limiterBypassGain, this.limiterWetGain, this.meterSplitter, this.meterLeft, this.meterRight,
+      this.meterSilenceGain, this.keepAliveGain,
+    ]) {
+      try { node?.disconnect(); } catch { /* already disconnected */ }
+    }
+    try { this.workletNode?.port?.close?.(); } catch { /* port already closed */ }
+    try { this.keepAliveOscillator?.stop(); } catch { /* oscillator already stopped */ }
+    try { this.keepAliveOscillator?.disconnect(); } catch { /* already disconnected */ }
+    this.drumEngine?.destroy();
+    this.drumEngine = null;
+    this.bioacousticEngine?.destroy();
+    this.bioacousticEngine = null;
+    for (const strip of this.trackStrips.values()) strip.dispose();
+    this.trackStrips.clear();
+    this.drumStrip?.dispose(); this.drumStrip = null;
+    this.masterStrip?.dispose(); this.masterStrip = null;
+    this.masterFxInput = null;
+    this.outputBus = null; this.limiterNode = null; this.limiterFallback = null;
+    this.limiterBypassGain = null; this.limiterWetGain = null; this.limiterMode = null;
+    this.keepAliveOscillator = null; this.keepAliveGain = null;
+    this.meterSplitter = null; this.meterLeft = null; this.meterRight = null; this.meterSilenceGain = null;
+    this.meterLeftData = null; this.meterRightData = null; this.peakHoldDbfs = -120; this.peakHoldRemaining = 0; this.lastMeterTime = null;
+    this.drumKit = null;
+    this.ctx?.close();
+    this.ctx = null; this.masterGain = null; this.captureNode = null;
+  }
+}

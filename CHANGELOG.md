@@ -1,3 +1,12 @@
+# Changelog
+
+## 3.1.1 — correção de áudio iOS e cabeçalho mobile
+
+- Solicita `AudioContext.resume()` imediatamente após criar o contexto, antes de qualquer espera assíncrona por AudioWorklet, respeitando a janela de ativação do Safari no iPhone.
+- Mantém o cabeçalho mobile compacto: botão `?` e seletor de idioma ficam acessíveis sem exibir texto explicativo na tela principal.
+- Painel de ajuda permanece oculto até o usuário ativá-lo.
+- Cache offline atualizado para `insectarium-iphone-v12`, evitando reutilização dos módulos anteriores.
+
 # Stage 3.0 — Unified Sound Sources & Sequencer (2026-12-17)
 
 - Added normalized per-track sources: synth, drum voice or procedural bioacoustic object. Legacy sessions remain synth by default and retain granular source references.
@@ -126,3 +135,14 @@
 - Added visual step-grid study browser and confirmed load into the drum kit, preserving BPM, synthesis tracks, drum timbres, levels and pan while replacing drum patterns and adapting the technical cycle grid.
 - Added immutable catalog validation, rhythm adapter, unit tests and PWA cache v9.
 - GitHub Actions run 92 passed: 195/195 Node tests, 5/5 Pages preparation tests, syntax check and Pages artifact upload; deploy was skipped for pull_request. PR #12 was then merged, and main Pages deployment run 50173093714 succeeded. Synthetic drum voices are explicitly not represented as authentic traditional instruments. Human auditory and physical device tests remain pending.
+
+# Stage 3.1 — Manual, Quick Help and Interface Languages (2026-12-17)
+
+- Added a visual beginner manual in `manual.html`, with SVG diagrams, first-session exercise and glossary; printable companion PDF is distributed separately.
+- Added a global Logic-style Quick Help mode (`?`): hover/focus/tap shows contextual explanation; while active, pointer, click and editing keys are intercepted so the inspected control does not run. Tab navigation and Escape remain available.
+- Added Portuguese, English, Spanish, Simplified Chinese, Japanese, French and Italian interface options; stored locally and initialized from the browser language when supported.
+- Added translations for primary interface labels, help descriptions, accessibility labels and dynamic-control fallback descriptions. Nested icons and counters are retained when labels update.
+- No audio engine, scheduler, session schema, synthesis algorithms, presets or mixer routing were changed.
+- PWA cache bumped to v11 and new help/manual assets precached.
+- Local verification: 234/234 Node tests, syntax check and 5/5 Python Pages tests passed. Manual PDF rendered to 7 A4 pages and visually inspected.
+- Browser visual smoke in the build container was unavailable (Chromium headless could not initialize its renderer/DBus); real Windows and iPhone/Safari testing remains required.

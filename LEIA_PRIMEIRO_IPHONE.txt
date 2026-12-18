@@ -1,24 +1,22 @@
-INSECTARIUM — COMO COLOCAR NO IPHONE
+INSECTARIUM 3.1 — TESTE NO IPHONE
 
-IMPORTANTE: não basta tocar no ZIP ou no HTML em Arquivos. O iPhone precisa abrir o app por um endereço HTTPS. A publicação abaixo é feita uma vez.
+A camada 3.1 do manual, Quick Help e idiomas está no pacote local; a URL pública ainda serve a versão 3.0 enquanto a integração GitHub não for concluída.
 
-1. Baixe INSECTARIUM_IPHONE_SITE.zip e salve no app Arquivos do iPhone.
-2. Abra Safari e entre em https://app.netlify.com/drop.
-3. Entre ou crie sua conta Netlify.
-4. Toque em Choose a file e escolha INSECTARIUM_IPHONE_SITE.zip no app Arquivos.
-5. Quando terminar, copie o endereço terminado em netlify.app.
-6. Abra esse endereço no Safari.
-7. Toque em Compartilhar > Adicionar à Tela de Início. Se aparecer Abrir como App da Web, deixe ativado e toque em Adicionar.
-8. Abra o ícone INSECTARIUM na tela inicial.
+PARA TESTAR A VERSÃO PÚBLICA 3.0
+1. Abra o Safari no iPhone.
+2. Acesse https://dragoproducoes-web.github.io/insectarium/.
+3. Toque em Compartilhar > Adicionar à Tela de Início.
+4. Use orientação horizontal quando a interface principal ficar mais confortável.
+5. Toque em PLAY ou em PREVIEW para liberar o áudio. O Safari exige um gesto explícito antes de iniciar Web Audio.
 
-COMO GRAVAR
-- PLAY inicia o sequenciador.
-- REC inicia o sequenciador automaticamente se estiver parado e começa a gravar.
-- SAVE TAKE termina e salva o WAV na biblioteca RECORDINGS dentro do app.
-- Abra RECORDINGS para ouvir, exportar ou apagar uma gravação.
-- Para guardar fora do app: EXPORT > Salvar em Arquivos.
+PARA TESTAR A CAMADA 3.1
+O pacote local está preparado para Windows/Linux. Para iPhone, a versão 3.1 precisa primeiro ser publicada em HTTPS; não abra o HTML por caminho de arquivo local, pois módulos ES e cache PWA precisam de um servidor.
 
-IMPORTANTE SOBRE RECORDINGS
-A biblioteca RECORDINGS fica dentro do próprio INSECTARIUM, no armazenamento local do site no iPhone. Ela não é uma pasta do app Arquivos. Exporte cópias WAV regularmente. Os samples e as gravações não são enviados para a hospedagem.
+QUANDO A 3.1 FOR PUBLICADA
+- Toque em “?” e depois em qualquer controle para ver a explicação sem acioná-lo.
+- Pressione Esc ou toque em “?” novamente para sair do modo de ajuda.
+- Escolha idioma no cabeçalho: Português, English, Español, 中文, 日本語, Français ou Italiano.
+- Abra MANUAL para o guia ilustrado.
 
-Mantenha o mesmo endereço netlify.app. A biblioteca local fica vinculada a esse endereço. Não apague os dados do site antes de exportar suas gravações.
+ARMAZENAMENTO
+Projetos, presets, samples e takes ficam no armazenamento local desse endereço do Safari. Exporte WAVs regularmente. Não apague os dados do site antes de guardar as gravações.

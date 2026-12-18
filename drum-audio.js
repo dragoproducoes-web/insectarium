@@ -1,0 +1,144 @@
+import { renderDrumVoice } from './drums.js';
+
+const CACHE_LIMIT = 96;
+const SILENCE = 0.0001;
+const CHOKE_RAMP_SECONDS = 0.008;
+const CHOKE_STOP_SECONDS = 0.01;
+
+function cacheKeyFor(slot, sampleRate) {
+  return JSON.stringify([slot.voice, sampleRate, slot.parameters]);
+}
+
+export class DrumAudioEngine {
+  constructor({ context, masterGain, renderVoice = renderDrumVoice, cacheLimit = CACHE_LIMIT } = {}) {
+    if (!context || typeof context.createBuffer !== 'function') throw new TypeError('A live AudioContext is required for drum scheduling.');
+    if (!masterGain || typeof masterGain.connect !== 'function') throw new TypeError('A master gain node is required for drum scheduling.');
+    if (typeof renderVoice !== 'function') throw new TypeError('A drum voice renderer is required.');
+    this.context = context;
+    this.masterGain = masterGain;
+    this.renderVoice = renderVoice;
+    const requestedCacheLimit = Number(cacheLimit);
+    this.cacheLimit = Number.isFinite(requestedCacheLimit) ? Math.max(1, Math.min(512, Math.trunc(requestedCacheLimit))) : CACHE_LIMIT;
+    this.bufferCache = new Map();
+    this.activeVoices = new Set();
+    this.chokeGroups = new Map();
+  }
+
+  #bufferFor(slot) {
+    const key = cacheKeyFor(slot, this.context.sampleRate);
+    if (this.bufferCache.has(key)) {
+      const buffer = this.bufferCache.get(key);
+      this.bufferCache.delete(key);
+      this.bufferCache.set(key, buffer);
+      return buffer;
+    }
+    const samples = this.renderVoice(slot.voice, {
+      sampleRate: this.context.sampleRate,
+      velocity: 1,
+      seed: 1,
+      parameters: slot.parameters,
+    });
+    if (!(samples instanceof Float32Array) || samples.length < 1) throw new TypeError(`DSP renderer returned no samples for ${slot.voice}.`);
+    const buffer = this.context.createBuffer(1, samples.length, this.context.sampleRate);
+    buffer.getChannelData(0).set(samples);
+    this.bufferCache.set(key, buffer);
+    while (this.bufferCache.size > this.cacheLimit) this.bufferCache.delete(this.bufferCache.keys().next().value);
+    return buffer;
+  }
+
+  #removeVoice(voice) {
+    if (!voice || !voice.active) return;
+    voice.active = false;
+    this.activeVoices.delete(voice);
+    if (voice.chokeGroup) {
+      const group = this.chokeGroups.get(voice.chokeGroup);
+      group?.delete(voice);
+      if (group?.size === 0) this.chokeGroups.delete(voice.chokeGroup);
+    }
+    try { voice.source.disconnect(); } catch { /* already disconnected */ }
+    try { voice.gain.disconnect(); } catch { /* already disconnected */ }
+    try { voice.panner?.disconnect(); } catch { /* already disconnected */ }
+  }
+
+  #choke(groupName, when) {
+    const group = this.chokeGroups.get(groupName);
+    if (!group?.size) return;
+    for (const voice of [...group]) {
+      if (!voice.active) continue;
+      const gain = voice.gain.gain;
+      if (voice.when >= when - 0.000001) {
+        gain.cancelScheduledValues?.(when);
+        gain.setValueAtTime(SILENCE, when);
+        try { voice.source.stop(when); } catch { /* source already stopped */ }
+      } else {
+        if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(when);
+        else {
+          gain.cancelScheduledValues?.(when);
+          gain.setValueAtTime(Math.max(SILENCE, Number(gain.value) || 1), when);
+        }
+        gain.linearRampToValueAtTime(SILENCE, when + CHOKE_RAMP_SECONDS);
+        try { voice.source.stop(when + CHOKE_STOP_SECONDS); } catch { /* source already stopped */ }
+      }
+      group.delete(voice);
+    }
+    if (group.size === 0) this.chokeGroups.delete(groupName);
+  }
+
+  schedule(slot, when, destination = this.masterGain) {
+    if (!this.context) throw new Error('Drum audio engine has been destroyed.');
+    if (!slot || typeof slot !== 'object') throw new TypeError('A drum kit slot is required.');
+    if (!destination || typeof destination.connect !== 'function') throw new TypeError('A drum destination audio node is required.');
+    if (!Number.isFinite(when) || when < 0) throw new RangeError('Drum event time must be a non-negative audio-clock time.');
+    if (!Number.isFinite(slot.level) || slot.level < 0 || slot.level > 1) throw new RangeError('Drum slot level must be between 0 and 1.');
+    if (!Number.isFinite(slot.pan) || slot.pan < -1 || slot.pan > 1) throw new RangeError('Drum slot pan must be between -1 and 1.');
+    const buffer = this.#bufferFor(slot);
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    const panner = this.context.createStereoPanner?.() || null;
+    source.buffer = buffer;
+    const targetLevel = slot.level === 0 ? 0 : Math.max(SILENCE, slot.level);
+    gain.gain.setValueAtTime(slot.level === 0 ? 0 : SILENCE, when);
+    gain.gain.linearRampToValueAtTime(targetLevel, when + 0.002);
+    source.connect(gain);
+    if (panner) {
+      panner.pan.setValueAtTime(slot.pan, when);
+      gain.connect(panner);
+      panner.connect(destination);
+    } else gain.connect(destination);
+
+    const voice = { source, gain, panner, when, chokeGroup: slot.chokeGroup || null, active: true };
+    this.activeVoices.add(voice);
+    source.onended = () => this.#removeVoice(voice);
+    try { source.start(when); } catch (error) { this.#removeVoice(voice); throw error; }
+    // Only choke previous voices after the replacement has rendered and scheduled successfully.
+    if (voice.chokeGroup) this.#choke(voice.chokeGroup, when);
+    if (voice.active && voice.chokeGroup) {
+      if (!this.chokeGroups.has(voice.chokeGroup)) this.chokeGroups.set(voice.chokeGroup, new Set());
+      this.chokeGroups.get(voice.chokeGroup).add(voice);
+    }
+    return voice;
+  }
+
+  stopAll(when = this.context?.currentTime ?? 0) {
+    const stopAt = Number.isFinite(when) ? Math.max(0, when) : this.context.currentTime;
+    for (const voice of [...this.activeVoices]) {
+      try { voice.gain.gain.cancelScheduledValues?.(stopAt); } catch { /* unsupported */ }
+      try { voice.source.stop(stopAt); } catch { /* source already stopped */ }
+      this.#removeVoice(voice);
+    }
+    this.chokeGroups.clear();
+  }
+
+  activeCount() { return this.activeVoices.size; }
+
+  cacheStats() {
+    return { entries: this.bufferCache.size, active: this.activeVoices.size, groups: this.chokeGroups.size };
+  }
+
+  destroy() {
+    this.stopAll();
+    this.bufferCache.clear();
+    this.context = null;
+    this.masterGain = null;
+  }
+}

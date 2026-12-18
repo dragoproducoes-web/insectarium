@@ -240,3 +240,13 @@ Implementação proposta nesta branch:
 
 
 **Fechamento pós-merge / produção:** PR #12 mergeada em 17/12/2026 (merge commit 76b441ee13a8a74d5e349065da41c0b14c9aa00a). GitHub Actions run 50173093714 concluiu build e deploy com sucesso; o job Deploy to GitHub Pages reportou sucesso e confirmou o ambiente https://dragoproducoes-web.github.io/insectarium/. A versão 2.9.0 está publicada. Permanecem pendentes apenas smoke visual/auditivo e teste físico Windows/iPhone/Safari, que não foram executados nesta sessão.
+
+## Etapa 3.1 — manual, ajuda contextual e internacionalização (17/12/2026)
+
+- Criado manual visual para iniciantes (`manual.html`) com diagramas SVG, exercício guiado e glossário; PDF A4 independente com 7 páginas.
+- Botão global `? AJUDA RÁPIDA` segue o modelo Quick Help: foco/ponteiro/toque mostra explicação; modo ativo bloqueia a ação do controle inspecionado. `Tab` e `Esc` continuam operacionais; seletor de idioma e botão de saída não são interceptados.
+- Interface e ajuda contextual em português, inglês, espanhol, chinês simplificado, japonês, francês e italiano. Preferência local em `insectarium-language`; idioma do navegador é usado apenas na primeira seleção quando suportado.
+- Nenhuma alteração nos motores, scheduler, mixer, sessões, presets, estrutura de pistas ou dados musicais. Tradução preserva ícones/contadores e tem fallback em português.
+- Cache PWA v11 pré-carrega módulos e manual.
+- Testes locais: 234/234 Node; `npm run check`; 5/5 Python Pages. PDF renderizado e inspecionado visualmente.
+- Limite: o Chromium headless não completou o smoke test neste container (falha DBus/renderer). Teste real em Windows e iPhone/Safari segue obrigatório.
