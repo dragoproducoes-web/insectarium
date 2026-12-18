@@ -41,6 +41,22 @@ export function stepsPerBarForMeter(beatsPerBar = 4, beatUnit = 4) {
   return Math.max(1, Math.min(128, Math.round(beats * 16 / unit)));
 }
 
+const LOOP_BAR_CHOICES = Object.freeze([1, 2, 4, 8]);
+
+export function maxLoopBarsForMeter(beatsPerBar = 4, beatUnit = 4) {
+  const measureSteps = stepsPerBarForMeter(beatsPerBar, beatUnit);
+  return LOOP_BAR_CHOICES.filter(bars => measureSteps * bars <= 128).at(-1) || 1;
+}
+
+function normalizeLoopBars(value, beatsPerBar, beatUnit) {
+  const maximum = maxLoopBarsForMeter(beatsPerBar, beatUnit);
+  const requested = Number(value);
+  if (!Number.isFinite(requested)) return 1;
+  const allowed = LOOP_BAR_CHOICES.filter(bars => bars <= maximum);
+  return allowed.reduce((best, candidate) =>
+    Math.abs(candidate - requested) < Math.abs(best - requested) ? candidate : best, allowed[0] || 1);
+}
+
 export function randomizeParameterValue(key, rng = Math.random) {
   const bounds = TRACK_LIMITS[key];
   if (!bounds) return null;
@@ -159,6 +175,9 @@ export function createDefaultSession() {
     master: 0.8,
     beatsPerBar: 4,
     beatUnit: 4,
+    loopBars: 1,
+    stepsPerMeasure: stepsPerBar,
+    stepsPerLoop: stepsPerBar,
     stepsPerBar,
     tracks: DEFAULT_TRACKS.map((track, index) => normalizeTrack({
       ...track,
@@ -177,7 +196,10 @@ export function normalizeSession(input) {
   const beatsPerBar = Math.round(clamp(source.beatsPerBar ?? source.meter?.beatsPerBar ?? 4, 1, 16));
   const beatUnitCandidate = Number(source.beatUnit ?? source.meter?.beatUnit ?? 4);
   const beatUnit = BEAT_UNITS.includes(beatUnitCandidate) ? beatUnitCandidate : 4;
-  const stepsPerBar = stepsPerBarForMeter(beatsPerBar, beatUnit);
+  const stepsPerMeasure = stepsPerBarForMeter(beatsPerBar, beatUnit);
+  const loopBars = normalizeLoopBars(source.loopBars ?? 1, beatsPerBar, beatUnit);
+  const stepsPerLoop = Math.min(128, stepsPerMeasure * loopBars);
+  const stepsPerBar = stepsPerLoop;
   const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
   const usedTrackIds = new Set();
   const tracks = importedTracks.slice(0, MAX_TRACKS).map((track, index) => {
@@ -197,6 +219,9 @@ export function normalizeSession(input) {
     master: clamp(source.master ?? fallback.master, 0, 1),
     beatsPerBar,
     beatUnit,
+    loopBars,
+    stepsPerMeasure,
+    stepsPerLoop,
     stepsPerBar,
     tracks,
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
