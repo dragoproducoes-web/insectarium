@@ -15,6 +15,8 @@ export class InsectariumAudio {
     this.onWarning = onWarning;
     this.sampleRate = sampleRate;
     this.ctx = null;
+    this.initialized = false;
+    this.initPromise = null;
     this.masterGain = null;
     this.masterFxInput = null;
     this.masterStrip = null;
@@ -55,9 +57,41 @@ export class InsectariumAudio {
     this.drumKit = null;
   }
 
+  primeFromGesture() {
+    // Call synchronously from a trusted pointer/click handler. On iOS Safari,
+    // AudioContext creation and resume must begin before any awaited work.
+    try {
+      const pending = this.init();
+      pending.catch(error => this.onWarning(`Não foi possível liberar o áudio: ${error.message}`));
+      return pending;
+    } catch (error) {
+      this.onWarning(`Não foi possível liberar o áudio: ${error.message}`);
+      return Promise.reject(error);
+    }
+  }
+
   async init() {
+    if (this.initialized) {
+      if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume();
+      return this.ctx;
+    }
+    if (!this.initPromise) {
+      this.initPromise = this.#initialize().then(context => {
+        this.initialized = true;
+        return context;
+      }).catch(error => {
+        this.initPromise = null;
+        throw error;
+      });
+    }
+    return this.initPromise;
+  }
+
+  async #initialize() {
+    // Preserve injected/mock contexts used by offline tests and integrations.
     if (this.ctx) {
       if (this.ctx.state === 'suspended') await this.ctx.resume();
+      this.initialized = true;
       return this.ctx;
     }
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -180,6 +214,7 @@ export class InsectariumAudio {
   setSession(session) {
     this.session = session;
     this.drumKit = session?.drumKit || null;
+    if (this.playing && Number.isFinite(session?.stepsPerBar) && this.nextStep >= session.stepsPerBar) this.nextStep = 0;
     this.#syncFxStrips();
     if (this.masterGain) this.masterGain.gain.setTargetAtTime(session.master, this.ctx.currentTime, 0.015);
   }

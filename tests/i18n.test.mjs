@@ -39,3 +39,12 @@ test('controller applies selected language and persists it when storage is avail
   assert.equal(selector.value, 'fr');
   assert.equal(values.get('insectarium-language'), 'fr');
 });
+
+
+test('translates the new clear and manual dialog controls in all seven locales', () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    assert.ok(translate('transport.clear', language));
+    assert.ok(translate('transport.cleared', language));
+    assert.ok(translate('manual.close', language));
+  }
+});

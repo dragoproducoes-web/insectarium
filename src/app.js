@@ -236,6 +236,7 @@ function randomizeWholeTrackValues(track) {
 function randomizeWholeTrack() {
   const track = selected();
   randomizeWholeTrackValues(track);
+  audio.setSession(session);
   updateInspector(); queueSave();
   showToast(`${track.name} · ALL PARAMETERS RANDOMIZED`);
 }
@@ -267,7 +268,7 @@ function tickLiveRandomizers() {
     changed.add(track.id);
   }
   if (changed.has(selected().id)) updateInspector();
-  if (changed.size) queueSave();
+  if (changed.size) { audio.setSession(session); queueSave(); }
   updateLiveButtonStates();
 }
 
@@ -292,6 +293,7 @@ function toggleLiveRandomizer(controlKey) {
     if (controlKey === '__ALL__') randomizeWholeTrackValues(track);
     else randomizeTrackControl(track, controlKey);
   }
+  audio.setSession(session);
   updateInspector();
   updateLiveButtonStates();
   restartLiveRandomizerTimer();
@@ -328,15 +330,26 @@ function removeSelectedTrack() {
   renderMatrix(); updateInspector(); queueSave(); showToast(`${track.name} REMOVED`);
 }
 
+function clearSequencer() {
+  for (const track of session.tracks) {
+    track.steps = Array(session.stepsPerBar).fill(false);
+    track.stepPitches = Array(session.stepsPerBar).fill(null);
+  }
+  for (const slot of session.drumKit?.slots || []) slot.steps = Array(session.stepsPerBar).fill(false);
+  audio.setSession(session);
+  renderMatrix();
+  renderDrumKitMatrix();
+  updateInspector();
+  queueSave();
+  showToast(i18n.t('transport.cleared'));
+}
+
 function changeMeter() {
-  const wasPlaying = audio.playing;
-  if (wasPlaying) { stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; }
   session = normalizeSession({ ...session, beatsPerBar: Number($('#beatsPerBar').value), beatUnit: Number($('#beatUnit').value) });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
   $('#beatsPerBar').value = String(session.beatsPerBar); $('#beatUnit').value = String(session.beatUnit);
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
-  if (wasPlaying) showToast('Métrica alterada. Pressione PLAY para reiniciar o compasso.');
 }
 function setStatus(text) {
   $('#statusText').textContent = text;
@@ -409,7 +422,7 @@ function renderMatrix() {
     const mute = document.createElement('button');
     mute.type = 'button'; mute.className = `track-mute${track.muted ? ' muted' : ''}`; mute.textContent = 'M';
     mute.setAttribute('aria-label', `${track.muted ? 'Unmute' : 'Mute'} ${track.name}`);
-    mute.addEventListener('click', () => { track.muted = !track.muted; renderMatrix(); queueSave(); });
+    mute.addEventListener('click', () => { track.muted = !track.muted; audio.setSession(session); renderMatrix(); queueSave(); });
     voiceCell.append(name, mute); row.append(voiceCell);
     track.steps.forEach((active, stepIndex) => {
       const step = document.createElement('button');
@@ -422,6 +435,7 @@ function renderMatrix() {
         step.classList.toggle('active', track.steps[stepIndex]);
         step.textContent = track.steps[stepIndex] ? '●' : '·';
         step.setAttribute('aria-label', `${track.name}, passo ${stepIndex + 1}, ${track.steps[stepIndex] ? 'ativo' : 'inativo'}`);
+        audio.setSession(session);
         queueSave();
       });
       row.append(step);
@@ -645,9 +659,18 @@ function bindHelpAndLanguageControls() {
   quickHelpController = new QuickHelpController({
     root: document,
     getLanguage: () => i18n.language,
-    onHelp: item => {
+    onHelp: (item, target) => {
       if (title) title.textContent = item.title;
       if (description) description.textContent = item.description;
+      if (target && panel) {
+        const rect = target.getBoundingClientRect();
+        const width = Math.min(330, window.innerWidth - 20);
+        const left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left + rect.width / 2 - width / 2));
+        const estimatedHeight = panel.offsetHeight || 104;
+        const top = rect.bottom + estimatedHeight + 12 < window.innerHeight ? rect.bottom + 8 : Math.max(10, rect.top - estimatedHeight - 8);
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+      }
     },
     onModeChange: enabled => {
       toggle?.setAttribute('aria-pressed', String(enabled));
@@ -658,11 +681,18 @@ function bindHelpAndLanguageControls() {
       if (enabled) {
         if (title) title.textContent = i18n.t('help.title');
         if (description) description.textContent = i18n.t('help.active');
+        const rect = toggle?.getBoundingClientRect?.();
+        if (rect && panel) { panel.style.left = `${Math.max(10, Math.min(window.innerWidth - 340, rect.left))}px`; panel.style.top = `${Math.min(window.innerHeight - 110, rect.bottom + 8)}px`; }
       }
     },
   });
   toggle?.addEventListener('click', () => quickHelpController?.setEnabled(!quickHelpController.enabled));
   $('#quickHelpCloseBtn')?.addEventListener('click', () => quickHelpController?.setEnabled(false));
+  const manualDialog = $('#manualDialog');
+  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
+  $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
+  manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
+
   document.addEventListener('insectarium:languagechange', () => {
     if (instruction) instruction.textContent = i18n.t(quickHelpController?.enabled ? 'help.active' : 'help.inactive');
     quickHelpController?.refresh();
@@ -687,15 +717,17 @@ function bindControls() {
       selected().params[key] = value;
       $(`#${key}Value`).textContent = PARAMETERS[key].format(value);
       if (key === 'grainMs') updateWaveform();
+      audio.setSession(session);
       queueSave();
     });
   }
   $('#engineSelect').addEventListener('change', () => {
     selected().engine = $('#engineSelect').value;
     $('#selectedEngineBadge').textContent = selected().engine;
+    audio.setSession(session);
     queueSave();
   });
-  $('#harmonicProfile').addEventListener('change', () => { selected().params.harmonicProfile = $('#harmonicProfile').value; queueSave(); });
+  $('#harmonicProfile').addEventListener('change', () => { selected().params.harmonicProfile = $('#harmonicProfile').value; audio.setSession(session); queueSave(); });
   document.addEventListener('click', event => {
     const live = event.target.closest('[data-live-randomize]');
     if (live) { toggleLiveRandomizer(live.dataset.liveRandomize); return; }
@@ -719,16 +751,25 @@ function bindControls() {
   $('#trackVolume').addEventListener('input', () => {
     selected().volume = Number($('#trackVolume').value) / 100;
     $('#trackVolumeValue').textContent = `${$('#trackVolume').value}%`;
+    audio.setSession(session);
     queueSave();
   });
-  $('#bpm').addEventListener('change', () => { session.bpm = Math.max(40, Math.min(240, Math.round(Number($('#bpm').value) || 112))); $('#bpm').value = session.bpm; audio.setSession(session); queueSave(); });
-  $('#swing').addEventListener('input', () => { session.swing = Number($('#swing').value); $('#swingValue').textContent = `${session.swing}%`; queueSave(); });
+  const updateTempo = commit => {
+    session.bpm = Math.max(40, Math.min(240, Math.round(Number($('#bpm').value) || 112)));
+    if (commit) $('#bpm').value = session.bpm;
+    audio.setSession(session);
+    queueSave();
+  };
+  $('#bpm').addEventListener('input', () => updateTempo(false));
+  $('#bpm').addEventListener('change', () => updateTempo(true));
+  $('#swing').addEventListener('input', () => { session.swing = Number($('#swing').value); $('#swingValue').textContent = `${session.swing}%`; audio.setSession(session); queueSave(); });
   $('#master').addEventListener('input', () => { session.master = Number($('#master').value) / 100; $('#masterValue').textContent = `${$('#master').value}%`; audio.setMaster(session.master); queueSave(); });
   $$('.tab').forEach(tab => tab.addEventListener('click', () => setTab(tab.dataset.tab)));
   $('#playBtn').addEventListener('click', startPlayback);
   $('#stopBtn').addEventListener('click', () => { stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });
   $('#recBtn').addEventListener('click', toggleRecording);
   $('#saveBtn').addEventListener('click', exportPattern);
+  $('#clearSequencerBtn').addEventListener('click', clearSequencer);
   $('#loadBtn').addEventListener('click', () => $('#patternFile').click());
   $('#patternFile').addEventListener('change', importPattern);
   $('#savePresetBtn').addEventListener('click', saveCurrentPreset);
@@ -797,6 +838,9 @@ async function ensureSourcesDecoded() {
 
 async function startPlayback() {
   try {
+    // Unlock Web Audio immediately in the PLAY gesture, before IndexedDB,
+    // sample decoding, or AudioWorklet setup can consume iOS activation.
+    await audio.primeFromGesture();
     await ensureSourcesDecoded();
     await audio.play(session);
     $('#playBtn').classList.add('is-playing');

@@ -24,5 +24,6 @@ test('manual links to controls that actually exist in the application', () => {
 test('manual contains a print stylesheet and visible table of contents', () => {
   assert.match(manual, /@media\s+print/);
   assert.match(manual, /SUMÁRIO|CONTENTS/i);
-  assert.match(app, /href="\.\/manual\.html"/);
+  assert.match(app, /id="manualDialog"/);
+  assert.match(app, /<iframe[^>]+src="\.\/manual\.html"/);
 });
