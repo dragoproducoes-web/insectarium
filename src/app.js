@@ -236,6 +236,7 @@ function randomizeWholeTrackValues(track) {
 function randomizeWholeTrack() {
   const track = selected();
   randomizeWholeTrackValues(track);
+  audio.setSession(session);
   updateInspector(); queueSave();
   showToast(`${track.name} · ALL PARAMETERS RANDOMIZED`);
 }
@@ -292,6 +293,7 @@ function toggleLiveRandomizer(controlKey) {
     if (controlKey === '__ALL__') randomizeWholeTrackValues(track);
     else randomizeTrackControl(track, controlKey);
   }
+  audio.setSession(session);
   updateInspector();
   updateLiveButtonStates();
   restartLiveRandomizerTimer();
@@ -343,14 +345,11 @@ function clearSequencer() {
 }
 
 function changeMeter() {
-  const wasPlaying = audio.playing;
-  if (wasPlaying) { stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; }
   session = normalizeSession({ ...session, beatsPerBar: Number($('#beatsPerBar').value), beatUnit: Number($('#beatUnit').value) });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
   $('#beatsPerBar').value = String(session.beatsPerBar); $('#beatUnit').value = String(session.beatUnit);
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
-  if (wasPlaying) showToast('Métrica alterada. Pressione PLAY para reiniciar o compasso.');
 }
 function setStatus(text) {
   $('#statusText').textContent = text;
@@ -693,7 +692,7 @@ function bindHelpAndLanguageControls() {
   $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
   $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
   manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
-  const manualDialog = $('#manualDialog');
+
   $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
   $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
   manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
