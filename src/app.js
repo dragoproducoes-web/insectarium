@@ -281,6 +281,15 @@ function updateLiveButtonStates() {
   const bioAll = $('#bioacousticLiveAllBtn');
   const bioAllActive = liveRandomizers.has(liveKey(trackId, '__BIO_ALL__'));
   if (bioAll) { bioAll.classList.toggle('is-live', bioAllActive); bioAll.setAttribute('aria-pressed', String(bioAllActive)); bioAll.textContent = bioAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  $('[data-drum-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, button.dataset.drumLiveRandomize));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const drumAll = $('#drumEditorLiveAllBtn');
+  const drumAllActive = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, '__ALL__'));
+  if (drumAll) { drumAll.classList.toggle('is-live', drumAllActive); drumAll.setAttribute('aria-pressed', String(drumAllActive)); drumAll.textContent = drumAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   const allActive = liveRandomizers.has(liveKey(trackId, '__ALL__'));
   const allButton = $('#randomizeTrackLiveBtn');
   allButton.classList.toggle('is-live', allActive);
@@ -292,6 +301,24 @@ function tickLiveRandomizers() {
   const changed = new Set();
   let bioChanged = false;
   for (const [key, item] of liveRandomizers) {
+    if (item.target === 'drum-editor') {
+      const parameterKeys = item.parameterKey === '__ALL__'
+        ? Object.keys(DRUM_PARAMETER_RANGES[item.voice] || {})
+        : [item.parameterKey];
+      for (const parameterKey of parameterKeys) {
+        const value = randomizeDrumEditorValue(item.voice, parameterKey);
+        if (value !== null) item.parameters[parameterKey] = value;
+      }
+      if (!applyDrumEditorLiveTarget(item)) { liveRandomizers.delete(key); continue; }
+      if ((item.slotId && selectedDrumKitSlotId === item.slotId) || (item.trackId && selected().id === item.trackId)) {
+        if (drumEditorState.voice === item.voice) {
+          drumEditorState = { ...drumEditorState, parameters: { ...item.parameters } };
+          renderDrumEditor();
+        }
+      }
+      changed.add(item.trackId || 'drum-kit');
+      continue;
+    }
     const track = session.tracks.find(candidate => candidate.id === item.trackId);
     if (!track) { liveRandomizers.delete(key); continue; }
     if (item.target === 'bioacoustic') {
@@ -1452,6 +1479,77 @@ function applyDrumEditorLiveChanges() {
   return true;
 }
 
+function randomizeDrumEditorValue(voice, key) {
+  const bounds = DRUM_PARAMETER_RANGES[voice]?.[key];
+  if (!bounds) return null;
+  const [minimum, maximum] = bounds;
+  if (key === 'pitch') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  if (key === 'burstCount') return Math.round(minimum + Math.random() * (maximum - minimum));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function randomizeDrumEditorParameter(key) {
+  const value = randomizeDrumEditorValue(drumEditorState.voice, key);
+  if (value === null) return;
+  drumEditorState = updateDrumParameter(drumEditorState, key, value);
+  renderDrumEditor();
+  applyDrumEditorLiveChanges();
+}
+
+function toggleDrumEditorLive(key = '__ALL__') {
+  const voice = drumEditorState.voice;
+  const slot = selectedDrumKitSlot();
+  const track = selected();
+  const slotId = slot?.voice === voice ? slot.id : null;
+  const trackId = track?.source?.type === 'drum' && track.source.voice === voice ? track.id : null;
+  if (!slotId && !trackId) {
+    showToast('Selecione uma peça do kit ou uma pista DRUM correspondente antes de ativar LIVE.');
+    return;
+  }
+  const targetId = `drum-editor:${voice}`;
+  const allKey = liveKey(targetId, '__ALL__');
+  const itemKey = liveKey(targetId, key);
+  if (key === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.target === 'drum-editor' && item.voice === voice) liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { target: 'drum-editor', voice, parameterKey: '__ALL__', parameters: { ...drumEditorState.parameters }, slotId, trackId });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { target: 'drum-editor', voice, parameterKey: key, parameters: { ...drumEditorState.parameters }, slotId, trackId });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
+}
+
+function applyDrumEditorLiveTarget(item) {
+  let changed = false;
+  if (item.slotId) {
+    const slot = session.drumKit.slots.find(candidate => candidate.id === item.slotId && candidate.voice === item.voice);
+    if (slot) {
+      session.drumKit = assignDrumPieceToKitSlot(session.drumKit, slot.id, {
+        id: drumEditorState.voice === item.voice ? drumEditorState.selectedPresetId : slot.presetId,
+        voice: item.voice,
+        parameters: item.parameters,
+      }, session.stepsPerLoop);
+      changed = true;
+    }
+  }
+  if (item.trackId) {
+    const track = session.tracks.find(candidate => candidate.id === item.trackId);
+    if (track?.source?.type === 'drum' && track.source.voice === item.voice) {
+      track.source = normalizeTrackSource({ ...track.source, parameters: item.parameters });
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 function renderDrumEditor() {
   const voice = drumEditorState.voice;
   $('#drumEditorStatus').textContent = drumPreview.isPlaying ? 'PREVIEW PLAYING' : 'EDITOR READY';
@@ -1474,7 +1572,9 @@ function renderDrumEditor() {
     const output = document.createElement('output');
     output.id = `drum-param-${key}-value`;
     output.textContent = formatDrumParameter(key, value);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this drum parameter'; dice.setAttribute('aria-label', `Randomize ${key}`); dice.addEventListener('click', () => randomizeDrumEditorParameter(key));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.drumLiveRandomize = key; live.textContent = '↻'; live.title = 'Toggle live randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleDrumEditorLive(key));
+    top.append(label, output, dice, live);
     const input = document.createElement('input');
     input.type = 'range';
     input.id = `drum-param-${key}`;
@@ -1595,6 +1695,7 @@ function bindDrumEditorControls() {
   $('#drumImportBtn').addEventListener('click', () => $('#drumPresetFile').click());
   $('#drumPresetFile').addEventListener('change', importDrumPresetFile);
   $('#drumKitAssignBtn').addEventListener('click', applyDrumEditorToKitSlot);
+  $('#drumEditorLiveAllBtn').addEventListener('click', () => toggleDrumEditorLive('__ALL__'));
   $('#drumAssignTrackBtn').addEventListener('click', () => {
     try {
       const current = selected();
