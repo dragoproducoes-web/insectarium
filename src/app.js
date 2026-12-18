@@ -257,7 +257,7 @@ function generateSelectedPitchSequence() {
   audio.setSession(session);
   djeridungUI.syncTheory();
   queueSave();
-  showToast('GLOBAL ·  + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
+  showToast('GLOBAL · ' + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
 }
 
 const PITCH_RANDOM_KEYS = new Set(['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']);
