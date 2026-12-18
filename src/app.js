@@ -1217,6 +1217,8 @@ function bindControls() {
   $('#randomizeTrackLiveBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__'));
   $('#sourceParameterLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'source', selected().id));
   $('#kitPieceLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'kit', selectedDrumKitSlotId));
+  $('#sourceParameterRandomizeAllBtn').addEventListener('click', () => randomizeSourceParameters(Object.keys(sourceParameterRanges(selected().source)), selected().id));
+  $('#kitPieceRandomizeAllBtn').addEventListener('click', () => randomizeKitPieceParameters(Object.keys(DRUM_PARAMETER_RANGES[selectedDrumKitSlot().voice] || {}), selectedDrumKitSlotId));
   $('#compositionTheoryLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'theory', 'composition'));
   $('#compositionTheoryRandomizeAllBtn').addEventListener('click', randomizeWholePitchTheory);
   $('#liveRate').addEventListener('change', restartLiveRandomizerTimer);
