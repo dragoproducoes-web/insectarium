@@ -176,3 +176,16 @@ test('individual drum lanes route their voice through the assigned track effects
   assert.equal(voice.panner.connections[0], trackBus);
   assert.equal(master.connections.length, 0, 'the individual lane must not bypass its track FX bus');
 });
+
+
+test('slot level and pan faders update voices that are already sounding', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: new FakeNode(), renderVoice: () => new Float32Array(8) });
+  const voice = engine.schedule(slot('kick-slot', 'kick', null, 0.7, -0.2), 2.1);
+  engine.updateSlotMix('kick-slot', 0.25, 0.6);
+  assert.equal(voice.gain.gain.value, 0.25);
+  assert.equal(voice.panner.pan.value, 0.6);
+  engine.updateSlotMix('another-slot', 0.9, -0.8);
+  assert.equal(voice.gain.gain.value, 0.25);
+  assert.equal(voice.panner.pan.value, 0.6);
+});
