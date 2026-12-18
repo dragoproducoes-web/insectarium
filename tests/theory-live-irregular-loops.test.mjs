@@ -77,3 +77,11 @@ test('the theory editor exposes a pitch-class map tied to the global selection',
   assert.match(app, /function renderPitchClassMap/);
   assert.match(app, /renderPitchClassMap\(\)/);
 });
+
+test('drum piece parameter edits propagate to the selected kit slot and matching drum track', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function applyDrumEditorLiveChanges/);
+  assert.match(app, /assignDrumPieceToKitSlot\(session\.drumKit/);
+  assert.match(app, /track\.source = normalizeTrackSource\(\{ \.\.\.track\.source, parameters: drumEditorState\.parameters \}\)/);
+  assert.match(app, /applyDrumEditorLiveChanges\(\)/);
+});
