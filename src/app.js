@@ -1,4 +1,4 @@
-import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, MAX_TRACKS } from './core.js';
+import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
 import { InsectariumStore } from './storage.js';
@@ -344,10 +344,29 @@ function clearSequencer() {
   showToast(i18n.t('transport.cleared'));
 }
 
+function syncLoopBarsControl() {
+  const select = $('#loopBars');
+  if (!select) return;
+  const maximum = maxLoopBarsForMeter(session.beatsPerBar, session.beatUnit);
+  for (const option of select.options) {
+    const allowed = Number(option.value) <= maximum;
+    option.disabled = !allowed;
+    option.hidden = !allowed;
+  }
+  select.value = String(session.loopBars);
+}
+
 function changeMeter() {
-  session = normalizeSession({ ...session, beatsPerBar: Number($('#beatsPerBar').value), beatUnit: Number($('#beatUnit').value) });
+  session = normalizeSession({
+    ...session,
+    beatsPerBar: Number($('#beatsPerBar').value),
+    beatUnit: Number($('#beatUnit').value),
+    loopBars: Number($('#loopBars').value || session.loopBars),
+  });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
-  $('#beatsPerBar').value = String(session.beatsPerBar); $('#beatUnit').value = String(session.beatUnit);
+  $('#beatsPerBar').value = String(session.beatsPerBar);
+  $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
 }
@@ -400,7 +419,7 @@ function renderMatrix() {
     header.append(step);
   }
   $('#matrixGrid').style.setProperty('--step-count', String(session.stepsPerBar));
-  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerBar} STEPS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.loopBars} BARS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
   $('#removeTrackBtn').disabled = session.tracks.length <= 1;
   $('#addTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
   $('#duplicateTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
@@ -742,6 +761,7 @@ function bindControls() {
   $('#removeTrackBtn').addEventListener('click', removeSelectedTrack);
   $('#beatsPerBar').addEventListener('change', changeMeter);
   $('#beatUnit').addEventListener('change', changeMeter);
+  $('#loopBars').addEventListener('change', changeMeter);
   for (const id of ['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']) {
     $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
   }
@@ -1220,6 +1240,7 @@ function syncSessionControls() {
   $('#bpm').value = session.bpm;
   $('#beatsPerBar').value = String(session.beatsPerBar);
   $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
   $('#swing').value = session.swing;
   $('#swingValue').textContent = `${session.swing}%`;
   $('#master').value = Math.round(session.master * 100);
