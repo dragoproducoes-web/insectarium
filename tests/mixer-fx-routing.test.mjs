@@ -119,3 +119,29 @@ test('track level and pan buses update live when a session is changed', () => {
   assert.equal(bus.panner.pan.value, 0.65);
   audio.destroy();
 });
+
+
+test('active synth oscillator pitch and filter cutoff respond while the note is still sounding', async () => {
+  const audio = new InsectariumAudio();
+  const context = new FakeContext();
+  audio.ctx = context;
+  audio.masterGain = new FakeNode();
+  audio.masterFxInput = new FakeNode();
+  const session = createDefaultSession();
+  const track = session.tracks[0];
+  track.engine = 'TONE';
+  track.params.frequency = 110;
+  audio.setSession(session);
+  await audio.auditionTrack(track);
+  const oscillator = context.nodes.find(node => node.trackVoiceOscillator);
+  const filter = context.nodes.find(node => node.trackVoiceFilter);
+  assert.ok(oscillator && filter, 'synth voice exposes live oscillator and filter controls');
+  track.params.frequency = 220;
+  track.params.filterCutoff = 7200;
+  track.params.filterResonance = 0.4;
+  audio.setSession(session);
+  assert.equal(oscillator.frequency.value, 220);
+  assert.equal(filter.frequency.value, 7200);
+  assert.equal(filter.Q.value, 7.2);
+  audio.destroy();
+});
