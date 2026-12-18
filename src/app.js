@@ -2442,7 +2442,7 @@ function applyLiveSoundBankMacros(patch) {
         destination[nested.at(-1)] = value;
       }
     }
-    for (const slot of session.drumKit.slots) this.audio?.drumEngine?.updateSlotParameters?.(slot.id, slot.voice, slot.parameters);
+    for (const slot of session.drumKit.slots) audio.drumEngine?.updateSlotParameters?.(slot.id, slot.voice, slot.parameters);
   } else return false;
   audio.setSession(session);
   if (patch.kind === 'kit') syncDrumKitMixer();
