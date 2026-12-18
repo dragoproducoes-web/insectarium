@@ -39,8 +39,12 @@ test('custom loops use exact beats independently of meter', () => {
   assert.equal(fiveBeats.stepsPerLoop, 20);
   const sevenBeatsOfEighths = normalizeSession({ beatsPerBar: 7, beatUnit: 8, beatsInLoop: 7 });
   assert.equal(sevenBeatsOfEighths.stepsPerLoop, 14);
+  const elevenBeats = normalizeSession({ beatsPerBar: 3, beatUnit: 4, beatsInLoop: 11 });
+  assert.equal(elevenBeats.stepsPerLoop, 44);
   const thirteenBeats = normalizeSession({ beatsPerBar: 4, beatUnit: 4, beatsInLoop: 13 });
   assert.equal(thirteenBeats.stepsPerLoop, 52);
+  const seventeenBeats = normalizeSession({ beatsPerBar: 5, beatUnit: 8, beatsInLoop: 17 });
+  assert.equal(seventeenBeats.stepsPerLoop, 34);
   assert.ok(fiveBeats.tracks.every(track => track.steps.length === 20));
   assert.ok(fiveBeats.drumKit.slots.every(slot => slot.steps.length === 20));
 });
