@@ -108,7 +108,8 @@ export class BioacousticAudioEngine {
       if (JSON.stringify(parameters) === JSON.stringify(voice.parameters)) continue;
       const buffer = this.#bufferFor({ objectId: voice.objectId, parameters });
       const elapsed = Math.max(0, time - voice.when);
-      const offset = Math.min(elapsed, Math.max(0, buffer.duration - 0.002));
+      const bufferDuration = Number(buffer.duration) || (buffer.length / Math.max(1, buffer.sampleRate));
+      const offset = Math.min(elapsed, Math.max(0, bufferDuration - 0.002));
       const source = this.context.createBufferSource();
       const gain = this.context.createGain();
       source.buffer = buffer;
