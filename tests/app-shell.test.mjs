@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('versions the offline cache when adding the drum editor modules', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v18/);
+  assert.match(serviceWorker, /insectarium-iphone-v19/);
 });
 
 test('pre-caches the DSP and editor modules required by the application shell', () => {

@@ -4,8 +4,21 @@ const clamp = (value, min, max, fallback) => {
 };
 const enabled = value => value === true;
 
+const FX_ORDER = Object.freeze(['eq', 'compressor', 'reverb', 'delay']);
+
+function normalizeFxOrder(value) {
+  const requested = Array.isArray(value) ? value : FX_ORDER;
+  const order = [];
+  for (const key of requested) {
+    if (FX_ORDER.includes(key) && !order.includes(key)) order.push(key);
+  }
+  for (const key of FX_ORDER) if (!order.includes(key)) order.push(key);
+  return order;
+}
+
 export function createDefaultFxStrip() {
   return {
+    order: [...FX_ORDER],
     eq: {
       enabled: false, highpassHz: 25, lowShelfHz: 120, lowShelfDb: 0,
       lowMidFreq: 250, lowMidGainDb: 0, lowMidQ: 1,
@@ -27,6 +40,7 @@ export function normalizeFxStrip(input) {
   const eq = part('eq'); const compressor = part('compressor'); const reverb = part('reverb'); const delay = part('delay'); const limiter = part('limiter');
   const division = ['1/2', '1/4', '1/8', '1/16', '1/8D', '1/8T', '1/16T'].includes(delay.division) ? delay.division : defaults.delay.division;
   return {
+    order: normalizeFxOrder(source.order),
     eq: {
       enabled: enabled(eq.enabled),
       highpassHz: clamp(eq.highpassHz, 20, 1000, defaults.eq.highpassHz),

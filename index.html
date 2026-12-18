@@ -33,7 +33,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="it">Italiano</option>
           </select>
         </label>
-        <button class="manual-link" id="manualLink" type="button" data-help-ignore="true" data-i18n="header.manual">MANUAL</button>
+        <button class="manual-link" id="manualLink" type="button" data-help-ignore="true" data-i18n-aria-label="manual.open" aria-label="Abrir manual"><span class="manual-link-label" data-i18n="header.manual">MANUAL</span><span class="manual-link-short" aria-hidden="true">M</span></button>
       </div>
       <div class="version-chip">FIELD UNIT <span>01</span></div>
     </header>
@@ -55,6 +55,10 @@
       <div class="meter-wrap control-block">
         <label for="beatsPerBar" data-i18n="transport.meter">METER</label>
         <div class="meter-control"><select id="beatsPerBar" aria-label="Beats per bar"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select><span>/</span><select id="beatUnit" aria-label="Beat unit"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></div>
+      </div>
+      <div class="loop-wrap control-block">
+        <label for="loopBars">LOOP</label>
+        <div class="loop-control"><select id="loopBars" aria-label="Loop length in bars"><option value="1">1 BAR</option><option value="2">2 BARS</option><option value="4">4 BARS</option><option value="8">8 BARS</option></select></div>
       </div>
       <div class="swing-wrap control-block">
         <div class="control-label"><label for="swing" data-i18n="transport.swing">SWING</label><output id="swingValue">0%</output></div>
@@ -141,7 +145,7 @@
       </div>
     </section>
 
-    <section class="drum-kit-panel panel" aria-labelledby="drumKitTitle">
+    <section class="drum-kit-panel panel" id="drumKitPanel" aria-labelledby="drumKitTitle">
       <div class="drum-kit-heading">
         <div><span class="eyebrow">KIT COMPOSITION / 02.4</span><h2 id="drumKitTitle" data-i18n="kit.title">DRUM KIT SEQUENCER</h2><p>Dez peças independentes · padrões sincronizados à métrica · choke groups reais.</p></div>
         <div class="drum-kit-meta" id="drumKitMeta">10 PIECES / 16 STEPS</div>
@@ -167,6 +171,20 @@
         </div>
       </div>
       <p class="drum-kit-note">Os passos são disparados pelo mesmo relógio de áudio do sequenciador. CLOSED HAT e OPEN HAT compartilham o grupo HITHAT por padrão; personalize grupos quando quiser criar outros cortes articulatórios.</p>
+    </section>
+
+    <section class="matrix-panel panel" id="matrixPanel">
+      <div class="section-heading">
+        <div><span class="eyebrow">SEQUENCER</span><h1>PATTERN MATRIX</h1></div>
+        <div class="matrix-heading-tools"><div class="matrix-meta" id="matrixMeta">8 VOICES <i>/</i> 16 STEPS <i>/</i> 4/4</div><div class="track-management"><button class="btn btn-quiet" id="addTrackBtn" type="button" data-i18n="matrix.add">＋ TRACK</button><button class="btn btn-quiet" id="duplicateTrackBtn" type="button" data-i18n="matrix.duplicate">DUPLICATE</button><button class="btn btn-quiet btn-remove-track" id="removeTrackBtn" type="button" data-i18n="matrix.remove">− REMOVE</button></div></div>
+      </div>
+      <div class="matrix-scroll">
+        <div class="matrix-grid" id="matrixGrid">
+<div class="matrix-head" id="matrixHead"><span>VOICE</span></div>
+          <div id="trackRows"></div>
+        </div>
+      </div>
+      <div class="matrix-footer"><span><b class="legend-dot active-dot"></b> ACTIVE STEP</span><span><b class="legend-dot muted-dot"></b> EMPTY STEP</span><span id="currentStepLabel">STEP —</span></div>
     </section>
 
     <section class="rhythm-study-panel panel" aria-labelledby="rhythmStudyTitle">
@@ -204,19 +222,7 @@
       <div class="bioacoustic-footer"><label for="bioacousticDuration" data-i18n="bio.duration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
     </section>
 
-    <section class="matrix-panel panel">
-      <div class="section-heading">
-        <div><span class="eyebrow">SEQUENCER</span><h1>PATTERN MATRIX</h1></div>
-        <div class="matrix-heading-tools"><div class="matrix-meta" id="matrixMeta">8 VOICES <i>/</i> 16 STEPS <i>/</i> 4/4</div><div class="track-management"><button class="btn btn-quiet" id="addTrackBtn" type="button" data-i18n="matrix.add">＋ TRACK</button><button class="btn btn-quiet" id="duplicateTrackBtn" type="button" data-i18n="matrix.duplicate">DUPLICATE</button><button class="btn btn-quiet btn-remove-track" id="removeTrackBtn" type="button" data-i18n="matrix.remove">− REMOVE</button></div></div>
-      </div>
-      <div class="matrix-scroll">
-        <div class="matrix-grid" id="matrixGrid">
-<div class="matrix-head" id="matrixHead"><span>VOICE</span></div>
-          <div id="trackRows"></div>
-        </div>
-      </div>
-      <div class="matrix-footer"><span><b class="legend-dot active-dot"></b> ACTIVE STEP</span><span><b class="legend-dot muted-dot"></b> EMPTY STEP</span><span id="currentStepLabel">STEP —</span></div>
-    </section>
+    
 
     <section class="inspector panel">
       <div class="inspector-head">
@@ -335,6 +341,7 @@
         <div class="mixer-meter-meta"><span>PEAK HOLD <output id="mixerPeakHold">−120 dBFS</output></span><span>RMS <output id="mixerRms">−120 dBFS</output></span><button class="btn btn-quiet" id="resetPeakHoldBtn" type="button" data-i18n="mixer.reset">RESET HOLD</button><button class="btn btn-quiet" id="speakerTestBtn" type="button" title="Emite um tom curto diretamente na saída do iPhone">TEST SPEAKER</button></div>
         <small>Sample peak / RMS · dBFS. Não é medidor true-peak ITU. LIMITER: <span id="mixerLimiterMode">NOT INITIALIZED</span></small>
       </div>
+      <div class="signal-flow-map" id="signalFlowMap" aria-label="Live audio signal routing"></div>
       <div class="fx-module-grid" id="fxModuleGrid" aria-label="Channel strip effects"></div>
       <p class="mixer-footnote">EQ e compressor em série; reverb e delay em sends paralelos. O limiter usa look-ahead quando AudioWorklet está disponível; o fallback é um compressor de segurança, não um brickwall limiter.</p>
     </section>

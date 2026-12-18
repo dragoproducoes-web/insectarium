@@ -194,3 +194,45 @@ test('session normalization repairs duplicate track IDs so independent channel s
   assert.notEqual(normalized.tracks[1].id, 'collision');
   assert.notEqual(normalized.tracks[2].id, normalized.tracks[1].id);
 });
+
+
+test('loopBars controls the total loop independently from the time signature', async () => {
+  const { maxLoopBarsForMeter } = await import('../src/core.js');
+  assert.equal(maxLoopBarsForMeter(4, 4), 8);
+  assert.equal(maxLoopBarsForMeter(16, 2), 1);
+  for (const loopBars of [1, 2, 4, 8]) {
+    const session = normalizeSession({ beatsPerBar: 4, beatUnit: 4, loopBars });
+    assert.equal(session.loopBars, loopBars);
+    assert.equal(session.stepsPerLoop, 16 * loopBars);
+    assert.equal(session.stepsPerBar, 16 * loopBars);
+    assert.ok(session.tracks.every(track => track.steps.length === 16 * loopBars));
+    assert.ok(session.drumKit.slots.every(slot => slot.steps.length === 16 * loopBars));
+  }
+});
+
+test('loop length respects the 128-step ceiling and legacy sessions default to one bar', async () => {
+  const { maxLoopBarsForMeter } = await import('../src/core.js');
+  const capped = normalizeSession({ beatsPerBar: 16, beatUnit: 2, loopBars: 8 });
+  assert.equal(maxLoopBarsForMeter(16, 2), 1);
+  assert.equal(capped.loopBars, 1);
+  assert.equal(capped.stepsPerLoop, 128);
+  const legacy = normalizeSession({ version: 4, beatsPerBar: 4, beatUnit: 4 });
+  assert.equal(legacy.loopBars, 1);
+  assert.equal(legacy.stepsPerLoop, 16);
+});
+
+test('changing loopBars preserves existing track and drum steps while extending the loop', () => {
+  const session = createDefaultSession();
+  session.tracks[0].steps[0] = true;
+  session.tracks[0].steps[15] = true;
+  session.drumKit.slots[0].steps[15] = true;
+  const expanded = normalizeSession({ ...session, loopBars: 2 });
+  assert.equal(expanded.tracks[0].steps.length, 32);
+  assert.equal(expanded.tracks[0].steps[0], true);
+  assert.equal(expanded.tracks[0].steps[15], true);
+  assert.equal(expanded.tracks[0].steps[16], false);
+  assert.equal(expanded.drumKit.slots[0].steps[15], true);
+  const shortened = normalizeSession({ ...expanded, loopBars: 1 });
+  assert.equal(shortened.tracks[0].steps.length, 16);
+  assert.equal(shortened.tracks[0].steps[15], true);
+});

@@ -40,8 +40,10 @@ test('each synth track routes through its own FX strip into the master bus', asy
   assert.ok(strip);
   assert.equal(strip.output.connections[0], audio.masterFxInput);
   await audio.auditionTrack(session.tracks[0]);
-  const voiceDestination = audio.trackStrips.get(session.tracks[0].id).input;
-  assert.ok(context.nodes.some(node => node.connections.includes(voiceDestination)), 'the voice output must connect to its own channel strip input');
+  const trackBus = audio.trackBuses.get(session.tracks[0].id);
+  assert.ok(trackBus, 'track owns a persistent live output bus');
+  assert.equal(trackBus.panner.connections[0], strip.input, 'the live panner feeds the track FX strip');
+  assert.ok(context.nodes.some(node => node.connections.includes(trackBus.input)), 'the voice output must connect to the live track bus');
   audio.destroy();
 });
 
@@ -97,4 +99,51 @@ test('init builds track FX strips for a session loaded before the first audio ge
     if (previous === undefined) delete globalThis.AudioContext;
     else globalThis.AudioContext = previous;
   }
+});
+
+
+test('track level and pan buses update live when a session is changed', () => {
+  const audio = new InsectariumAudio();
+  const context = new FakeContext();
+  audio.ctx = context;
+  audio.masterGain = new FakeNode();
+  audio.masterFxInput = new FakeNode();
+  const session = createDefaultSession();
+  audio.setSession(session);
+  const track = session.tracks[0];
+  const bus = audio.trackBuses.get(track.id);
+  assert.ok(bus, 'each track has a persistent live gain/pan bus');
+  track.volume = 0.31;
+  track.params.velocity = 0.42;
+  track.params.pan = 0.65;
+  audio.setSession(session);
+  assert.ok(Math.abs(bus.gain.gain.value - 0.1302) < 1e-9);
+  assert.equal(bus.panner.pan.value, 0.65);
+  audio.destroy();
+});
+
+
+test('active synth oscillator pitch and filter cutoff respond while the note is still sounding', async () => {
+  const audio = new InsectariumAudio();
+  const context = new FakeContext();
+  audio.ctx = context;
+  audio.masterGain = new FakeNode();
+  audio.masterFxInput = new FakeNode();
+  const session = createDefaultSession();
+  const track = session.tracks[0];
+  track.engine = 'TONE';
+  track.params.frequency = 110;
+  audio.setSession(session);
+  await audio.auditionTrack(track);
+  const oscillator = context.nodes.find(node => node.trackVoiceOscillator);
+  const filter = context.nodes.find(node => node.trackVoiceFilter);
+  assert.ok(oscillator && filter, 'synth voice exposes live oscillator and filter controls');
+  track.params.frequency = 220;
+  track.params.filterCutoff = 7200;
+  track.params.filterResonance = 0.4;
+  audio.setSession(session);
+  assert.equal(oscillator.frequency.value, 220);
+  assert.equal(filter.frequency.value, 7200);
+  assert.equal(filter.Q.value, 7.2);
+  audio.destroy();
 });

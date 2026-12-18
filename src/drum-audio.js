@@ -106,7 +106,7 @@ export class DrumAudioEngine {
       panner.connect(destination);
     } else gain.connect(destination);
 
-    const voice = { source, gain, panner, when, chokeGroup: slot.chokeGroup || null, active: true };
+    const voice = { source, gain, panner, slotId: String(slot.id), when, chokeGroup: slot.chokeGroup || null, active: true };
     this.activeVoices.add(voice);
     source.onended = () => this.#removeVoice(voice);
     try { source.start(when); } catch (error) { this.#removeVoice(voice); throw error; }
@@ -117,6 +117,31 @@ export class DrumAudioEngine {
       this.chokeGroups.get(voice.chokeGroup).add(voice);
     }
     return voice;
+  }
+
+  updateSlotMix(slotId, level, pan) {
+    if (!this.context) return 0;
+    const id = String(slotId);
+    const safeLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    const safePan = Math.max(-1, Math.min(1, Number(pan) || 0));
+    const time = this.context.currentTime || 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (!voice.active || voice.slotId !== id) continue;
+      const gain = voice.gain.gain;
+      gain.cancelScheduledValues?.(time);
+      if (typeof gain.setTargetAtTime === 'function') gain.setTargetAtTime(safeLevel, time, 0.015);
+      else if (typeof gain.setValueAtTime === 'function') gain.setValueAtTime(safeLevel, time);
+      else gain.value = safeLevel;
+      if (voice.panner?.pan) {
+        voice.panner.pan.cancelScheduledValues?.(time);
+        if (typeof voice.panner.pan.setTargetAtTime === 'function') voice.panner.pan.setTargetAtTime(safePan, time, 0.015);
+        else if (typeof voice.panner.pan.setValueAtTime === 'function') voice.panner.pan.setValueAtTime(safePan, time);
+        else voice.panner.pan.value = safePan;
+      }
+      updated += 1;
+    }
+    return updated;
   }
 
   stopAll(when = this.context?.currentTime ?? 0) {

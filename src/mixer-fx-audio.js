@@ -54,111 +54,179 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
   const nodes = [];
   const input = makeNode(context, () => context.createGain(), 'strip-input', nodes);
   const output = makeNode(context, () => context.createGain(), 'strip-output', nodes);
-  const eqDry = makeNode(context, () => context.createGain(), 'eq-dry', nodes);
-  const eqWet = makeNode(context, () => context.createGain(), 'eq-wet', nodes);
-  const eqMerge = makeNode(context, () => context.createGain(), 'eq-merge', nodes);
-  const filterRoles = [
-    ['highpass', 'eq-highpass'], ['lowshelf', 'eq-low-shelf'], ['peaking', 'eq-peaking-low-mid'],
-    ['peaking', 'eq-peaking-mid'], ['peaking', 'eq-peaking-high-mid'], ['highshelf', 'eq-high-shelf'], ['lowpass', 'eq-lowpass'],
-  ];
-  const filters = filterRoles.map(([type, role]) => {
-    const filter = makeNode(context, () => context.createBiquadFilter(), role, nodes);
-    filter.type = type;
-    return filter;
-  });
-  input.connect(eqDry); eqDry.connect(eqMerge);
-  input.connect(filters[0]);
-  for (let index = 0; index < filters.length - 1; index += 1) filters[index].connect(filters[index + 1]);
-  filters.at(-1).connect(eqWet); eqWet.connect(eqMerge);
 
-  const compressor = makeNode(context, () => context.createDynamicsCompressor(), 'compressor', nodes);
-  const makeup = makeNode(context, () => context.createGain(), 'makeup', nodes);
-  eqMerge.connect(compressor); compressor.connect(makeup);
-  const dryGain = makeNode(context, () => context.createGain(), 'dry-gain', nodes);
-  makeup.connect(dryGain); dryGain.connect(output);
+  const stageKeys = ['eq', 'compressor', 'reverb', 'delay'];
+  const stages = {};
 
-  const reverbSend = makeNode(context, () => context.createGain(), 'reverb-send', nodes);
-  const preDelay = makeNode(context, () => context.createDelay(0.2), 'reverb-pre-delay', nodes);
-  const convolver = makeNode(context, () => context.createConvolver(), 'convolver', nodes);
-  const damping = makeNode(context, () => context.createBiquadFilter(), 'reverb-damping', nodes);
-  const reverbWet = makeNode(context, () => context.createGain(), 'reverb-wet', nodes);
-  damping.type = 'lowpass';
-  makeup.connect(reverbSend); reverbSend.connect(preDelay); preDelay.connect(convolver); convolver.connect(damping); damping.connect(reverbWet); reverbWet.connect(output);
+  // EQ: parallel dry path and seven-band filter path.
+  {
+    const stageInput = makeNode(context, () => context.createGain(), 'fx-stage-eq-input', nodes);
+    const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-eq-output', nodes);
+    const dry = makeNode(context, () => context.createGain(), 'eq-dry', nodes);
+    const wet = makeNode(context, () => context.createGain(), 'eq-wet', nodes);
+    const merge = makeNode(context, () => context.createGain(), 'eq-merge', nodes);
+    const roles = [
+      ['highpass', 'eq-highpass'], ['lowshelf', 'eq-low-shelf'], ['peaking', 'eq-peaking-low-mid'],
+      ['peaking', 'eq-peaking-mid'], ['peaking', 'eq-peaking-high-mid'], ['highshelf', 'eq-high-shelf'], ['lowpass', 'eq-lowpass'],
+    ];
+    const filters = roles.map(([type, role]) => {
+      const filter = makeNode(context, () => context.createBiquadFilter(), role, nodes);
+      filter.type = type;
+      return filter;
+    });
+    stageInput.connect(dry); dry.connect(merge);
+    stageInput.connect(filters[0]);
+    for (let i = 0; i < filters.length - 1; i += 1) filters[i].connect(filters[i + 1]);
+    filters.at(-1).connect(wet); wet.connect(merge); merge.connect(stageOutput);
+    stages.eq = { input: stageInput, output: stageOutput, nodes: [dry, wet, merge, ...filters], filters, dry, wet };
+  }
 
-  const delaySend = makeNode(context, () => context.createGain(), 'delay-send', nodes);
-  const delay = makeNode(context, () => context.createDelay(3.1), 'delay-line', nodes);
-  const feedbackFilter = makeNode(context, () => context.createBiquadFilter(), 'delay-feedback-filter', nodes);
-  const feedback = makeNode(context, () => context.createGain(), 'delay-feedback', nodes);
-  const delayWet = makeNode(context, () => context.createGain(), 'delay-wet', nodes);
-  feedbackFilter.type = 'lowpass';
-  makeup.connect(delaySend); delaySend.connect(delay); delay.connect(feedbackFilter); feedbackFilter.connect(feedback); feedback.connect(delay);
-  delay.connect(delayWet); delayWet.connect(output);
-  if (destination) output.connect(destination);
+  // Compressor: a genuine insert stage with a transparent bypass path.
+  {
+    const stageInput = makeNode(context, () => context.createGain(), 'fx-stage-compressor-input', nodes);
+    const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-compressor-output', nodes);
+    const dry = makeNode(context, () => context.createGain(), 'dry-gain', nodes);
+    const wet = makeNode(context, () => context.createGain(), 'compressor-wet', nodes);
+    const merge = makeNode(context, () => context.createGain(), 'compressor-merge', nodes);
+    const compressor = makeNode(context, () => context.createDynamicsCompressor(), 'compressor', nodes);
+    const makeup = makeNode(context, () => context.createGain(), 'makeup', nodes);
+    stageInput.connect(dry); dry.connect(merge);
+    stageInput.connect(compressor); compressor.connect(makeup); makeup.connect(wet); wet.connect(merge); merge.connect(stageOutput);
+    stages.compressor = { input: stageInput, output: stageOutput, nodes: [dry, wet, merge, compressor, makeup], dry, wet, compressor, makeup };
+  }
 
+  // Reverb: dry insert path plus a wet convolution branch.
+  {
+    const stageInput = makeNode(context, () => context.createGain(), 'fx-stage-reverb-input', nodes);
+    const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-reverb-output', nodes);
+    const dry = makeNode(context, () => context.createGain(), 'reverb-dry', nodes);
+    const merge = makeNode(context, () => context.createGain(), 'reverb-merge', nodes);
+    const send = makeNode(context, () => context.createGain(), 'reverb-send', nodes);
+    const preDelay = makeNode(context, () => context.createDelay(0.2), 'reverb-pre-delay', nodes);
+    const convolver = makeNode(context, () => context.createConvolver(), 'convolver', nodes);
+    const damping = makeNode(context, () => context.createBiquadFilter(), 'reverb-damping', nodes);
+    const wet = makeNode(context, () => context.createGain(), 'reverb-wet', nodes);
+    damping.type = 'lowpass';
+    stageInput.connect(dry); dry.connect(merge);
+    stageInput.connect(send); send.connect(preDelay); preDelay.connect(convolver); convolver.connect(damping); damping.connect(wet); wet.connect(merge);
+    merge.connect(stageOutput);
+    stages.reverb = { input: stageInput, output: stageOutput, nodes: [dry, merge, send, preDelay, convolver, damping, wet], dry, merge, send, preDelay, convolver, damping, wet };
+  }
+
+  // Delay: dry insert path plus a tempo-aware feedback branch.
+  {
+    const stageInput = makeNode(context, () => context.createGain(), 'fx-stage-delay-input', nodes);
+    const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-delay-output', nodes);
+    const dry = makeNode(context, () => context.createGain(), 'delay-dry', nodes);
+    const merge = makeNode(context, () => context.createGain(), 'delay-merge', nodes);
+    const send = makeNode(context, () => context.createGain(), 'delay-send', nodes);
+    const delay = makeNode(context, () => context.createDelay(3.1), 'delay-line', nodes);
+    const feedbackFilter = makeNode(context, () => context.createBiquadFilter(), 'delay-feedback-filter', nodes);
+    const feedback = makeNode(context, () => context.createGain(), 'delay-feedback', nodes);
+    const wet = makeNode(context, () => context.createGain(), 'delay-wet', nodes);
+    feedbackFilter.type = 'lowpass';
+    stageInput.connect(dry); dry.connect(merge);
+    stageInput.connect(send); send.connect(delay);
+    delay.connect(feedbackFilter); feedbackFilter.connect(feedback); feedback.connect(delay);
+    delay.connect(wet); wet.connect(merge); merge.connect(stageOutput);
+    stages.delay = { input: stageInput, output: stageOutput, nodes: [dry, merge, send, delay, feedbackFilter, feedback, wet], dry, merge, send, delay, feedbackFilter, feedback, wet };
+  }
+
+  const orderedStages = order => order.map(key => stages[key]);
   let current = normalizeFxStrip(config);
+  let currentOrder = [...current.order];
   let disposed = false;
   let impulseKey = '';
   let currentBpm = Math.max(40, Math.min(240, Number(bpm) || 120));
+
+  const reconnectOrder = order => {
+    const normalized = normalizeFxStrip({ ...current, order }).order;
+    try { input.disconnect(); } catch { /* already disconnected */ }
+    for (const key of stageKeys) {
+      try { stages[key].output.disconnect(); } catch { /* already disconnected */ }
+    }
+    let previous = input;
+    for (const stage of orderedStages(normalized)) {
+      previous.connect(stage.input);
+      previous = stage.output;
+    }
+    previous.connect(output);
+    currentOrder = normalized;
+    current.order = [...normalized];
+    return [...normalized];
+  };
+
+  const setOrder = order => {
+    if (disposed) throw new Error('Cannot reorder a disposed FX strip.');
+    return reconnectOrder(order);
+  };
 
   const update = (nextConfig, nextBpm = currentBpm) => {
     if (disposed) throw new Error('Cannot update a disposed FX strip.');
     current = normalizeFxStrip(nextConfig);
     currentBpm = Math.max(40, Math.min(240, Number(nextBpm) || 120));
+    if (current.order.join('|') !== currentOrder.join('|')) reconnectOrder(current.order);
+
     const eq = current.eq;
-    smooth(eqDry.gain, eq.enabled ? 0 : 1, context);
-    smooth(eqWet.gain, eq.enabled ? 1 : 0, context);
+    smooth(stages.eq.dry.gain, eq.enabled ? 0 : 1, context);
+    smooth(stages.eq.wet.gain, eq.enabled ? 1 : 0, context);
     const eqParams = [
       [eq.highpassHz, 0.707], [eq.lowShelfHz, eq.lowShelfDb], [eq.lowMidFreq, eq.lowMidGainDb, eq.lowMidQ],
       [eq.midFreq, eq.midGainDb, eq.midQ], [eq.highMidFreq, eq.highMidGainDb, eq.highMidQ],
       [eq.highShelfHz, eq.highShelfDb], [eq.lowpassHz, 0.707],
     ];
-    filters.forEach((filter, index) => {
+    stages.eq.filters.forEach((filter, index) => {
       const [frequency, gain, q] = eqParams[index];
-      const nyquistSafeFrequency = Math.min(frequency, (Number(context.sampleRate) || 44100) * 0.45);
-      smooth(filter.frequency, nyquistSafeFrequency, context);
+      const safeFrequency = Math.min(frequency, (Number(context.sampleRate) || 44100) * 0.45);
+      smooth(filter.frequency, safeFrequency, context);
       if (filter.gain) smooth(filter.gain, eq.enabled ? gain : 0, context);
       if (filter.Q) smooth(filter.Q, q ?? 0.707, context);
     });
 
     const comp = current.compressor;
-    smooth(compressor.threshold, comp.enabled ? comp.thresholdDb : 0, context);
-    smooth(compressor.ratio, comp.enabled ? comp.ratio : 1, context);
-    smooth(compressor.attack, comp.enabled ? comp.attackMs / 1000 : 0.003, context);
-    smooth(compressor.release, comp.enabled ? comp.releaseMs / 1000 : 0.25, context);
-    smooth(compressor.knee, comp.enabled ? comp.kneeDb : 0, context);
-    smooth(makeup.gain, comp.enabled ? dbToGain(comp.makeupDb) : 1, context);
+    smooth(stages.compressor.dry.gain, comp.enabled ? 0 : 1, context);
+    smooth(stages.compressor.wet.gain, comp.enabled ? 1 : 0, context);
+    smooth(stages.compressor.compressor.threshold, comp.enabled ? comp.thresholdDb : 0, context);
+    smooth(stages.compressor.compressor.ratio, comp.enabled ? comp.ratio : 1, context);
+    smooth(stages.compressor.compressor.attack, comp.enabled ? comp.attackMs / 1000 : 0.003, context);
+    smooth(stages.compressor.compressor.release, comp.enabled ? comp.releaseMs / 1000 : 0.25, context);
+    smooth(stages.compressor.compressor.knee, comp.enabled ? comp.kneeDb : 0, context);
+    smooth(stages.compressor.makeup.gain, comp.enabled ? dbToGain(comp.makeupDb) : 1, context);
 
     const rev = current.reverb;
     const revActive = rev.enabled && rev.mix > 0;
     const key = `${rev.decaySeconds}:${rev.damping}:${context.sampleRate}`;
     if (revActive && key !== impulseKey) {
-      convolver.buffer = createReverbImpulse(context, rev.decaySeconds, rev.damping);
-      convolver.normalize = false; // The procedural IR is energy-normalized above.
+      stages.reverb.convolver.buffer = createReverbImpulse(context, rev.decaySeconds, rev.damping);
+      stages.reverb.convolver.normalize = false;
       impulseKey = key;
     }
-    smooth(reverbSend.gain, revActive ? 1 : 0, context);
-    smooth(preDelay.delayTime, rev.preDelayMs / 1000, context);
-    smooth(damping.frequency, 18000 - rev.damping * 15000, context);
-    smooth(reverbWet.gain, revActive ? Math.sin(rev.mix * Math.PI / 2) : 0, context);
+    smooth(stages.reverb.dry.gain, 1, context);
+    smooth(stages.reverb.send.gain, revActive ? 1 : 0, context);
+    smooth(stages.reverb.preDelay.delayTime, rev.preDelayMs / 1000, context);
+    smooth(stages.reverb.damping.frequency, 18000 - rev.damping * 15000, context);
+    smooth(stages.reverb.wet.gain, revActive ? Math.sin(rev.mix * Math.PI / 2) : 0, context);
 
     const del = current.delay;
     const delayActive = del.enabled && del.mix > 0;
-    smooth(delaySend.gain, delayActive ? 1 : 0, context);
-    const beats = ({ '1/2': 2, '1/4': 1, '1/8': 0.5, '1/16': 0.25, '1/8D': 0.75, '1/8T': 1 / 3, '1/16T': 1 / 6 })[del.division] || 0.5;
+    smooth(stages.delay.dry.gain, 1, context);
+    smooth(stages.delay.send.gain, delayActive ? 1 : 0, context);
+    const beats = ({ '1/1': 4, '1/2': 2, '1/4': 1, '1/8': 0.5, '1/16': 0.25, '1/8D': 0.75, '1/8T': 1 / 3, '1/16T': 1 / 6 })[del.division] || 0.5;
     const delaySeconds = del.sync ? (60 / currentBpm) * beats : del.timeMs / 1000;
-    smooth(delay.delayTime, delaySeconds, context);
-    smooth(feedback.gain, delayActive ? del.feedback : 0, context);
-    smooth(feedbackFilter.frequency, Math.min(del.toneHz, (Number(context.sampleRate) || 44100) * 0.45), context);
-    smooth(delayWet.gain, delayActive ? Math.sin(del.mix * Math.PI / 2) : 0, context);
+    smooth(stages.delay.delay.delayTime, Math.min(3, delaySeconds), context);
+    smooth(stages.delay.feedback.gain, delayActive ? del.feedback : 0, context);
+    smooth(stages.delay.feedbackFilter.frequency, Math.min(del.toneHz, (Number(context.sampleRate) || 44100) * 0.45), context);
+    smooth(stages.delay.wet.gain, delayActive ? Math.sin(del.mix * Math.PI / 2) : 0, context);
     return current;
   };
 
-  update(config);
   const strip = {
     input, output, nodes,
     update,
-    getReduction: () => Number(compressor.reduction) || 0,
-    getConfig: () => normalizeFxStrip(current),
+    setOrder,
+    getOrder: () => [...currentOrder],
+    getReduction: () => Number(stages.compressor.compressor.reduction) || 0,
+    getConfig: () => ({ ...normalizeFxStrip(current), order: [...currentOrder] }),
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -167,5 +235,8 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
       }
     },
   };
+  output.connect(destination || context.destination);
+  reconnectOrder(currentOrder);
+  update(config);
   return strip;
 }

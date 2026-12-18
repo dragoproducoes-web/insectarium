@@ -1,4 +1,4 @@
-import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, MAX_TRACKS } from './core.js';
+import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
 import { InsectariumStore } from './storage.js';
@@ -40,6 +40,7 @@ let bioacousticState = { id: 'cricket-rail', parameters: createBioacousticParame
 let selectedSoundBankId = 'biopunkprei';
 let selectedSoundPatchId = 'biopunkprei-chitin-pulse';
 let soundBankMacroValues = {};
+let activeSoundBankTarget = null;
 let selectedMixerChannel = null;
 let selectedRhythmStudyId = RHYTHM_STUDIES[0].id;
 let mixerMeterFrame = null;
@@ -344,10 +345,29 @@ function clearSequencer() {
   showToast(i18n.t('transport.cleared'));
 }
 
+function syncLoopBarsControl() {
+  const select = $('#loopBars');
+  if (!select) return;
+  const maximum = maxLoopBarsForMeter(session.beatsPerBar, session.beatUnit);
+  for (const option of select.options) {
+    const allowed = Number(option.value) <= maximum;
+    option.disabled = !allowed;
+    option.hidden = !allowed;
+  }
+  select.value = String(session.loopBars);
+}
+
 function changeMeter() {
-  session = normalizeSession({ ...session, beatsPerBar: Number($('#beatsPerBar').value), beatUnit: Number($('#beatUnit').value) });
+  session = normalizeSession({
+    ...session,
+    beatsPerBar: Number($('#beatsPerBar').value),
+    beatUnit: Number($('#beatUnit').value),
+    loopBars: Number($('#loopBars').value || session.loopBars),
+  });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
-  $('#beatsPerBar').value = String(session.beatsPerBar); $('#beatUnit').value = String(session.beatUnit);
+  $('#beatsPerBar').value = String(session.beatsPerBar);
+  $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
 }
@@ -395,12 +415,12 @@ function renderMatrix() {
   const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;
   for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {
     const step = document.createElement('span');
-    step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;
+    step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}${stepIndex % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
     step.dataset.step = String(stepIndex); step.textContent = String(stepIndex + 1).padStart(2,'0');
     header.append(step);
   }
   $('#matrixGrid').style.setProperty('--step-count', String(session.stepsPerBar));
-  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerBar} STEPS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.loopBars} BARS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
   $('#removeTrackBtn').disabled = session.tracks.length <= 1;
   $('#addTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
   $('#duplicateTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
@@ -426,7 +446,7 @@ function renderMatrix() {
     voiceCell.append(name, mute); row.append(voiceCell);
     track.steps.forEach((active, stepIndex) => {
       const step = document.createElement('button');
-      step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;
+      step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}${stepIndex % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
       step.textContent = active ? '●' : '·';
       step.dataset.track = String(trackIndex); step.dataset.step = String(stepIndex);
       step.setAttribute('aria-label', `${track.name}, passo ${stepIndex + 1}, ${active ? 'ativo' : 'inativo'}`);
@@ -456,6 +476,83 @@ function selectTrack(index) {
   selectedTrack = Math.max(0, Math.min(session.tracks.length - 1, index));
   renderMatrix();
   updateInspector();
+  renderSoundBankBrowser();
+}
+
+function renderSignalFlowMap() {
+  const host = $('#signalFlowMap');
+  if (!host) return;
+  host.replaceChildren();
+  const target = mixerTarget();
+  const order = Array.isArray(target?.order) ? target.order : ['eq', 'compressor', 'reverb', 'delay'];
+  const channel = selectedMixerChannel;
+  const isMaster = channel === 'master';
+  const isDrum = channel === 'drum';
+  const selectedTrackForMap = selectedMixerChannel.startsWith('track:')
+    ? session.tracks.find(track => track.id === selectedMixerChannel.slice(6))
+    : null;
+  const sourceType = selectedTrackForMap?.source?.type || 'synth';
+  let sourceLabel = sourceType === 'bioacoustic' ? 'BIOACOUSTIC OBJECT' : sourceType === 'drum' ? 'DRUM SOURCE' : 'SYNTH VOICE';
+  let levelLabel = 'TRACK LEVEL + PAN';
+  if (isDrum) { sourceLabel = '10 KIT VOICES'; levelLabel = 'DRUM BUS'; }
+  if (isMaster) { sourceLabel = 'MASTER SUM'; levelLabel = 'MASTER INPUT'; }
+
+  const makeNode = (title, description, className = '') => {
+    const node = document.createElement('div');
+    node.className = `signal-flow-node ${className}`.trim();
+    const strong = document.createElement('strong'); strong.textContent = title;
+    const small = document.createElement('small'); small.textContent = description;
+    node.append(strong, small);
+    return node;
+  };
+  const makeArrow = () => {
+    const arrow = document.createElement('span'); arrow.className = 'signal-flow-arrow'; arrow.textContent = '→'; arrow.setAttribute('aria-hidden', 'true'); return arrow;
+  };
+
+  const header = document.createElement('div');
+  header.className = 'signal-flow-heading';
+  const title = document.createElement('strong'); title.textContent = 'LIVE SIGNAL PATH';
+  const note = document.createElement('small'); note.textContent = 'A ordem abaixo é a ordem real dos insert stages deste canal.';
+  header.append(title, note); host.append(header);
+
+  const chain = document.createElement('div');
+  chain.className = 'signal-flow-chain';
+  chain.append(makeNode(sourceLabel, isMaster ? 'soma dos buses de pista e bateria' : isDrum ? 'kick · snare · hats · toms · percussion' : 'síntese · granular · fonte de bateria · objeto bioacústico', 'signal-source'));
+  chain.append(makeArrow());
+  chain.append(makeNode(levelLabel, isMaster ? 'entrada do processamento master' : isDrum ? 'nível e panorama por golpe / slot' : 'fader e panorama contínuos da pista', 'signal-level'));
+
+  for (let index = 0; index < order.length; index += 1) {
+    const key = order[index];
+    const module = FX_MODULES.find(item => item.key === key);
+    if (!module) continue;
+    chain.append(makeArrow());
+    const stage = makeNode(module.title, target[key]?.enabled ? 'ACTIVE · insert stage' : 'BYPASS · dry path', target[key]?.enabled ? 'signal-active' : 'signal-bypass');
+    const controls = document.createElement('div'); controls.className = 'signal-stage-actions';
+    const up = document.createElement('button'); up.type = 'button'; up.textContent = '↑'; up.title = `Mover ${module.title} para cima`; up.setAttribute('aria-label', up.title); up.dataset.signalMove = key; up.dataset.direction = '-1'; up.disabled = index === 0;
+    const down = document.createElement('button'); down.type = 'button'; down.textContent = '↓'; down.title = `Mover ${module.title} para baixo`; down.setAttribute('aria-label', down.title); down.dataset.signalMove = key; down.dataset.direction = '1'; down.disabled = index === order.length - 1;
+    controls.append(up, down); stage.append(controls); chain.append(stage);
+  }
+  chain.append(makeArrow());
+  if (!isMaster) {
+    const masterConfig = session.masterFx || { order: ['eq', 'compressor', 'reverb', 'delay'] };
+    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'compressor', 'reverb', 'delay'];
+    chain.append(makeArrow());
+    chain.append(makeNode('MASTER SUM', 'soma após o channel strip selecionado', 'signal-destination'));
+    for (const key of masterOrder) {
+      const module = FX_MODULES.find(item => item.key === key);
+      if (!module) continue;
+      chain.append(makeArrow());
+      chain.append(makeNode(`MASTER · ${module.title}`, masterConfig[key]?.enabled ? 'ACTIVE · master insert' : 'BYPASS · dry path', masterConfig[key]?.enabled ? 'signal-active' : 'signal-bypass'));
+    }
+  }
+  chain.append(makeArrow());
+  if (isMaster) chain.append(makeNode('MASTER FADER', 'nível global após os insert FX', 'signal-level'));
+  else chain.append(makeNode('MASTER FADER', 'nível global de saída', 'signal-level'));
+  chain.append(makeArrow());
+  chain.append(makeNode('LIMITER · FIXED FINAL SAFETY', 'estágio de proteção final · não reordenável', 'signal-fixed'));
+  chain.append(makeArrow());
+  chain.append(makeNode('DEVICE OUTPUT', 'saída física / rota de mídia do navegador', 'signal-destination'));
+  host.append(chain);
 }
 
 function mixerTarget() {
@@ -488,8 +585,11 @@ function renderMixerPanel() {
   select.value = selectedMixerChannel;
   const target = mixerTarget();
   const grid = $('#fxModuleGrid'); grid.replaceChildren();
-  for (const module of FX_MODULES) {
-    if (module.key === 'limiter' && selectedMixerChannel !== 'master') continue;
+  const visibleModuleOrder = [...(target.order || ['eq', 'compressor', 'reverb', 'delay'])];
+  if (selectedMixerChannel === 'master') visibleModuleOrder.push('limiter');
+  for (const key of visibleModuleOrder) {
+    const module = FX_MODULES.find(item => item.key === key);
+    if (!module) continue;
     const card = document.createElement('article'); card.className = `fx-module fx-${module.key}`;
     const header = document.createElement('div'); header.className = 'fx-module-header';
     const title = document.createElement('div'); title.className = 'fx-module-title';
@@ -527,6 +627,7 @@ function renderMixerPanel() {
     card.append(controls); grid.append(card);
   }
   syncDelayControlState();
+  renderSignalFlowMap();
 }
 
 function applyMixerControl(input) {
@@ -545,6 +646,7 @@ function applyMixerControl(input) {
   } else return;
   audio.updateFxStrip(mixerChannelKey(), target);
   syncDelayControlState();
+  renderSignalFlowMap();
   queueSave();
 }
 
@@ -552,6 +654,20 @@ function bindMixerControls() {
   $('#mixerChannelSelect').addEventListener('change', () => { selectedMixerChannel = $('#mixerChannelSelect').value; renderMixerPanel(); });
   $('#fxModuleGrid').addEventListener('input', event => { if (event.target.matches('[data-fx-path]')) applyMixerControl(event.target); });
   $('#fxModuleGrid').addEventListener('change', event => { if (event.target.matches('[data-fx-enabled], [data-fx-path][type=checkbox], select[data-fx-path]')) applyMixerControl(event.target); });
+  $('#signalFlowMap').addEventListener('click', event => {
+    const button = event.target.closest('[data-signal-move]');
+    if (!button || button.disabled) return;
+    const target = mixerTarget();
+    const order = [...(target?.order || ['eq', 'compressor', 'reverb', 'delay'])];
+    const from = order.indexOf(button.dataset.signalMove);
+    const to = from + Number(button.dataset.direction);
+    if (from < 0 || to < 0 || to >= order.length) return;
+    [order[from], order[to]] = [order[to], order[from]];
+    target.order = order;
+    audio.updateFxStrip(mixerChannelKey(), target);
+    renderSignalFlowMap();
+    queueSave();
+  });
   $('#resetPeakHoldBtn').addEventListener('click', () => { audio.resetPeakHold(); renderMixerMeter(); });
 }
 
@@ -742,6 +858,7 @@ function bindControls() {
   $('#removeTrackBtn').addEventListener('click', removeSelectedTrack);
   $('#beatsPerBar').addEventListener('change', changeMeter);
   $('#beatUnit').addEventListener('change', changeMeter);
+  $('#loopBars').addEventListener('change', changeMeter);
   for (const id of ['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']) {
     $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
   }
@@ -1220,6 +1337,7 @@ function syncSessionControls() {
   $('#bpm').value = session.bpm;
   $('#beatsPerBar').value = String(session.beatsPerBar);
   $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
   $('#swing').value = session.swing;
   $('#swingValue').textContent = `${session.swing}%`;
   $('#master').value = Math.round(session.master * 100);
@@ -1424,7 +1542,8 @@ function renderDrumKitMatrix() {
   for (let index = 0; index < stepCount; index += 1) {
     const cell = document.createElement('span');
     cell.textContent = String(index + 1).padStart(2, '0');
-    if (index % stepsPerBeat === 0) cell.className = 'beat-start';
+    if (index % stepsPerBeat === 0) cell.classList.add('beat-start');
+    if (index % session.stepsPerMeasure === 0) cell.classList.add('bar-start');
     header.append(cell);
   }
   host.append(header);
@@ -1440,7 +1559,7 @@ function renderDrumKitMatrix() {
     for (const cellData of rowData.cells) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `drum-kit-step${cellData.active ? ' is-active' : ''}${cellData.index % stepsPerBeat === 0 ? ' beat-start' : ''}`;
+      button.className = `drum-kit-step${cellData.active ? ' is-active' : ''}${cellData.index % stepsPerBeat === 0 ? ' beat-start' : ''}${cellData.index % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
       button.dataset.kitStep = String(cellData.index);
       button.dataset.kitSlot = rowData.id;
       button.setAttribute('aria-label', `${rowData.voice} step ${cellData.index + 1}`);
@@ -1449,7 +1568,7 @@ function renderDrumKitMatrix() {
     }
     host.append(row);
   }
-  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.loopBars} BARS / ${session.beatsPerBar}/${session.beatUnit}`;
   syncDrumKitMixer();
 }
 
@@ -1599,13 +1718,17 @@ function bindDrumKitControls() {
     if (select) selectDrumKitSlot(select.dataset.kitSelect);
   });
   $('#drumKitLevel').addEventListener('input', () => {
-    selectedDrumKitSlot().level = Number($('#drumKitLevel').value);
-    $('#drumKitLevelValue').textContent = `${Math.round(selectedDrumKitSlot().level * 100)}%`;
+    const slot = selectedDrumKitSlot();
+    slot.level = Number($('#drumKitLevel').value);
+    audio.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
+    $('#drumKitLevelValue').textContent = `${Math.round(slot.level * 100)}%`;
     queueSave();
   });
   $('#drumKitPan').addEventListener('input', () => {
-    selectedDrumKitSlot().pan = Number($('#drumKitPan').value);
-    $('#drumKitPanValue').textContent = Number(selectedDrumKitSlot().pan).toFixed(2);
+    const slot = selectedDrumKitSlot();
+    slot.pan = Number($('#drumKitPan').value);
+    audio.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
+    $('#drumKitPanValue').textContent = Number(slot.pan).toFixed(2);
     queueSave();
   });
   $('#drumKitChokeGroup').addEventListener('change', () => {
@@ -1847,6 +1970,62 @@ function selectedSoundBankPatch() {
   return getBankPatch(selectedSoundBankId, selectedSoundPatchId);
 }
 
+function applyLiveSoundBankMacros(patch) {
+  const active = activeSoundBankTarget;
+  if (!active || active.patchId !== patch.id || active.kind !== patch.kind) return false;
+  if (active.trackId && active.trackId !== selected().id) return false;
+  const rendered = applyPatchMacros(patch, soundBankMacroValues);
+  if (patch.kind === 'track') {
+    const track = session.tracks.find(item => item.id === active.trackId);
+    if (!track) return false;
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload') continue;
+      let sourceValue = rendered;
+      for (const part of parts) sourceValue = sourceValue?.[part];
+      let destination = track;
+      for (const part of parts.slice(1, -1)) {
+        if (!destination[part] || typeof destination[part] !== 'object') destination[part] = {};
+        destination = destination[part];
+      }
+      destination[parts.at(-1)] = sourceValue;
+    }
+  } else if (patch.kind === 'bioacoustic') {
+    const track = session.tracks.find(item => item.id === active.trackId);
+    if (!track?.source?.parameters) return false;
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload' || parts[1] !== 'parameters') continue;
+      let value = rendered;
+      for (const part of parts) value = value?.[part];
+      track.source.parameters[parts.at(-1)] = value;
+    }
+  } else if (patch.kind === 'kit') {
+    const sourceSlots = rendered.payload?.slots || [];
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload' || parts[1] !== 'slots' || parts[2] !== '*') continue;
+      const nested = parts.slice(3);
+      for (const slot of session.drumKit.slots) {
+        const sourceSlot = sourceSlots.find(item => item.id === slot.id);
+        if (!sourceSlot) continue;
+        let value = sourceSlot;
+        for (const part of nested) value = value?.[part];
+        let destination = slot;
+        for (const part of nested.slice(0, -1)) {
+          if (!destination[part] || typeof destination[part] !== 'object') destination[part] = {};
+          destination = destination[part];
+        }
+        destination[nested.at(-1)] = value;
+      }
+    }
+  } else return false;
+  audio.setSession(session);
+  if (patch.kind === 'kit') syncDrumKitMixer();
+  queueSave();
+  return true;
+}
+
 function renderSoundBankBrowser() {
   const bank = getSoundBank(selectedSoundBankId);
   for (const button of $$('.sound-bank-tab')) {
@@ -1862,14 +2041,17 @@ function renderSoundBankBrowser() {
   if (!bank.patches.some(patch => patch.id === selectedSoundPatchId)) selectedSoundPatchId = bank.patches[0].id;
   patchSelect.value = selectedSoundPatchId;
   const patch = selectedSoundBankPatch();
-  soundBankMacroValues = getPatchMacroDefaults(patch);
+  if (activeSoundBankTarget?.patchId !== patch.id) soundBankMacroValues = getPatchMacroDefaults(patch);
   $('#soundBankPanel').classList.toggle('bank-biopunkprei', bank.id === 'biopunkprei');
   $('#soundBankPanel').classList.toggle('bank-dragon-fly', bank.id === 'dragon-fly');
   $('#soundBankKind').textContent = `${patch.kind.toUpperCase()} PATCH`;
   $('#soundBankPatchName').textContent = patch.preset.name.toUpperCase();
   $('#soundBankDescription').textContent = patch.description;
   $('#soundBankIdentity').textContent = `${bank.name.toUpperCase()} · ${bank.subtitle}`;
-  $('#soundBankLoadBtn').textContent = patch.kind === 'kit' ? 'LOAD KIT' : 'LOAD TO TRACK';
+  const liveOnSelection = activeSoundBankTarget?.patchId === patch.id
+    && (patch.kind === 'kit' || activeSoundBankTarget.trackId === selected().id);
+  $('#soundBankLoadBtn').textContent = liveOnSelection ? 'LIVE ON INSTRUMENT' : patch.kind === 'kit' ? 'LOAD KIT' : 'LOAD TO TRACK';
+  $('#soundBankLoadBtn').classList.toggle('is-live', liveOnSelection);
   const grid = $('#soundBankMacroGrid');
   grid.replaceChildren();
   for (const item of patch.macros) {
@@ -1883,6 +2065,7 @@ function renderSoundBankBrowser() {
     input.addEventListener('input', () => {
       soundBankMacroValues[item.id] = Number(input.value);
       output.textContent = Number(input.value).toFixed(2);
+      applyLiveSoundBankMacros(patch);
     });
     wrapper.append(top, input); grid.append(wrapper);
   }
@@ -1979,6 +2162,7 @@ function applySelectedSoundPatch() {
         tracks: session.tracks.map((track, index) => index === selectedTrack ? next : track),
       });
       audio.setSession(session); renderMatrix(); updateInspector(); queueSave();
+      activeSoundBankTarget = { patchId: patch.id, kind: 'track', trackId: session.tracks[selectedTrack].id };
     } else if (preset.kind === 'kit') {
       if (!window.confirm(`Substituir o DRUM KIT atual por "${preset.name}"? As dez linhas de bateria serão alteradas.`)) return;
       if (patch.meter) {
@@ -1986,7 +2170,7 @@ function applySelectedSoundPatch() {
         syncSessionControls();
       }
       session.drumKit = kitFromPreset(preset, session.stepsPerBar);
-      audio.setSession(session); $('#drumKitName').value = preset.name; selectedDrumKitSlotId = 'kick';
+      audio.setSession(session); activeSoundBankTarget = { patchId: patch.id, kind: 'kit' }; $('#drumKitName').value = preset.name; selectedDrumKitSlotId = 'kick';
       loadKitSlotIntoDrumEditor(); renderDrumKitMatrix(); queueSave();
     } else if (preset.kind === 'bioacoustic') {
       const current = selected();
@@ -1997,12 +2181,14 @@ function applySelectedSoundPatch() {
       });
       session = normalizeSession(session);
       audio.setSession(session); renderMatrix(); updateInspector(); queueSave();
+      activeSoundBankTarget = { patchId: patch.id, kind: 'bioacoustic', trackId: current.id };
       bioacousticPreview.stop();
       bioacousticState = { id: preset.payload.objectId, parameters: { ...preset.payload.parameters } };
       renderBioacousticLab();
     } else {
       throw new TypeError(`Tipo de patch não suportado: ${preset.kind}.`);
     }
+    renderSoundBankBrowser();
     showToast(preset.kind === 'kit' ? `DRUM KIT LOADED · ${preset.name}` : `TRACK PATCH LOADED · ${preset.name}`);
   } catch (error) { showToast(`Não foi possível carregar o patch: ${error.message}`); }
 }

@@ -29,7 +29,7 @@ test('flat strip has a unity dry path and zero wet returns', () => {
   const context = new FakeContext();
   const destination = new Node('destination');
   const strip = createFxStrip(context, createDefaultFxStrip(), destination);
-  assert.equal(strip.input.connections.length, 2);
+  assert.equal(strip.input.connections.length, 1, 'the outer input enters the first ordered insert stage');
   assert.equal(strip.output.connections[0], destination);
   assert.equal(strip.nodes.find(node => node.fxRole === 'dry-gain').gain.value, 1);
   assert.equal(strip.nodes.find(node => node.fxRole === 'reverb-wet').gain.value, 0);
@@ -92,4 +92,25 @@ test('tempo-synced half-note delay stays inside the node maximum at the slowest 
   const strip = createFxStrip(context, config, null, { bpm: 40 });
   const delay = strip.nodes.find(node => node.fxRole === 'delay-line');
   assert.equal(delay.delayTime.value, 3);
+});
+
+
+test('reordering FX stages reconnects the real graph without recreating DSP nodes', () => {
+  const context = new FakeContext();
+  const destination = new Node('destination');
+  const strip = createFxStrip(context, createDefaultFxStrip(), destination);
+  const stageInput = key => strip.nodes.find(node => node.fxRole === `fx-stage-${key}-input`);
+  const stageOutput = key => strip.nodes.find(node => node.fxRole === `fx-stage-${key}-output`);
+  const count = context.nodes.length;
+  assert.ok(stageInput('eq').connections.length > 0, 'EQ stage has an internal DSP path');
+  assert.equal(strip.output.connections[0], destination, 'the final ordered stage reaches the channel destination');
+  strip.setOrder(['delay', 'eq', 'compressor', 'reverb']);
+  assert.equal(strip.getOrder()[0], 'delay');
+  assert.ok(strip.input.connections.includes(stageInput('delay')));
+  assert.ok(stageOutput('delay').connections.includes(stageInput('eq')));
+  assert.ok(stageOutput('eq').connections.includes(stageInput('compressor')));
+  assert.ok(stageOutput('compressor').connections.includes(stageInput('reverb')));
+  assert.ok(stageOutput('reverb').connections.includes(strip.output));
+  assert.equal(context.nodes.length, count, 'reordering must not recreate DSP nodes');
+  assert.equal(strip.getConfig().order[0], 'delay');
 });
