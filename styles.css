@@ -732,3 +732,6 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 .step-header.bar-start, .step.bar-start, .drum-kit-header .bar-start, .drum-kit-step.bar-start { border-left:2px solid rgba(183,214,143,.82); }
 .step.bar-start { box-shadow:inset 2px 0 rgba(183,214,143,.55); }
 .signal-flow-arrow { flex-direction:row; }
+
+
+.sound-bank-load-btn.is-live { border-color:rgba(120,200,176,.8); color:var(--teal); background:rgba(120,200,176,.08); }
