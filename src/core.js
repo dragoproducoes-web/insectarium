@@ -2,7 +2,7 @@ export const ENGINES = ['PULSE', 'TONE', 'NOISE', 'FM', 'ADD', 'SUB', 'GRANULAR'
 export const HARMONIC_PROFILES = ['Natural', 'Odd', 'Even', 'Bell', 'Formant', 'Inharmonic'];
 export const MAX_TRACKS = 32;
 export const BEAT_UNITS = [2, 4, 8, 16];
-import { getScale } from './music-theory.js';
+import { getScale, generatePitchOffsets } from './music-theory.js';
 import { createDefaultDrumKit, normalizeDrumKit } from './drum-kit.js';
 import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
 import { DRUM_FACTORY_PRESETS, DRUM_VOICES, normalizeDrumParameters } from './drums.js';
@@ -191,8 +191,14 @@ export function createNewTrack(index, stepCount = 16) {
 
 export function createDefaultSession() {
   const stepsPerBar = 16;
+  const globalPitch = normalizePitchSettings();
+  const tracks = DEFAULT_TRACKS.map((track, index) => normalizeTrack({
+    ...track,
+    steps: Array.from({ length: stepsPerBar }, (_, step) => track.steps.includes(step)),
+  }, index, stepsPerBar));
+  for (const track of tracks) track.stepPitches = generatePitchOffsets(globalPitch, stepsPerBar, Math.random);
   return {
-    version: 4,
+    version: 5,
     bpm: 112,
     swing: 0,
     master: 0.8,
@@ -203,14 +209,11 @@ export function createDefaultSession() {
     stepsPerMeasure: stepsPerBar,
     stepsPerLoop: stepsPerBar,
     stepsPerBar,
-    tracks: DEFAULT_TRACKS.map((track, index) => normalizeTrack({
-      ...track,
-      steps: Array.from({ length: stepsPerBar }, (_, step) => track.steps.includes(step)),
-    }, index, stepsPerBar)),
+    tracks,
     drumKit: createDefaultDrumKit(stepsPerBar),
     drumFx: createDefaultFxStrip(),
     masterFx: createDefaultFxStrip(),
-    globalPitch: normalizePitchSettings(),
+    globalPitch,
   };
 }
 
@@ -229,7 +232,7 @@ export function normalizeSession(input) {
   const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
   const usedTrackIds = new Set();
   const tracks = importedTracks.slice(0, MAX_TRACKS).map((track, index) => {
-    const normalized = normalizeTrack(track, index, stepsPerBar, { migrateLegacyDefaults });
+    const normalized = normalizeTrack(track, index, stepsPerLoop, { migrateLegacyDefaults });
     const baseId = normalized.id;
     let uniqueId = baseId;
     let suffix = 2;
@@ -238,8 +241,16 @@ export function normalizeSession(input) {
     usedTrackIds.add(uniqueId);
     return normalized;
   });
+  const globalPitch = normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {});
+  if (!source.globalPitch) {
+    for (const track of tracks) {
+      if (track.source?.type !== 'drum' || Object.hasOwn(track.source?.parameters || {}, 'pitch')) {
+        track.stepPitches = generatePitchOffsets(globalPitch, stepsPerLoop, Math.random);
+      }
+    }
+  }
   return {
-    version: 4,
+    version: 5,
     bpm: Math.round(clamp(source.bpm ?? fallback.bpm, 40, 240)),
     swing: clamp(source.swing ?? 0, 0, 49),
     master: clamp(source.master ?? fallback.master, 0, 1),
@@ -254,7 +265,7 @@ export function normalizeSession(input) {
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),
-    globalPitch: normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {}),
+    globalPitch,
   };
 }
 
