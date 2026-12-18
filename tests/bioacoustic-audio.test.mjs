@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BioacousticAudioEngine } from '../src/bioacoustic-audio.js';
+import { createBioacousticParameters } from '../src/bioacoustics.js';
 
 class Param { constructor(value = 0) { this.value = value; this.events = []; } setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); } linearRampToValueAtTime(value, time) { this.value = value; this.events.push(['linear', value, time]); } cancelScheduledValues(time) { this.events.push(['cancel', time]); } }
 class Node { constructor() { this.connections = []; this.disconnected = false; } connect(target) { this.connections.push(target); return target; } disconnect() { this.disconnected = true; } }
@@ -80,7 +81,7 @@ test('active bioacoustic voice pitch responds to live frequency changes', () => 
 test('global scale changes retune active bioacoustic track voices', () => {
   const context = new Context();
   const engine = new BioacousticAudioEngine({ context, destination: context.destination });
-  engine.schedule({ id: 'bio-track', stepIndex: 0, objectId: 'cricket-rail', parameters: { frequency: 220, duration: 0.8 }, level: 0.8, pan: 0 }, 2.1);
+  engine.schedule({ id: 'bio-track', stepIndex: 0, objectId: 'cricket-rail', parameters: { ...createBioacousticParameters('cricket-rail'), frequency: 220 }, level: 0.8, pan: 0 }, 2.1);
   const updated = engine.updateVoicePitch('bio-track', [69]);
   assert.equal(updated, 1);
   const voice = [...engine.activeVoices][0];
