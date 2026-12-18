@@ -660,9 +660,18 @@ function bindHelpAndLanguageControls() {
   quickHelpController = new QuickHelpController({
     root: document,
     getLanguage: () => i18n.language,
-    onHelp: item => {
+    onHelp: (item, target) => {
       if (title) title.textContent = item.title;
       if (description) description.textContent = item.description;
+      if (target && panel) {
+        const rect = target.getBoundingClientRect();
+        const width = Math.min(330, window.innerWidth - 20);
+        const left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left + rect.width / 2 - width / 2));
+        const estimatedHeight = panel.offsetHeight || 104;
+        const top = rect.bottom + estimatedHeight + 12 < window.innerHeight ? rect.bottom + 8 : Math.max(10, rect.top - estimatedHeight - 8);
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+      }
     },
     onModeChange: enabled => {
       toggle?.setAttribute('aria-pressed', String(enabled));
@@ -673,11 +682,17 @@ function bindHelpAndLanguageControls() {
       if (enabled) {
         if (title) title.textContent = i18n.t('help.title');
         if (description) description.textContent = i18n.t('help.active');
+        const rect = toggle?.getBoundingClientRect?.();
+        if (rect && panel) { panel.style.left = `${Math.max(10, Math.min(window.innerWidth - 340, rect.left))}px`; panel.style.top = `${Math.min(window.innerHeight - 110, rect.bottom + 8)}px`; }
       }
     },
   });
   toggle?.addEventListener('click', () => quickHelpController?.setEnabled(!quickHelpController.enabled));
   $('#quickHelpCloseBtn')?.addEventListener('click', () => quickHelpController?.setEnabled(false));
+  const manualDialog = $('#manualDialog');
+  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
+  $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
+  manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
   const manualDialog = $('#manualDialog');
   $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
   $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
