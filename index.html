@@ -183,10 +183,10 @@
         <label id="trackSourceVoiceField" for="trackSourceVoice" class="hidden" data-i18n="track.voice">VOICE / OBJECT<select id="trackSourceVoice"></select></label>
         <p id="trackSourceHelp" role="status">SYNTH · frequência, envelope, espectro e granular da pista selecionada.</p>
       </div>
-      <nav class="tabs" role="tablist" aria-label="Voice controls" data-synth-only>
-        <button class="tab active" data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
-        <button class="tab" data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
-        <button class="tab" data-tab="granular" role="tab" aria-selected="false" data-i18n="tabs.granular">GRANULAR / FIELD AUDIO</button>
+      <nav class="tabs" role="tablist" aria-label="Voice and composition theory controls">
+        <button class="tab active" data-synth-only data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
+        <button class="tab" data-synth-only data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
+        <button class="tab" data-synth-only data-tab="granular" role="tab" aria-selected="false" data-i18n="tabs.granular">GRANULAR / FIELD AUDIO</button>
         <button class="tab" data-tab="pitch" role="tab" aria-selected="false" data-i18n="tabs.pitch">PITCH / THEORY</button>
       </nav>
       <div class="tab-panel" id="voicePanel">
@@ -245,7 +245,7 @@
           <button class="btn btn-render" id="renderBtn" type="button" data-i18n="granular.render">RENDER AMBIENCE ↗</button>
         </div>
       </div>
-    <div class="tab-panel hidden" id="pitchPanel" data-synth-only>
+    <div class="tab-panel hidden" id="pitchPanel">
         <div class="eyebrow pitch-panel-eyebrow" data-i18n="pitch.title">PITCH ORGANIZATION</div>
         <div class="pitch-mode-row">
           <div class="parameter"><div class="parameter-top"><label for="pitchMode" data-i18n="param.pitchMode">PITCH ORGANIZATION</label><button class="dice-btn" data-randomize="pitchMode" title="Randomizar modo" aria-label="Randomizar modo">⚄</button></div><select id="pitchMode"><option value="tonal">TONAL</option><option value="atonal">ATONAL</option></select></div>
