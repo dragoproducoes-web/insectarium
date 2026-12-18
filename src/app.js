@@ -266,7 +266,25 @@ function liveKey(trackId, controlKey) { return `${trackId}::${controlKey}`; }
 
 function updateLiveButtonStates() {
   const trackId = selected().id;
-  $$('[data-live-randomize]').forEach(button => {
+  $('[data-live-scope="source"]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `source:${button.dataset.liveControl}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  $('[data-live-scope="kit"]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `kit:${button.dataset.liveControl}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const sourceAll = $('#sourceParameterLiveAllBtn');
+  const sourceAllActive = liveRandomizers.has(liveKey(trackId, 'source:__ALL__'));
+  if (sourceAll) { sourceAll.classList.toggle('is-live', sourceAllActive); sourceAll.setAttribute('aria-pressed', String(sourceAllActive)); sourceAll.textContent = sourceAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  const kitAll = $('#kitPieceLiveAllBtn');
+  const kitAllActive = liveRandomizers.has(liveKey(selectedDrumKitSlotId, 'kit:__ALL__'));
+  if (kitAll) { kitAll.classList.toggle('is-live', kitAllActive); kitAll.setAttribute('aria-pressed', String(kitAllActive)); kitAll.textContent = kitAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  $('[data-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(trackId, button.dataset.liveRandomize));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
@@ -310,6 +328,24 @@ function tickLiveRandomizers() {
   const changed = new Set();
   let bioChanged = false;
   for (const [key, item] of liveRandomizers) {
+    if (item.scope === 'source') {
+      const track = session.tracks.find(candidate => candidate.id === item.trackId);
+      if (!track || !['drum','bioacoustic'].includes(track.source?.type)) { liveRandomizers.delete(key); continue; }
+      const ranges = sourceParameterRanges(track.source);
+      const keys = item.controlKey === '__ALL__' ? Object.keys(ranges) : [item.controlKey];
+      randomizeSourceParameters(keys, track.id);
+      changed.add(track.id);
+      continue;
+    }
+    if (item.scope === 'kit') {
+      const slot = session.drumKit.slots.find(candidate => candidate.id === item.slotId);
+      if (!slot) { liveRandomizers.delete(key); continue; }
+      const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+      const keys = item.controlKey === '__ALL__' ? Object.keys(ranges) : [item.controlKey];
+      randomizeKitPieceParameters(keys, slot.id);
+      changed.add('drum-kit');
+      continue;
+    }
     if (item.target === 'soundbank') {
       const patch = SOUND_BANKS.flatMap(bank => bank.patches).find(candidate => candidate.id === item.patchId);
       if (!patch || activeSoundBankTarget?.patchId !== item.patchId || activeSoundBankTarget.kind !== patch.kind
@@ -387,13 +423,44 @@ function restartLiveRandomizerTimer() {
   }
 }
 
-function toggleLiveRandomizer(controlKey) {
+function toggleLiveRandomizer(controlKey, scope = 'track', ownerId = null) {
+  if (scope === 'source' || scope === 'kit') {
+    const owner = ownerId || (scope === 'source' ? selected().id : selectedDrumKitSlotId);
+    const key = liveKey(owner, `${scope}:${controlKey}`);
+    const allKey = liveKey(owner, `${scope}:__ALL__`);
+    if (liveRandomizers.has(key)) liveRandomizers.delete(key);
+    else {
+      if (controlKey === '__ALL__') {
+        for (const [existingKey, item] of liveRandomizers) {
+          const sameOwner = scope === 'source' ? item.scope === 'source' && item.trackId === owner : item.scope === 'kit' && item.slotId === owner;
+          if (sameOwner) liveRandomizers.delete(existingKey);
+        }
+        liveRandomizers.set(allKey, scope === 'source'
+          ? { scope, trackId: owner, controlKey: '__ALL__' }
+          : { scope, slotId: owner, controlKey: '__ALL__' });
+      } else {
+        liveRandomizers.delete(allKey);
+        liveRandomizers.set(key, scope === 'source'
+          ? { scope, trackId: owner, controlKey }
+          : { scope, slotId: owner, controlKey });
+      }
+      const keys = controlKey === '__ALL__'
+        ? Object.keys(scope === 'source' ? sourceParameterRanges(session.tracks.find(track => track.id === owner)?.source) : DRUM_PARAMETER_RANGES[selectedDrumKitSlot()?.voice] || {})
+        : [controlKey];
+      if (scope === 'source') randomizeSourceParameters(keys, owner);
+      else randomizeKitPieceParameters(keys, owner);
+    }
+    updateLiveButtonStates();
+    restartLiveRandomizerTimer();
+    queueSave();
+    return;
+  }
   const track = selected();
   const key = liveKey(track.id, controlKey);
   if (liveRandomizers.has(key)) liveRandomizers.delete(key);
   else {
     if (controlKey === '__ALL__') {
-      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id) liveRandomizers.delete(existingKey);
+      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id && !item.scope) liveRandomizers.delete(existingKey);
     } else liveRandomizers.delete(liveKey(track.id, '__ALL__'));
     liveRandomizers.set(key, { trackId: track.id, controlKey });
     if (controlKey === '__ALL__') randomizeWholeTrackValues(track);
@@ -1102,6 +1169,8 @@ function bindControls() {
   });
   $('#randomizeTrackBtn').addEventListener('click', randomizeWholeTrack);
   $('#randomizeTrackLiveBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__'));
+  $('#sourceParameterLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'source', selected().id));
+  $('#kitPieceLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'kit', selectedDrumKitSlotId));
   $('#liveRate').addEventListener('change', restartLiveRandomizerTimer);
   $('#addTrackBtn').addEventListener('click', addTrack);
   $('#duplicateTrackBtn').addEventListener('click', duplicateSelectedTrack);
