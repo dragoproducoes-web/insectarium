@@ -8,7 +8,7 @@ const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 test('Pattern Matrix sits immediately beside Drum Kit Sequencer in page order', () => {
   const kit = html.indexOf('id="drumKitPanel"');
   const matrix = html.indexOf('id="matrixPanel"');
-  const nextSection = html.indexOf('<section', kit + 1);
+  const nextSection = html.indexOf('<section ', kit + 1);
   assert.ok(kit >= 0 && matrix >= 0, 'both sequencer panels have stable IDs');
   assert.equal(matrix, nextSection, 'Pattern Matrix must be the very next section after Drum Kit Sequencer');
 });
