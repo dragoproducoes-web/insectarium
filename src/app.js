@@ -1009,7 +1009,7 @@ function renderSelectedSourceParameters() {
     const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this source parameter'; dice.addEventListener('click', () => randomizeSourceParameter(key, track.id));
     const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.setAttribute('data-live-scope', 'source'); live.setAttribute('data-live-owner', track.id); live.setAttribute('data-live-control', key); live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'source', track.id));
     top.append(label, output, dice, live);
-    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'frequency' || key === 'pitch' || key === 'rate' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for track ${track.name}`);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'frequency' || key === 'pitch' ? '1' : key === 'rate' ? '0.1' : key === 'burstCount' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for track ${track.name}`);
     input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateSelectedSourceParameter(key, Number(input.value), track.id); });
     item.append(top, input); grid.append(item);
   }
@@ -1062,7 +1062,7 @@ function renderKitPieceEditor() {
     const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this kit piece parameter'; dice.addEventListener('click', () => randomizeKitPieceParameter(key, slot.id));
     const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.setAttribute('data-live-scope', 'kit'); live.setAttribute('data-live-owner', slot.id); live.setAttribute('data-live-control', key); live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'kit', slot.id));
     top.append(label, output, dice, live);
-    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'pitch' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for kit slot ${slot.id}`);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'pitch' || key === 'burstCount' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for kit slot ${slot.id}`);
     input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateKitPieceParameter(key, Number(input.value), slot.id); });
     item.append(top, input); grid.append(item);
   }
