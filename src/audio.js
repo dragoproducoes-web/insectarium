@@ -265,7 +265,10 @@ export class InsectariumAudio {
   setSession(session) {
     this.session = session;
     this.drumKit = session?.drumKit || null;
-    if (this.playing && Number.isFinite(session?.stepsPerBar) && this.nextStep >= session.stepsPerBar) this.nextStep = 0;
+    if (this.playing && Number.isFinite(session?.stepsPerLoop || session?.stepsPerBar)) {
+      const loopLength = session.stepsPerLoop || session.stepsPerBar;
+      this.nextStep = ((this.nextStep % loopLength) + loopLength) % loopLength;
+    }
     this.#syncFxStrips();
     if (this.masterGain) this.masterGain.gain.setTargetAtTime(session.master, this.ctx.currentTime, 0.015);
   }
