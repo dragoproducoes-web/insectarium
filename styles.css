@@ -758,3 +758,35 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 .bioacoustic-parameter-top { display:flex; align-items:center; gap:5px; }
 .bioacoustic-parameter-top label { margin-right:auto; min-width:0; }
 .bioacoustic-actions #bioacousticLiveAllBtn.is-live { color:#142018; background:var(--lime); border-color:var(--lime); }
+
+
+/* Unified instrument inspector below the sequencers */
+.source-parameter-panel, .kit-piece-editor { margin-top: 14px; }
+.source-parameter-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:16px; }
+.source-parameter-heading h2 { margin:4px 0 6px; font-size:clamp(1rem,2vw,1.35rem); letter-spacing:.04em; }
+.source-parameter-heading p, .source-parameter-note { margin:0; color:var(--muted); font-size:.78rem; line-height:1.5; }
+.source-parameter-actions, .sound-bank-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.source-parameter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 16px; }
+.source-parameter-control { min-width:0; padding:12px; border:1px solid var(--line); border-radius:9px; background:var(--panel-alt); }
+.source-parameter-top { display:flex; align-items:center; gap:7px; margin-bottom:10px; }
+.source-parameter-top label { flex:1; min-width:0; color:var(--text); font-size:.7rem; font-weight:700; letter-spacing:.04em; }
+.source-parameter-top output { color:var(--lime); font-size:.72rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.source-parameter-control input[type=range] { width:100%; min-width:0; accent-color:var(--lime); }
+.source-parameter-control .dice-btn, .source-parameter-control .live-btn { flex:0 0 auto; }
+.source-parameter-note { margin-top:12px; }
+.sound-bank-actions { justify-content:flex-end; }
+@media (max-width:900px) {
+  .source-parameter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .source-parameter-heading { flex-direction:column; }
+  .source-parameter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .source-parameter-control { padding:9px; }
+  .source-parameter-top { flex-wrap:wrap; gap:5px; }
+  .source-parameter-top label { flex-basis:100%; }
+  .source-parameter-actions { width:100%; }
+  .sound-bank-actions { justify-content:flex-start; }
+}
+@media (max-width:360px) {
+  .source-parameter-grid { grid-template-columns:1fr; }
+}
