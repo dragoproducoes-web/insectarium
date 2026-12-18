@@ -48,6 +48,11 @@ export function maxLoopBarsForMeter(beatsPerBar = 4, beatUnit = 4) {
   return LOOP_BAR_CHOICES.filter(bars => measureSteps * bars <= 128).at(-1) || 1;
 }
 
+export function maxBeatsInLoopForMeter(beatsPerBar = 4, beatUnit = 4) {
+  const stepsPerBeat = 16 / (BEAT_UNITS.includes(Number(beatUnit)) ? Number(beatUnit) : 4);
+  return Math.max(1, Math.floor(128 / stepsPerBeat));
+}
+
 function normalizeLoopBars(value, beatsPerBar, beatUnit) {
   const maximum = maxLoopBarsForMeter(beatsPerBar, beatUnit);
   const requested = Number(value);
@@ -55,6 +60,19 @@ function normalizeLoopBars(value, beatsPerBar, beatUnit) {
   const allowed = LOOP_BAR_CHOICES.filter(bars => bars <= maximum);
   return allowed.reduce((best, candidate) =>
     Math.abs(candidate - requested) < Math.abs(best - requested) ? candidate : best, allowed[0] || 1);
+}
+
+function normalizeBeatsInLoop(value, beatsPerBar, beatUnit, legacyLoopBars) {
+  const requested = Number(value);
+  const legacyBars = normalizeLoopBars(legacyLoopBars ?? 1, beatsPerBar, beatUnit);
+  const fallback = beatsPerBar * legacyBars;
+  return Math.round(clamp(Number.isFinite(requested) ? requested : fallback, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
+}
+
+function loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit) {
+  const bars = beatsInLoop / beatsPerBar;
+  return Number.isInteger(bars) && LOOP_BAR_CHOICES.includes(bars) && bars <= maxLoopBarsForMeter(beatsPerBar, beatUnit)
+    ? bars : 'custom';
 }
 
 export function randomizeParameterValue(key, rng = Math.random) {
@@ -176,6 +194,7 @@ export function createDefaultSession() {
     beatsPerBar: 4,
     beatUnit: 4,
     loopBars: 1,
+    beatsInLoop: 4,
     stepsPerMeasure: stepsPerBar,
     stepsPerLoop: stepsPerBar,
     stepsPerBar,
@@ -197,8 +216,9 @@ export function normalizeSession(input) {
   const beatUnitCandidate = Number(source.beatUnit ?? source.meter?.beatUnit ?? 4);
   const beatUnit = BEAT_UNITS.includes(beatUnitCandidate) ? beatUnitCandidate : 4;
   const stepsPerMeasure = stepsPerBarForMeter(beatsPerBar, beatUnit);
-  const loopBars = normalizeLoopBars(source.loopBars ?? 1, beatsPerBar, beatUnit);
-  const stepsPerLoop = Math.min(128, stepsPerMeasure * loopBars);
+  const beatsInLoop = normalizeBeatsInLoop(source.beatsInLoop, beatsPerBar, beatUnit, source.loopBars);
+  const loopBars = loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit);
+  const stepsPerLoop = Math.min(128, beatsInLoop * (16 / beatUnit));
   const stepsPerBar = stepsPerLoop;
   const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
   const usedTrackIds = new Set();
@@ -220,6 +240,7 @@ export function normalizeSession(input) {
     beatsPerBar,
     beatUnit,
     loopBars,
+    beatsInLoop,
     stepsPerMeasure,
     stepsPerLoop,
     stepsPerBar,
