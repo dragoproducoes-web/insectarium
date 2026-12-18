@@ -469,8 +469,7 @@ export class InsectariumAudio {
     envelope.gain.setValueAtTime(0.0001, when);
     envelope.gain.linearRampToValueAtTime(Math.max(0.0001, level), when + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-    if (pan) { pan.pan.setValueAtTime(params.pan, when); envelope.connect(pan); pan.connect(voiceGain); }
-    else envelope.connect(voiceGain);
+    envelope.connect(voiceGain);
     voiceGain.gain.value = 1;
     const channelInput = this.trackBuses.get(String(track.id))?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     voiceGain.connect(channelInput);
