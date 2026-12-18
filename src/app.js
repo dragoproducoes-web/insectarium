@@ -106,6 +106,26 @@ function populatePitchOptions() {
   $('#serialTransposition').replaceChildren(...Array.from({length:12},(_,i)=>new Option(String(i),String(i))));
 }
 
+function renderPitchClassMap() {
+  const host = $('#pitchClassMap');
+  if (!host) return;
+  const pitch = session.globalPitch || selected().pitch;
+  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));
+  const intervals = item?.intervals || Array.from({ length: 12 }, (_, index) => index);
+  const allowed = new Set(intervals.map(value => ((Math.round(value) + (pitch.mode === 'tonal' ? pitch.root : 0)) % 12 + 12) % 12));
+  if (pitch.mode === 'atonal' && pitch.method === 'serial') for (let note = 0; note < 12; note += 1) allowed.add(note);
+  host.replaceChildren();
+  PITCH_CLASS_NAMES.forEach((name, pc) => {
+    const chip = document.createElement('span');
+    chip.className = 'pitch-class-chip';
+    if (allowed.has(pc)) chip.classList.add('in-scale');
+    if (pitch.mode === 'tonal' && pc === pitch.root) chip.classList.add('tonic');
+    chip.textContent = name;
+    chip.setAttribute('aria-label', `${name}: ${pitch.mode === 'tonal' && pc === pitch.root ? 'tonic' : allowed.has(pc) ? 'in selected collection' : 'outside selected collection'}`);
+    host.append(chip);
+  });
+}
+
 function updatePitchVisibility() {
   const pitch = session.globalPitch || selected().pitch;
   const tonal = pitch.mode === 'tonal';
@@ -154,7 +174,7 @@ function syncPitchEditor() {
   $('#atonalCollection').value = pitch.collectionId;
   $('#serialForm').value = pitch.serialForm;
   $('#serialTransposition').value = String(pitch.transposition);
-  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis();
+  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
 }
 
 function syncPitchSettingsFromUI() {
