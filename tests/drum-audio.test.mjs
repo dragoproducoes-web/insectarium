@@ -17,7 +17,7 @@ class FakeNode {
 class FakeGain extends FakeNode { constructor() { super(); this.gain = new FakeParam(1); } }
 class FakePanner extends FakeNode { constructor() { super(); this.pan = new FakeParam(0); } }
 class FakeSource extends FakeNode {
-  constructor() { super(); this.starts = []; this.stops = []; }
+  constructor() { super(); this.starts = []; this.stops = []; this.playbackRate = new FakeParam(1); }
   start(time) { this.starts.push(time); }
   stop(time) { this.stops.push(time); }
 }
@@ -188,4 +188,15 @@ test('slot level and pan faders update voices that are already sounding', () => 
   engine.updateSlotMix('another-slot', 0.9, -0.8);
   assert.equal(voice.gain.gain.value, 0.25);
   assert.equal(voice.panner.pan.value, 0.6);
+});
+
+test('global scale changes retune active pitched drum-track voices', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination });
+  engine.schedule({ id: 'track-a', trackId: 'track-a', stepIndex: 0, voice: 'kick', parameters: { pitch: 220, decay: 0.3 }, level: 0.8, pan: 0 }, 2.1);
+  const updated = engine.updateTrackPitch('track-a', [69]);
+  assert.equal(updated, 1);
+  const voice = [...engine.activeVoices][0];
+  assert.equal(voice.source.playbackRate.value, 2);
+  engine.destroy();
 });
