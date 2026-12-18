@@ -838,6 +838,9 @@ async function ensureSourcesDecoded() {
 
 async function startPlayback() {
   try {
+    // Unlock Web Audio immediately in the PLAY gesture, before IndexedDB,
+    // sample decoding, or AudioWorklet setup can consume iOS activation.
+    await audio.primeFromGesture();
     await ensureSourcesDecoded();
     await audio.play(session);
     $('#playBtn').classList.add('is-playing');
