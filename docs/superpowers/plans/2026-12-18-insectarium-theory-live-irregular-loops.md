@@ -5,7 +5,8 @@
 **Spec:** `docs/superpowers/specs/2026-12-18-insectarium-theory-live-irregular-loops-design.md`  
 **Prompt mestre:** `docs/PROMPT_MESTRE_RESTAURACAO_TEORIA_LIVE_LOOPS_IRREGULARES.md`  
 **Branch:** `fix/insectarium-theory-live-irregular-loops`  
-**PR:** #20
+**PR:** #20 (merged)
+**Published commit:** `cf9cfad8b9e4f1447affa89367c5a7270a4e30f7`
 
 ## Restrições mantidas
 
@@ -69,8 +70,8 @@
 - [x] Preparar e validar o artefato GitHub Pages no workflow da PR.
 - [x] Revisar a ordem dos painéis, IDs duplicados, seleção e fontes de áudio.
 - [x] Registrar no documento de auditoria as limitações de 12-TET e de validação física.
-- [ ] Mesclar PR #20 em `main`.
-- [ ] Confirmar workflow Pages pós-merge e SHA publicado.
+- [x] Mesclar PR #20 em `main` (squash commit `cf9cfad8b9e4f1447affa89367c5a7270a4e30f7`).
+- [x] Confirmar workflow Pages pós-merge e SHA publicado.
 - [ ] Executar teste auditivo/físico em iPhone (fora do alcance do CI).
 
 ## Pontos de revisão
