@@ -107,7 +107,7 @@ function populatePitchOptions() {
 }
 
 function updatePitchVisibility() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   const tonal = pitch.mode === 'tonal';
   const serial = pitch.method === 'serial';
   $$('.pitch-tonal-only').forEach(node => node.classList.toggle('hidden', !tonal));
@@ -122,7 +122,7 @@ function updatePitchVisibility() {
 }
 
 function updateSerialDisplay() {
-  const row = selected().pitch.serialRow;
+  const row = (session.globalPitch || selected().pitch).serialRow;
   $('#serialRowDisplay').textContent = row?.length === 12 ? row.map(value => String(value).padStart(2,'0')).join(' · ') : 'NO ROW — GENERATE A NEW ROW';
   $('#serialPrimeForm').textContent = row?.length === 12 ? `PC SET PRIME FORM · [${primeForm(row).join(',')}]` : '';
 }
@@ -144,7 +144,7 @@ function updateSetAnalysis() {
 }
 
 function syncPitchEditor() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   $('#pitchMode').value = pitch.mode;
   $('#pitchRoot').value = String(pitch.root);
   $('#scaleSelect').value = pitch.scaleId;
@@ -158,7 +158,7 @@ function syncPitchEditor() {
 }
 
 function syncPitchSettingsFromUI() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || (session.globalPitch = { ...selected().pitch });
   pitch.mode = $('#pitchMode').value;
   pitch.root = Number($('#pitchRoot').value);
   pitch.scaleId = $('#scaleSelect').value;
@@ -176,18 +176,23 @@ function syncPitchSettingsFromUI() {
 function generateSelectedPitchSequence() {
   const track = selected();
   syncPitchSettingsFromUI();
-  if (track.pitch.mode === 'atonal' && track.pitch.method === 'serial' && track.pitch.serialRow.length !== 12) {
-    track.pitch.serialRow = createSerialRow(); updateSerialDisplay();
+  const pitch = session.globalPitch || track.pitch;
+  if (pitch.mode === 'atonal' && pitch.method === 'serial' && pitch.serialRow.length !== 12) {
+    pitch.serialRow = createSerialRow(); updateSerialDisplay();
   }
-  track.stepPitches = generatePitchOffsets(track.pitch, session.stepsPerBar, Math.random);
+  for (const lane of session.tracks) {
+    const hasPitchControl = lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch');
+    if (hasPitchControl) lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+  }
+  audio.setSession(session);
   queueSave();
-  showToast(`${track.name} · ${track.pitch.mode === 'tonal' ? 'TONAL' : track.pitch.method.toUpperCase()} PITCH SEQUENCE GENERATED`);
+  showToast('GLOBAL · ' + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
 }
 
 const PITCH_RANDOM_KEYS = new Set(['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']);
 
 function randomizePitchControl(track, key) {
-  const pitch = track.pitch;
+  const pitch = session.globalPitch || (session.globalPitch = { ...track.pitch });
   if (key === 'pitchMode') pitch.mode = Math.random() < 0.5 ? 'tonal' : 'atonal';
   else if (key === 'pitchRoot') pitch.root = Math.floor(Math.random() * 12);
   else if (key === 'scaleSelect') pitch.scaleId = randomChoice(SCALE_CATALOG).id;
@@ -198,7 +203,12 @@ function randomizePitchControl(track, key) {
   else if (key === 'serialForm') pitch.serialForm = randomChoice(['P','I','R','RI']);
   else if (key === 'serialTransposition') pitch.transposition = Math.floor(Math.random() * 12);
   if (pitch.method === 'serial' && pitch.serialRow?.length !== 12) pitch.serialRow = createSerialRow();
-  track.stepPitches = generatePitchOffsets(pitch, session.stepsPerBar, Math.random);
+  for (const lane of session.tracks) {
+    if (lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch')) {
+      lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+    }
+  }
+  audio.setSession(session);
 }
 
 function randomizeTrackControl(track, key) {
@@ -221,17 +231,7 @@ function randomizeWholeTrackValues(track) {
   track.params.harmonicProfile = randomChoice(['Natural','Odd','Even','Bell','Formant','Inharmonic']);
   track.engine = randomChoice(['PULSE','TONE','NOISE','FM','ADD','SUB','GRANULAR']);
   track.volume = 0.2 + Math.random() * 0.8;
-  track.pitch.mode = Math.random() < 0.55 ? 'tonal' : 'atonal';
-  track.pitch.root = Math.floor(Math.random() * 12);
-  track.pitch.scaleId = randomChoice(SCALE_CATALOG).id;
-  track.pitch.method = Math.random() < 0.5 ? 'serial' : 'modal';
-  track.pitch.collectionId = randomChoice(SCALE_CATALOG).id;
-  track.pitch.serialRow = createSerialRow();
-  track.pitch.octaveLow = 2 + Math.floor(Math.random() * 4);
-  track.pitch.octaveHigh = Math.max(track.pitch.octaveLow, track.pitch.octaveLow + Math.floor(Math.random() * (8 - track.pitch.octaveLow)));
-  track.pitch.serialForm = randomChoice(['P','I','R','RI']);
-  track.pitch.transposition = Math.floor(Math.random() * 12);
-  track.stepPitches = generatePitchOffsets(track.pitch, session.stepsPerBar, Math.random);
+  track.stepPitches = generatePitchOffsets(session.globalPitch || track.pitch, session.stepsPerLoop, Math.random);
 }
 
 function randomizeWholeTrack() {
@@ -879,8 +879,8 @@ function bindControls() {
     $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
   }
   $('#generatePitchBtn').addEventListener('click', generateSelectedPitchSequence);
-  $('#newSerialRowBtn').addEventListener('click', () => { selected().pitch.serialRow = createSerialRow(); updateSerialDisplay(); generateSelectedPitchSequence(); });
-  $('#clearPitchBtn').addEventListener('click', () => { selected().stepPitches = Array(session.stepsPerBar).fill(null); queueSave(); showToast('PITCH OVERRIDES CLEARED · BASE FREQUENCY ACTIVE'); });
+  $('#newSerialRowBtn').addEventListener('click', () => { (session.globalPitch || (session.globalPitch = { ...selected().pitch })).serialRow = createSerialRow(); updateSerialDisplay(); generateSelectedPitchSequence(); });
+  $('#clearPitchBtn').addEventListener('click', () => { for (const track of session.tracks) track.stepPitches = Array(session.stepsPerLoop).fill(null); generateSelectedPitchSequence(); showToast('GLOBAL PITCH REAPPLIED TO ALL PITCHED TRACKS'); });
   $('#trackVolume').addEventListener('input', () => {
     selected().volume = Number($('#trackVolume').value) / 100;
     $('#trackVolumeValue').textContent = `${$('#trackVolume').value}%`;
