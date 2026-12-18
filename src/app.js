@@ -1,7 +1,7 @@
 import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, maxBeatsInLoopForMeter, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, midiNoteToFrequency, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
-import { DJERIDUNG_DEFAULTS, normalizeDjeridungSettings } from './djeridung.js';
+import { createDjeridungControls } from './djeridung-ui.js';
 import { createPaletteController } from './palette.js';
 import { InsectariumStore } from './storage.js';
 import { clonePreset, createDrumKitPreset, createPreset, findPresetConflict, importPreset, serializePreset, upsertPreset } from './presets.js';
@@ -40,7 +40,6 @@ let presetItems = [];
 let drumEditorState = createDrumEditorState();
 let selectedDrumKitSlotId = 'kick';
 let bioacousticState = { id: 'cricket-rail', parameters: createBioacousticParameters('cricket-rail') };
-let djeridungSettings = normalizeDjeridungSettings(DJERIDUNG_DEFAULTS);
 let selectedSoundBankId = 'biopunkprei';
 let selectedSoundPatchId = 'biopunkprei-chitin-pulse';
 let soundBankMacroValues = {};
@@ -68,6 +67,16 @@ const audio = new InsectariumAudio({
     showToast(message);
     if (!audio.recording && audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
   },
+});
+
+const djeridungUI = createDjeridungControls({
+  root: document,
+  audio,
+  getSession: () => session,
+  pitchClassNames: PITCH_CLASS_NAMES,
+  midiNoteToFrequency,
+  constrainFrequencyToGlobalPitch,
+  showToast,
 });
 
 const PARAMETERS = {
@@ -1328,7 +1337,7 @@ function bindControls() {
   $('#rhythmStudySelect').addEventListener('change', () => { selectedRhythmStudyId = $('#rhythmStudySelect').value; renderRhythmStudy(); });
   $('#loadRhythmStudyBtn').addEventListener('click', loadSelectedRhythmStudy);
   bindBioacousticControls();
-  bindDjeridungControls();
+  djeridungUI.bind();
   $('#libraryBtn').addEventListener('click', openLibrary);
   $('#closeLibraryBtn').addEventListener('click', closeLibrary);
   $('#drawerBackdrop').addEventListener('click', closeLibrary);
@@ -1345,7 +1354,7 @@ function bindControls() {
   $('#renderBtn').addEventListener('click', renderAmbience);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      audio.stop(); audio.stopDjeridung(); setDjeridungUiStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
+      audio.stop(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
       if (audio.recording || audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
       if (isMicRecording) stopMicrophoneCapture().catch(error => showToast(error.message));
       setStatus('APP PAUSED · RETURN TO CONTINUE');
@@ -2968,7 +2977,7 @@ function bindBioacousticControls() {
 
 async function initialize() {
   paletteController.init();
-  renderDjeridungControls();
+  djeridungUI.render();
   populatePitchOptions();
   bindControls();
   try {
