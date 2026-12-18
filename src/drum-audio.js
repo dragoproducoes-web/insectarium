@@ -106,7 +106,7 @@ export class DrumAudioEngine {
       panner.connect(destination);
     } else gain.connect(destination);
 
-    const voice = { source, gain, panner, slotId: String(slot.id), when, chokeGroup: slot.chokeGroup || null, active: true };
+    const voice = { source, gain, panner, slotId: String(slot.id), trackId: String(slot.trackId || ''), stepIndex: Number.isInteger(slot.stepIndex) ? slot.stepIndex : null, renderedPitch: Number(slot.parameters?.pitch) || 440, when, chokeGroup: slot.chokeGroup || null, active: true };
     this.activeVoices.add(voice);
     source.onended = () => this.#removeVoice(voice);
     try { source.start(when); } catch (error) { this.#removeVoice(voice); throw error; }
@@ -139,6 +139,27 @@ export class DrumAudioEngine {
         else if (typeof voice.panner.pan.setValueAtTime === 'function') voice.panner.pan.setValueAtTime(safePan, time);
         else voice.panner.pan.value = safePan;
       }
+      updated += 1;
+    }
+    return updated;
+  }
+
+  updateTrackPitch(trackId, stepPitches = []) {
+    if (!this.context) return 0;
+    const id = String(trackId);
+    const time = this.context.currentTime || 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (!voice.active || voice.trackId !== id || !Number.isInteger(voice.stepIndex)) continue;
+      const midi = stepPitches[voice.stepIndex];
+      if (!Number.isFinite(midi) || !voice.source.playbackRate) continue;
+      const target = Math.max(20, Math.min(12000, 440 * (2 ** ((midi - 69) / 12))));
+      const ratio = Math.max(0.25, Math.min(4, target / Math.max(1, voice.renderedPitch)));
+      const param = voice.source.playbackRate;
+      param.cancelScheduledValues?.(time);
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(ratio, time, 0.02);
+      else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
+      else param.value = ratio;
       updated += 1;
     }
     return updated;
