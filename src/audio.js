@@ -528,14 +528,18 @@ export class InsectariumAudio {
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
-    const level = Math.min(0.85, velocityMultiplier);
+    const level = Math.min(0.85, (liveTrackBus ? 1 : params.velocity * track.volume) * velocityMultiplier);
     const voiceGain = this.ctx.createGain();
     const envelope = this.ctx.createGain();
     const attack = Math.max(0.001, params.attackMs / 1000);
     envelope.gain.setValueAtTime(0.0001, when);
     envelope.gain.linearRampToValueAtTime(Math.max(0.0001, level), when + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-    envelope.connect(voiceGain);
+    const fallbackPanner = liveTrackBus ? null : this.ctx.createStereoPanner?.();
+    if (fallbackPanner) {
+      fallbackPanner.pan.setValueAtTime(params.pan, when);
+      envelope.connect(fallbackPanner); fallbackPanner.connect(voiceGain);
+    } else envelope.connect(voiceGain);
     voiceGain.gain.value = 1;
     const channelInput = this.trackBuses.get(String(track.id))?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     voiceGain.connect(channelInput);
@@ -741,8 +745,9 @@ export class InsectariumAudio {
       const grainGain = this.ctx.createGain();
       const startAt = when + grain * hop;
       grainGain.gain.setValueAtTime(0.0001, startAt);
-      grainGain.gain.linearRampToValueAtTime(Math.max(0.0001, 1 / Math.sqrt(count)), startAt + 0.004);
-      grainGain.gain.setValueAtTime(Math.max(0.0001, 1 / Math.sqrt(count)), startAt + grainSeconds * 0.7);
+      const trackLevel = this.trackBuses.has(String(track.id)) ? 1 : params.velocity * track.volume;
+      grainGain.gain.linearRampToValueAtTime(Math.max(0.0001, trackLevel / Math.sqrt(count)), startAt + 0.004);
+      grainGain.gain.setValueAtTime(Math.max(0.0001, trackLevel / Math.sqrt(count)), startAt + grainSeconds * 0.7);
       grainGain.gain.exponentialRampToValueAtTime(0.0001, startAt + grainSeconds);
       source.connect(grainGain); grainGain.connect(output);
       try {
@@ -831,6 +836,8 @@ export class InsectariumAudio {
     this.meterSplitter = null; this.meterLeft = null; this.meterRight = null; this.meterSilenceGain = null;
     this.meterLeftData = null; this.meterRightData = null; this.peakHoldDbfs = -120; this.peakHoldRemaining = 0; this.lastMeterTime = null;
     this.drumKit = null;
+    this.activeTrackVoices.clear();
+    this.currentTrackVoiceScope = null;
     this.ctx?.close();
     this.ctx = null; this.masterGain = null; this.captureNode = null;
   }
