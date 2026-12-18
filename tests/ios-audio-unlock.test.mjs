@@ -17,3 +17,18 @@ test('audio initialization is shared instead of building duplicate output graphs
   assert.match(audio, /if \(!this\.initPromise\)\s*\{\s*this\.initPromise = this\.#initialize\(\)/);
   assert.match(audio, /if \(this\.initialized\)\s*\{\s*if \(this\.ctx && this\.ctx\.state !== 'running'\) await this\.ctx\.resume\(\);/);
 });
+
+
+test('audible master output bypasses the recorder worklet on iOS', async () => {
+  const audio = await readFile(new URL('../src/audio.js', import.meta.url), 'utf8');
+  assert.match(audio, /this\.outputBus\.connect\(this\.ctx\.destination\)/);
+  assert.match(audio, /this\.captureMonitorGain\.gain\.value = 0/);
+  assert.match(audio, /this\.workletNode\.connect\(this\.captureMonitorGain\)/);
+  assert.match(audio, /this\.captureNode\.connect\(this\.captureMonitorGain\)/);
+});
+
+test('portrait transport actions have dedicated rows without changing landscape rules', async () => {
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-width: 820px\) and \(orientation: portrait\)[\s\S]*?\.transport-buttons\s*\{[\s\S]*?grid-row:\s*2/);
+  assert.match(css, /\.file-buttons\s*\{[\s\S]*?grid-row:\s*3/);
+});
