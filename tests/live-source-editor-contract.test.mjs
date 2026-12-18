@@ -10,6 +10,7 @@ const app = await read('../src/app.js');
 const audio = await read('../src/audio.js');
 const drums = await read('../src/drum-audio.js');
 const bio = await read('../src/bioacoustic-audio.js');
+const djeridungUi = await read('../src/djeridung-ui.js');
 
 test('the live source editor and selected kit-piece editor appear directly below both sequencers', () => {
   const kit = html.indexOf('id="drumKitPanel"');
@@ -101,9 +102,9 @@ test('Djeridung controls update active sound and request iOS audio unlock in the
   const ui = app.includes("from './djeridung-ui.js'");
   assert.equal(ui, true);
   assert.match(app, /djeridungUI\.bind\(\)/);
-  assert.match(app, /const activation = audio\.primeFromGesture\(\)/);
-  assert.match(app, /activation\.then\(\(\) => audio\.startDjeridung\(next\)\)/);
-  assert.match(app, /audio\.updateDjeridung\?\.\(settings\)/);
+  assert.match(djeridungUi, /const activation = audio\.primeFromGesture\(\)/);
+  assert.match(djeridungUi, /activation\.then\(\(\) => audio\.startDjeridung\(next\)\)/);
+  assert.match(djeridungUi, /audio\?\.updateDjeridung\?\.\(settings\)/);
   assert.match(app, /audio\.stopDjeridung\(\)/);
 });
 
@@ -111,7 +112,7 @@ test('Djeridung can optionally follow global theory while preserving an independ
   assert.match(html, /id="djeridungFollowTheory"/);
   assert.match(html, /id="djeridungNote"/);
   assert.match(app, /djeridungUI\.syncTheory\(\)/);
-  assert.match(app, /if \(element\('djeridungFollowTheory'\)\?\.checked\)/);
+  assert.match(djeridungUi, /if \(element\('djeridungFollowTheory'\)\?\.checked\)/);
 });
 
 test('Bioluminescent Canopy is the default, with Neon Night and Forest Classic alternatives', () => {
