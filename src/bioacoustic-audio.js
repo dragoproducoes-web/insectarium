@@ -84,7 +84,7 @@ export class BioacousticAudioEngine {
       panner.connect(destination);
     } else gain.connect(destination);
     const active = {
-      source, gain, panner, when, active: true,
+      source, gain, panner, when, level, active: true,
       voiceId: String(voice.id ?? ''),
       objectId: voice.objectId,
       parameters,
@@ -101,17 +101,52 @@ export class BioacousticAudioEngine {
     if (!this.context) return 0;
     const id = String(voiceId);
     let updated = 0;
+    const time = this.context.currentTime || 0;
     for (const voice of this.activeVoices) {
-      if (!voice.active || voice.voiceId !== id || !voice.source.playbackRate) continue;
+      if (!voice.active || voice.voiceId !== id) continue;
       const parameters = normalizeBioacousticParameters(voice.objectId, nextParameters || {});
-      const ratio = Math.max(0.25, Math.min(4, parameters.frequency / Math.max(1, voice.renderedFrequency)));
-      const time = this.context.currentTime || 0;
-      const param = voice.source.playbackRate;
-      param.cancelScheduledValues?.(time);
-      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(ratio, time, 0.02);
-      else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
-      else param.value = ratio;
+      if (JSON.stringify(parameters) === JSON.stringify(voice.parameters)) continue;
+      const buffer = this.#bufferFor({ objectId: voice.objectId, parameters });
+      const elapsed = Math.max(0, time - voice.when);
+      const offset = Math.min(elapsed, Math.max(0, buffer.duration - 0.002));
+      const source = this.context.createBufferSource();
+      const gain = this.context.createGain();
+      source.buffer = buffer;
+      if (source.playbackRate) source.playbackRate.value = 1;
+      gain.gain.setValueAtTime(SILENCE, time);
+      gain.gain.linearRampToValueAtTime(voice.level, time + 0.018);
+      source.connect(gain);
+      if (voice.panner) gain.connect(voice.panner);
+      else gain.connect(this.destination);
+      const oldSource = voice.source;
+      const oldGain = voice.gain;
+      oldGain.gain.cancelScheduledValues?.(time);
+      oldGain.gain.setValueAtTime?.(Math.max(SILENCE, oldGain.gain.value || voice.level), time);
+      oldGain.gain.linearRampToValueAtTime(SILENCE, time + 0.018);
+      oldSource.onended = () => {
+        try { oldSource.disconnect(); } catch { /* already disconnected */ }
+        try { oldGain.disconnect(); } catch { /* already disconnected */ }
+      };
+      source.onended = () => {
+        if (voice.active && voice.source === source) this.#removeVoice(voice);
+        else {
+          try { source.disconnect(); } catch { /* already disconnected */ }
+          try { gain.disconnect(); } catch { /* already disconnected */ }
+        }
+      };
+      try {
+        source.start(time, offset);
+        try { oldSource.stop(time + 0.025); } catch { /* already stopped */ }
+      } catch (error) {
+        try { source.disconnect(); } catch { /* already disconnected */ }
+        try { gain.disconnect(); } catch { /* already disconnected */ }
+        continue;
+      }
+      voice.source = source;
+      voice.gain = gain;
+      voice.when = time - offset;
       voice.parameters = parameters;
+      voice.renderedFrequency = parameters.frequency;
       updated += 1;
     }
     return updated;
