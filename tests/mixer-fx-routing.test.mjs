@@ -98,3 +98,24 @@ test('init builds track FX strips for a session loaded before the first audio ge
     else globalThis.AudioContext = previous;
   }
 });
+
+
+test('track level and pan buses update live when a session is changed', () => {
+  const audio = new InsectariumAudio();
+  const context = new FakeContext();
+  audio.ctx = context;
+  audio.masterGain = new FakeNode();
+  audio.masterFxInput = new FakeNode();
+  const session = createDefaultSession();
+  audio.setSession(session);
+  const track = session.tracks[0];
+  const bus = audio.trackBuses.get(track.id);
+  assert.ok(bus, 'each track has a persistent live gain/pan bus');
+  track.volume = 0.31;
+  track.params.velocity = 0.42;
+  track.params.pan = 0.65;
+  audio.setSession(session);
+  assert.ok(Math.abs(bus.gain.gain.value - 0.1302) < 1e-9);
+  assert.equal(bus.panner.pan.value, 0.65);
+  audio.destroy();
+});
