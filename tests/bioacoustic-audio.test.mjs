@@ -76,3 +76,14 @@ test('active bioacoustic voice pitch responds to live frequency changes', () => 
   assert.equal(engine.updateVoiceParameters('other-lane', { frequency: 3600 }), 0);
   engine.destroy();
 });
+
+test('global scale changes retune active bioacoustic track voices', () => {
+  const context = new Context();
+  const engine = new BioacousticAudioEngine({ context, destination: context.destination });
+  engine.schedule({ id: 'bio-track', stepIndex: 0, objectId: 'cricket-rail', parameters: { frequency: 220, duration: 0.8 }, level: 0.8, pan: 0 }, 2.1);
+  const updated = engine.updateVoicePitch('bio-track', [69]);
+  assert.equal(updated, 1);
+  const voice = [...engine.activeVoices][0];
+  assert.equal(voice.source.playbackRate.value, 2);
+  engine.destroy();
+});
