@@ -350,23 +350,35 @@ function syncLoopBarsControl() {
   if (!select) return;
   const maximum = maxLoopBarsForMeter(session.beatsPerBar, session.beatUnit);
   for (const option of select.options) {
+    if (option.value === 'custom') continue;
     const allowed = Number(option.value) <= maximum;
     option.disabled = !allowed;
     option.hidden = !allowed;
   }
   select.value = String(session.loopBars);
+  const beatsInput = $('#beatsInLoop');
+  beatsInput.max = String(Math.floor(128 / (16 / session.beatUnit)));
+  beatsInput.value = String(session.beatsInLoop);
 }
 
 function changeMeter() {
-  session = normalizeSession({
-    ...session,
-    beatsPerBar: Number($('#beatsPerBar').value),
-    beatUnit: Number($('#beatUnit').value),
-    loopBars: Number($('#loopBars').value || session.loopBars),
-  });
+  const beatsPerBar = Number($('#beatsPerBar').value);
+  const beatUnit = Number($('#beatUnit').value);
+  const loopShortcut = $('#loopBars').value;
+  const beatsInLoop = loopShortcut === 'custom'
+    ? Number($('#beatsInLoop').value || session.beatsInLoop)
+    : beatsPerBar * Number(loopShortcut || session.loopBars || 1);
+  session = normalizeSession({ ...session, beatsPerBar, beatUnit, beatsInLoop });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
   $('#beatsPerBar').value = String(session.beatsPerBar);
   $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
+  audio.setSession(session);
+  renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
+}
+
+function changeBeatsInLoop() {
+  session = normalizeSession({ ...session, beatsInLoop: Number($('#beatsInLoop').value) });
   syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
@@ -420,7 +432,7 @@ function renderMatrix() {
     header.append(step);
   }
   $('#matrixGrid').style.setProperty('--step-count', String(session.stepsPerBar));
-  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.loopBars} BARS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.beatsInLoop} BEATS <i>/</i> ${session.loopBars === 'custom' ? 'CUSTOM LOOP' : `${session.loopBars} BARS`} <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
   $('#removeTrackBtn').disabled = session.tracks.length <= 1;
   $('#addTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
   $('#duplicateTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
@@ -859,6 +871,7 @@ function bindControls() {
   $('#beatsPerBar').addEventListener('change', changeMeter);
   $('#beatUnit').addEventListener('change', changeMeter);
   $('#loopBars').addEventListener('change', changeMeter);
+  $('#beatsInLoop').addEventListener('change', changeBeatsInLoop);
   for (const id of ['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']) {
     $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
   }
@@ -1568,7 +1581,7 @@ function renderDrumKitMatrix() {
     }
     host.append(row);
   }
-  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.loopBars} BARS / ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.beatsInLoop} BEATS / ${session.loopBars === 'custom' ? 'CUSTOM LOOP' : `${session.loopBars} BARS`} / ${session.beatsPerBar}/${session.beatUnit}`;
   syncDrumKitMixer();
 }
 
