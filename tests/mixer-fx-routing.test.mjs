@@ -40,8 +40,10 @@ test('each synth track routes through its own FX strip into the master bus', asy
   assert.ok(strip);
   assert.equal(strip.output.connections[0], audio.masterFxInput);
   await audio.auditionTrack(session.tracks[0]);
-  const voiceDestination = audio.trackStrips.get(session.tracks[0].id).input;
-  assert.ok(context.nodes.some(node => node.connections.includes(voiceDestination)), 'the voice output must connect to its own channel strip input');
+  const trackBus = audio.trackBuses.get(session.tracks[0].id);
+  assert.ok(trackBus, 'track owns a persistent live output bus');
+  assert.equal(trackBus.panner.connections[0], strip.input, 'the live panner feeds the track FX strip');
+  assert.ok(context.nodes.some(node => node.connections.includes(trackBus.input)), 'the voice output must connect to the live track bus');
   audio.destroy();
 });
 
