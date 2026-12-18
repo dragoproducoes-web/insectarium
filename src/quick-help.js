@@ -162,11 +162,11 @@ function isIgnored(target) {
 }
 
 function controlLabel(control, suppliedLabel = '') {
-  if (suppliedLabel) return String(suppliedLabel).replace(/\\s+/g, ' ').trim().slice(0, 90);
+  if (suppliedLabel) return String(suppliedLabel).replace(/\s+/g, ' ').trim().slice(0, 90);
   const explicit = control?.dataset?.helpLabel || control?.getAttribute?.('aria-label') || control?.getAttribute?.('title');
   if (explicit) return String(explicit).trim();
   if (control?.labels?.length) return String(control.labels[0].textContent || '').trim();
-  const text = String(control?.textContent || '').replace(/[▶■●＋−↻⚄▤]/g, '').replace(/\\s+/g, ' ').trim();
+  const text = String(control?.textContent || '').replace(/[▶■●＋−↻⚄▤]/g, '').replace(/\s+/g, ' ').trim();
   const looksLikeCode = text.length > 90 || /[{}]|=>|<\/?[A-Za-z]|\b(function|const|let|import|export)\b/.test(text);
   return looksLikeCode ? (control?.id || 'Controle') : (text || control?.id || 'Controle');
 }
