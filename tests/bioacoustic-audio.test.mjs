@@ -5,7 +5,7 @@ import { BioacousticAudioEngine } from '../src/bioacoustic-audio.js';
 class Param { constructor(value = 0) { this.value = value; this.events = []; } setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); } linearRampToValueAtTime(value, time) { this.value = value; this.events.push(['linear', value, time]); } cancelScheduledValues(time) { this.events.push(['cancel', time]); } }
 class Node { constructor() { this.connections = []; this.disconnected = false; } connect(target) { this.connections.push(target); return target; } disconnect() { this.disconnected = true; } }
 class Gain extends Node { constructor() { super(); this.gain = new Param(1); } }
-class Source extends Node { constructor() { super(); this.starts = []; this.stops = []; this.onended = null; } start(time) { this.starts.push(time); } stop(time) { this.stops.push(time); } }
+class Source extends Node { constructor() { super(); this.starts = []; this.stops = []; this.onended = null; this.playbackRate = new Param(1); } start(time) { this.starts.push(time); } stop(time) { this.stops.push(time); } }
 class Context {
   constructor() { this.sampleRate = 48000; this.currentTime = 2; this.destination = new Node(); this.sources = []; this.buffers = []; }
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); const buffer = { length, sampleRate, getChannelData: channel => data[channel] }; this.buffers.push(buffer); return buffer; }
@@ -64,4 +64,15 @@ test('rejects destinations without the Web Audio connect interface', () => {
   const engine = new BioacousticAudioEngine({ context });
   const voice = { objectId: 'cricket-rail', parameters: {}, level: 0.5, pan: 0 };
   assert.throws(() => engine.schedule(voice, 2, {}), /destination.*connect/i);
+});
+
+
+test('active bioacoustic voice pitch responds to live frequency changes', () => {
+  const context = new Context();
+  const engine = new BioacousticAudioEngine({ context, renderVoice: () => new Float32Array(512) });
+  const voice = engine.schedule({ id: 'bio-lane', objectId: 'cicada-tymbal', parameters: { frequency: 1200, decay: 0.5 }, level: 1, pan: 0 }, 2.1);
+  assert.equal(engine.updateVoiceParameters('bio-lane', { frequency: 2400, decay: 0.5 }), 1);
+  assert.equal(voice.source.playbackRate.value, 2);
+  assert.equal(engine.updateVoiceParameters('other-lane', { frequency: 3600 }), 0);
+  engine.destroy();
 });
