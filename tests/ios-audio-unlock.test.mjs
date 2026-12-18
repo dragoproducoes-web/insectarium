@@ -32,3 +32,14 @@ test('portrait transport actions have dedicated rows without changing landscape 
   assert.match(css, /@media \(max-width: 820px\) and \(orientation: portrait\)[\s\S]*?\.transport-buttons\s*\{[\s\S]*?grid-row:\s*2/);
   assert.match(css, /\.file-buttons\s*\{[\s\S]*?grid-row:\s*3/);
 });
+
+test('speaker diagnostic emits a short tone directly to AudioContext.destination from a tap', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="speakerTestBtn"/);
+  assert.match(app, /speakerTestBtn.*testSpeakerOutput/);
+  assert.match(app, /function testSpeakerOutput\(\)/);
+  assert.match(app, /oscillator\.frequency\.value = 440/);
+  assert.match(app, /gain\.connect\(context\.destination\)/);
+  assert.match(app, /context\.state === 'running' \? Promise\.resolve\(\) : context\.resume\(\)/);
+});
