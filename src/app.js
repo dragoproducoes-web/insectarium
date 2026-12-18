@@ -1,4 +1,4 @@
-import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, MAX_TRACKS } from './core.js';
+import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, maxBeatsInLoopForMeter, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
 import { InsectariumStore } from './storage.js';
@@ -378,7 +378,10 @@ function changeMeter() {
 }
 
 function changeBeatsInLoop() {
-  session = normalizeSession({ ...session, beatsInLoop: Number($('#beatsInLoop').value) });
+  const requested = Number($('#beatsInLoop').value);
+  const maximum = maxBeatsInLoopForMeter(session.beatsPerBar, session.beatUnit);
+  if (requested > maximum) showToast(`O limite desta subdivisão é ${maximum} beats (128 passos).`);
+  session = normalizeSession({ ...session, beatsInLoop: requested });
   syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
