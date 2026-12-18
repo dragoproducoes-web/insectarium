@@ -849,6 +849,7 @@ function testSpeakerOutput() {
     // Build the diagnostic tone synchronously in this trusted tap. It bypasses
     // every mixer, recorder and meter node and targets the iOS audio destination.
     const resume = context.state === 'running' ? Promise.resolve() : context.resume();
+    audio.activateOutputFromGesture();
     oscillator = context.createOscillator();
     gain = context.createGain();
     oscillator.type = 'sine';
@@ -859,7 +860,7 @@ function testSpeakerOutput() {
     gain.gain.setValueAtTime(0.12, start + 0.48);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.56);
     oscillator.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(audio.getOutputDestination() || context.destination);
     oscillator.onended = () => {
       try { oscillator.disconnect(); gain.disconnect(); } catch { /* already disconnected */ }
     };
