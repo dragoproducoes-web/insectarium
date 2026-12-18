@@ -14,6 +14,16 @@ export const DJERIDUNG_DEFAULTS = Object.freeze({
   pan: 0,
   fadeIn: 1.5,
   fadeOut: 2,
+  partial3Level: 0,
+  partial4Level: 0,
+  partial5Level: 0,
+  breathLevel: 0,
+  breathCutoff: 5200,
+  bodyLevel: 0,
+  formant1Frequency: 420,
+  formant1Q: 2,
+  formant2Frequency: 1800,
+  formant2Q: 3,
 });
 
 const WAVEFORMS = new Set(['sine', 'triangle', 'sawtooth', 'square']);
@@ -30,6 +40,16 @@ const LIMITS = Object.freeze({
   pan: [-1, 1],
   fadeIn: [0, 10],
   fadeOut: [0, 10],
+  partial3Level: [0, 0.6],
+  partial4Level: [0, 0.6],
+  partial5Level: [0, 0.6],
+  breathLevel: [0, 0.5],
+  breathCutoff: [80, 12000],
+  bodyLevel: [0, 0.5],
+  formant1Frequency: [80, 12000],
+  formant1Q: [0.1, 18],
+  formant2Frequency: [80, 12000],
+  formant2Q: [0.1, 18],
 });
 
 const clamp = (value, [minimum, maximum]) => Math.max(minimum, Math.min(maximum, value));
