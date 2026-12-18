@@ -94,3 +94,14 @@ test('bioacoustic lab controls update assigned tracks and expose individual and 
   assert.match(app, /bioacousticLiveAllBtn/);
   assert.match(app, /item\.target === 'bioacoustic'/);
 });
+
+test('drum piece lab exposes one-shot and stable-target LIVE randomizers for each parameter', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const htmlSource = html;
+  assert.match(app, /function randomizeDrumEditorParameter/);
+  assert.match(app, /function toggleDrumEditorLive/);
+  assert.match(app, /function applyDrumEditorLiveTarget/);
+  assert.match(app, /item\.target === 'drum-editor'/);
+  assert.match(app, /data-drum-live-randomize/);
+  assert.match(htmlSource, /id="drumEditorLiveAllBtn"/);
+});
