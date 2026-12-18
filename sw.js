@@ -1,4 +1,4 @@
-const CACHE_NAME = 'insectarium-iphone-v17';
+const CACHE_NAME = 'insectarium-iphone-v18';
 const APP_SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './src/app.js', './src/i18n.js', './src/quick-help.js', './manual.html', './src/audio.js', './src/core.js', './src/music-theory.js', './src/presets.js', './src/storage.js', './src/recorder-worklet.js', './src/mic-capture.js', './src/mic-recorder-worklet.js', './src/rhythm-studies.js',
