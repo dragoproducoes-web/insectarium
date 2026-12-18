@@ -169,6 +169,8 @@ export function applyRhythmStudy(session, studyId) {
     ...session,
     beatsPerBar: study.meter.beatsPerBar,
     beatUnit: study.meter.beatUnit,
+    loopBars: 1,
+    beatsInLoop: study.meter.beatsPerBar,
     stepsPerBar: stepCount,
     drumKit: kit,
   });
