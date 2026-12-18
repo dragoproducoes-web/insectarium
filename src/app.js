@@ -476,6 +476,7 @@ function selectTrack(index) {
   selectedTrack = Math.max(0, Math.min(session.tracks.length - 1, index));
   renderMatrix();
   updateInspector();
+  renderSoundBankBrowser();
 }
 
 function renderSignalFlowMap() {
@@ -1972,6 +1973,7 @@ function selectedSoundBankPatch() {
 function applyLiveSoundBankMacros(patch) {
   const active = activeSoundBankTarget;
   if (!active || active.patchId !== patch.id || active.kind !== patch.kind) return false;
+  if (active.trackId && active.trackId !== selected().id) return false;
   const rendered = applyPatchMacros(patch, soundBankMacroValues);
   if (patch.kind === 'track') {
     const track = session.tracks.find(item => item.id === active.trackId);
@@ -2019,6 +2021,7 @@ function applyLiveSoundBankMacros(patch) {
     }
   } else return false;
   audio.setSession(session);
+  if (patch.kind === 'kit') syncDrumKitMixer();
   queueSave();
   return true;
 }
@@ -2045,7 +2048,10 @@ function renderSoundBankBrowser() {
   $('#soundBankPatchName').textContent = patch.preset.name.toUpperCase();
   $('#soundBankDescription').textContent = patch.description;
   $('#soundBankIdentity').textContent = `${bank.name.toUpperCase()} · ${bank.subtitle}`;
-  $('#soundBankLoadBtn').textContent = patch.kind === 'kit' ? 'LOAD KIT' : 'LOAD TO TRACK';
+  const liveOnSelection = activeSoundBankTarget?.patchId === patch.id
+    && (patch.kind === 'kit' || activeSoundBankTarget.trackId === selected().id);
+  $('#soundBankLoadBtn').textContent = liveOnSelection ? 'LIVE ON INSTRUMENT' : patch.kind === 'kit' ? 'LOAD KIT' : 'LOAD TO TRACK';
+  $('#soundBankLoadBtn').classList.toggle('is-live', liveOnSelection);
   const grid = $('#soundBankMacroGrid');
   grid.replaceChildren();
   for (const item of patch.macros) {
@@ -2182,6 +2188,7 @@ function applySelectedSoundPatch() {
     } else {
       throw new TypeError(`Tipo de patch não suportado: ${preset.kind}.`);
     }
+    renderSoundBankBrowser();
     showToast(preset.kind === 'kit' ? `DRUM KIT LOADED · ${preset.name}` : `TRACK PATCH LOADED · ${preset.name}`);
   } catch (error) { showToast(`Não foi possível carregar o patch: ${error.message}`); }
 }
