@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DjeridungGenerator, DJERIDUNG_DEFAULTS, normalizeDjeridungSettings } from '../src/djeridung.js';
+import { SUPPORTED_LANGUAGES, translate } from '../src/i18n.js';
 
 function audioParam(initial = 0) {
   return {
@@ -183,7 +184,7 @@ test('builds the extended harmonic, breath-noise and two-formant synthesis graph
   generator.update({ partial3Level: 0.4, breathLevel: 0.1, bodyLevel: 0.45, formant1Frequency: 500 });
   assert.equal(context.oscillators.length, 8, 'live updates reuse the same graph');
   assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.4)));
-  assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.45)));
+  assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.225)), 'both formant gains follow half the body level');
 });
 
 
