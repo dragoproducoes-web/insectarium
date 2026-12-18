@@ -190,7 +190,7 @@ function syncPitchSettingsFromUI() {
   pitch.serialForm = $('#serialForm').value;
   pitch.transposition = Number($('#serialTransposition').value);
   if (pitch.method === 'serial' && pitch.serialRow.length !== 12) pitch.serialRow = createSerialRow();
-  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis();
+  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
 }
 
 function generateSelectedPitchSequence() {
