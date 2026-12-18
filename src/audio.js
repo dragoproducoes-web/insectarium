@@ -63,6 +63,9 @@ export class InsectariumAudio {
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AudioContextClass) throw new Error('Este navegador não oferece Web Audio. Atualize o Safari do iPhone.');
     this.ctx = new AudioContextClass({ sampleRate: this.sampleRate, latencyHint: 'interactive' });
+    // Safari on iOS requires resume() to be requested directly inside the user's
+    // Play gesture. Do this before any AudioWorklet await can outlive activation.
+    await this.ctx.resume();
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.session?.master ?? 0.8;
     this.outputBus = this.ctx.createGain();
