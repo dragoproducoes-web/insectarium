@@ -989,6 +989,7 @@ function updateKitPieceParameter(key, value, slotId = selectedDrumKitSlotId) {
   if (!slot) return false;
   const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [key]: value } });
   slot.parameters = normalized.parameters;
+  audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
   renderDrumKitMatrix();
   queueSave();
@@ -1003,6 +1004,7 @@ function randomizeKitPieceParameters(keys, slotId = selectedDrumKitSlotId) {
   for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
   const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters });
   slot.parameters = normalized.parameters;
+  audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
   renderDrumKitMatrix();
   queueSave();
@@ -2440,6 +2442,7 @@ function applyLiveSoundBankMacros(patch) {
         destination[nested.at(-1)] = value;
       }
     }
+    for (const slot of session.drumKit.slots) this.audio?.drumEngine?.updateSlotParameters?.(slot.id, slot.voice, slot.parameters);
   } else return false;
   audio.setSession(session);
   if (patch.kind === 'kit') syncDrumKitMixer();
