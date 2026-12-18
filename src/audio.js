@@ -24,6 +24,7 @@ export class InsectariumAudio {
     this.masterStrip = null;
     this.drumStrip = null;
     this.trackStrips = new Map();
+    this.trackBuses = new Map();
     this.outputBus = null;
     this.mediaStreamDestination = null;
     this.mediaOutputElement = null;
@@ -272,19 +273,44 @@ export class InsectariumAudio {
     const tracks = Array.isArray(this.session?.tracks) ? this.session.tracks : [];
     const liveIds = new Set(tracks.map(track => String(track.id)));
     for (const [id, strip] of this.trackStrips) {
-      if (!liveIds.has(id)) { strip.dispose(); this.trackStrips.delete(id); }
+      if (!liveIds.has(id)) {
+        strip.dispose();
+        this.trackStrips.delete(id);
+        const bus = this.trackBuses.get(id);
+        for (const node of bus?.nodes || []) { try { node.disconnect(); } catch { /* already disconnected */ } }
+        this.trackBuses.delete(id);
+      }
     }
     for (const track of tracks) {
       const id = String(track.id);
-      const existing = this.trackStrips.get(id);
-      if (existing) existing.update(track.fx || createDefaultFxStrip(), this.session?.bpm || 120);
-      else this.trackStrips.set(id, createFxStrip(this.ctx, track.fx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 }));
+      let strip = this.trackStrips.get(id);
+      if (strip) strip.update(track.fx || createDefaultFxStrip(), this.session?.bpm || 120);
+      else {
+        strip = createFxStrip(this.ctx, track.fx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 });
+        this.trackStrips.set(id, strip);
+      }
+      let bus = this.trackBuses.get(id);
+      if (!bus) {
+        const gain = this.ctx.createGain();
+        const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        if (panner) { gain.connect(panner); panner.connect(strip.input); }
+        else gain.connect(strip.input);
+        bus = { gain, panner, input: gain, nodes: panner ? [gain, panner] : [gain] };
+        this.trackBuses.set(id, bus);
+      }
+      const time = this.ctx.currentTime || 0;
+      const level = Math.max(0, Math.min(1, Number(track.volume) * Number(track.params?.velocity)));
+      bus.gain.gain.setTargetAtTime?.(level, time, 0.015);
+      if (!bus.gain.gain.setTargetAtTime) bus.gain.gain.value = level;
+      if (bus.panner?.pan) {
+        bus.panner.pan.setTargetAtTime?.(Math.max(-1, Math.min(1, Number(track.params?.pan) || 0)), time, 0.015);
+        if (!bus.panner.pan.setTargetAtTime) bus.panner.pan.value = Math.max(-1, Math.min(1, Number(track.params?.pan) || 0));
+      }
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.#updateLimiter();
   }
-
   #updateLimiter() {
     if (!this.ctx || !this.limiterBypassGain || !this.limiterWetGain) return;
     const config = this.session?.masterFx?.limiter || createDefaultFxStrip().limiter;
@@ -426,20 +452,18 @@ export class InsectariumAudio {
   #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
-    const sourceLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
-    const sourceDestination = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    const sourceDestination = this.trackBuses.get(String(track.id))?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     if (source.type === 'drum') {
-      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: sourceLevel, pan: params.pan, chokeGroup: null }, when, sourceDestination);
+      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: 1, pan: 0, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
-      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: sourceLevel, pan: params.pan }, when, sourceDestination);
+      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: 1, pan: 0 }, when, sourceDestination);
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
-    const level = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
+    const level = Math.min(0.85, velocityMultiplier);
     const voiceGain = this.ctx.createGain();
-    const pan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
     const envelope = this.ctx.createGain();
     const attack = Math.max(0.001, params.attackMs / 1000);
     envelope.gain.setValueAtTime(0.0001, when);
@@ -448,7 +472,7 @@ export class InsectariumAudio {
     if (pan) { pan.pan.setValueAtTime(params.pan, when); envelope.connect(pan); pan.connect(voiceGain); }
     else envelope.connect(voiceGain);
     voiceGain.gain.value = 1;
-    const channelInput = this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
+    const channelInput = this.trackBuses.get(String(track.id))?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     voiceGain.connect(channelInput);
 
     const output = this.ctx.createGain();
@@ -664,6 +688,8 @@ export class InsectariumAudio {
     this.bioacousticEngine = null;
     for (const strip of this.trackStrips.values()) strip.dispose();
     this.trackStrips.clear();
+    for (const bus of this.trackBuses.values()) for (const node of bus.nodes || []) { try { node.disconnect(); } catch { /* already disconnected */ } }
+    this.trackBuses.clear();
     this.drumStrip?.dispose(); this.drumStrip = null;
     this.masterStrip?.dispose(); this.masterStrip = null;
     this.masterFxInput = null;
