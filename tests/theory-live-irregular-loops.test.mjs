@@ -70,3 +70,10 @@ test('pitch controls and sequence generation are composition-wide, not selected-
   assert.match(app, /for \(const lane of session\.tracks\)/);
   assert.match(app, /generatePitchOffsets\(pitch, session\.stepsPerLoop/);
 });
+
+test('the theory editor exposes a pitch-class map tied to the global selection', async () => {
+  assert.match(html, /id="pitchClassMap"/);
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function renderPitchClassMap/);
+  assert.match(app, /renderPitchClassMap\(\)/);
+});
