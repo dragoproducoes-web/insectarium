@@ -32,3 +32,12 @@ test('includes the bioacoustic module and audition renderer in the syntax verifi
 test('pre-caches the documented rhythm studies module required by the 2.9 library', () => {
   assert.match(serviceWorker, /\.\/src\/rhythm-studies\.js/);
 });
+
+test('pre-caches the seven-language help modules and root-level app icons', () => {
+  assert.match(serviceWorker, /\.\/src\/i18n\.js/);
+  assert.match(serviceWorker, /\.\/src\/quick-help\.js/);
+  assert.match(serviceWorker, /\.\/icon-180\.png/);
+  assert.match(serviceWorker, /\.\/icon-192\.png/);
+  assert.match(serviceWorker, /\.\/icon-512\.png/);
+  assert.match(serviceWorker, /\.\/icon-maskable-512\.png/);
+});
