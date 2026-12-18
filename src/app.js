@@ -247,6 +247,13 @@ function randomizeSelectedControl(key) {
 }
 
 function randomizeWholeTrackValues(track) {
+  if (track.source?.type === 'drum' || track.source?.type === 'bioacoustic') {
+    randomizeSourceParameters(Object.keys(sourceParameterRanges(track.source)), track.id);
+    track.volume = 0.2 + Math.random() * 0.8;
+    track.params.velocity = 0.2 + Math.random() * 0.8;
+    track.params.pan = -1 + Math.random() * 2;
+    return;
+  }
   for (const key of Object.keys(PARAMETERS)) track.params[key] = randomizeParameterValue(key);
   track.params.harmonicProfile = randomChoice(['Natural','Odd','Even','Bell','Formant','Inharmonic']);
   track.engine = randomChoice(['PULSE','TONE','NOISE','FM','ADD','SUB','GRANULAR']);
@@ -284,6 +291,9 @@ function updateLiveButtonStates() {
   const kitAll = $('#kitPieceLiveAllBtn');
   const kitAllActive = liveRandomizers.has(liveKey(selectedDrumKitSlotId, 'kit:__ALL__'));
   if (kitAll) { kitAll.classList.toggle('is-live', kitAllActive); kitAll.setAttribute('aria-pressed', String(kitAllActive)); kitAll.textContent = kitAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  const theoryAll = $('#compositionTheoryLiveAllBtn');
+  const theoryAllActive = liveRandomizers.has(liveKey('composition', 'theory:__ALL__'));
+  if (theoryAll) { theoryAll.classList.toggle('is-live', theoryAllActive); theoryAll.setAttribute('aria-pressed', String(theoryAllActive)); theoryAll.textContent = theoryAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   $$('[data-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(trackId, button.dataset.liveRandomize));
     button.classList.toggle('is-live', active);
@@ -344,6 +354,11 @@ function tickLiveRandomizers() {
       const keys = item.controlKey === '__ALL__' ? Object.keys(ranges) : [item.controlKey];
       randomizeKitPieceParameters(keys, slot.id);
       changed.add('drum-kit');
+      continue;
+    }
+    if (item.scope === 'theory') {
+      randomizeWholePitchTheory();
+      changed.add('composition');
       continue;
     }
     if (item.target === 'soundbank') {
@@ -423,32 +438,63 @@ function restartLiveRandomizerTimer() {
   }
 }
 
+function randomizeWholePitchTheory() {
+  const pitch = session.globalPitch || (session.globalPitch = { ...selected().pitch });
+  pitch.mode = Math.random() < 0.5 ? 'tonal' : 'atonal';
+  pitch.root = Math.floor(Math.random() * 12);
+  pitch.scaleId = randomChoice(SCALE_CATALOG).id;
+  pitch.collectionId = randomChoice(SCALE_CATALOG).id;
+  pitch.method = Math.random() < 0.5 ? 'serial' : 'modal';
+  pitch.serialForm = randomChoice(['P','I','R','RI']);
+  pitch.transposition = Math.floor(Math.random() * 12);
+  pitch.octaveLow = 1 + Math.floor(Math.random() * 5);
+  pitch.octaveHigh = Math.max(pitch.octaveLow, Math.min(8, pitch.octaveLow + 1 + Math.floor(Math.random() * 3)));
+  if (pitch.method === 'serial') pitch.serialRow = createSerialRow();
+  for (const lane of session.tracks) {
+    if (lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch')) {
+      lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+    }
+  }
+  syncPitchEditor();
+  audio.setSession(session);
+  queueSave();
+}
+
 function toggleLiveRandomizer(controlKey, scope = 'track', ownerId = null) {
-  if (scope === 'source' || scope === 'kit') {
-    const owner = ownerId || (scope === 'source' ? selected().id : selectedDrumKitSlotId);
+  if (scope === 'source' || scope === 'kit' || scope === 'theory') {
+    const owner = scope === 'theory' ? 'composition' : ownerId || (scope === 'source' ? selected().id : selectedDrumKitSlotId);
     const key = liveKey(owner, `${scope}:${controlKey}`);
     const allKey = liveKey(owner, `${scope}:__ALL__`);
     if (liveRandomizers.has(key)) liveRandomizers.delete(key);
     else {
       if (controlKey === '__ALL__') {
         for (const [existingKey, item] of liveRandomizers) {
-          const sameOwner = scope === 'source' ? item.scope === 'source' && item.trackId === owner : item.scope === 'kit' && item.slotId === owner;
+          const sameOwner = scope === 'source' ? item.scope === 'source' && item.trackId === owner
+            : scope === 'kit' ? item.scope === 'kit' && item.slotId === owner
+              : item.scope === 'theory';
           if (sameOwner) liveRandomizers.delete(existingKey);
         }
         liveRandomizers.set(allKey, scope === 'source'
           ? { scope, trackId: owner, controlKey: '__ALL__' }
-          : { scope, slotId: owner, controlKey: '__ALL__' });
+          : scope === 'kit'
+            ? { scope, slotId: owner, controlKey: '__ALL__' }
+            : { scope, ownerId: owner, controlKey: '__ALL__' });
       } else {
         liveRandomizers.delete(allKey);
         liveRandomizers.set(key, scope === 'source'
           ? { scope, trackId: owner, controlKey }
-          : { scope, slotId: owner, controlKey });
+          : scope === 'kit'
+            ? { scope, slotId: owner, controlKey }
+            : { scope, ownerId: owner, controlKey });
       }
-      const keys = controlKey === '__ALL__'
-        ? Object.keys(scope === 'source' ? sourceParameterRanges(session.tracks.find(track => track.id === owner)?.source) : DRUM_PARAMETER_RANGES[selectedDrumKitSlot()?.voice] || {})
-        : [controlKey];
-      if (scope === 'source') randomizeSourceParameters(keys, owner);
-      else randomizeKitPieceParameters(keys, owner);
+      if (scope === 'theory') randomizeWholePitchTheory();
+      else {
+        const keys = controlKey === '__ALL__'
+          ? Object.keys(scope === 'source' ? sourceParameterRanges(session.tracks.find(track => track.id === owner)?.source) : DRUM_PARAMETER_RANGES[session.drumKit.slots.find(slot => slot.id === owner)?.voice] || {})
+          : [controlKey];
+        if (scope === 'source') randomizeSourceParameters(keys, owner);
+        else randomizeKitPieceParameters(keys, owner);
+      }
     }
     updateLiveButtonStates();
     restartLiveRandomizerTimer();
@@ -1173,6 +1219,8 @@ function bindControls() {
   $('#randomizeTrackLiveBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__'));
   $('#sourceParameterLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'source', selected().id));
   $('#kitPieceLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'kit', selectedDrumKitSlotId));
+  $('#compositionTheoryLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'theory', 'composition'));
+  $('#compositionTheoryRandomizeAllBtn').addEventListener('click', randomizeWholePitchTheory);
   $('#liveRate').addEventListener('change', restartLiveRandomizerTimer);
   $('#addTrackBtn').addEventListener('click', addTrack);
   $('#duplicateTrackBtn').addEventListener('click', duplicateSelectedTrack);
@@ -2460,6 +2508,15 @@ function randomizeSoundBankMacro(patch, macro) {
   applyLiveSoundBankMacros(patch);
 }
 
+function randomizeWholeSoundBankPatch(patch) {
+  for (const macro of patch.macros) {
+    soundBankMacroValues[macro.id] = Number((macro.min + Math.random() * (macro.max - macro.min)).toFixed(3));
+  }
+  renderSoundBankBrowser();
+  if (!applyLiveSoundBankMacros(patch)) showToast('MACROS RANDOMIZED · LOAD THIS PATCH TO HEAR IT');
+  return true;
+}
+
 function toggleSoundBankMacroLive(patch, macroId = '__ALL__') {
   const active = activeSoundBankTarget;
   if (!active || active.patchId !== patch.id || active.kind !== patch.kind) {
@@ -2557,6 +2614,7 @@ function bindSoundBankControls() {
     renderSoundBankBrowser();
   });
   $('#soundBankLoadBtn').addEventListener('click', applySelectedSoundPatch);
+  $('#soundBankRandomizeAllBtn').addEventListener('click', () => randomizeWholeSoundBankPatch(selectedSoundBankPatch()));
   $('#soundBankLiveAllBtn').addEventListener('click', () => toggleSoundBankMacroLive(selectedSoundBankPatch(), '__ALL__'));
 }
 
@@ -2586,8 +2644,8 @@ function updateTrackSourceControls() {
   $('#trackSourceHelp').textContent = source.type === 'synth'
     ? 'SYNTH · frequência, envelope, espectro e granular da pista selecionada.'
     : source.type === 'drum'
-      ? 'DRUM PIECE · ajuste o timbre no DRUM PIECE LAB; level, pan, efeitos e passos ficam nesta pista.'
-      : 'BIOACOUSTIC OBJECT · ajuste o objeto no BIOACOUSTIC LAB; level, pan, efeitos e passos ficam nesta pista.';
+      ? 'DRUM PIECE · os parâmetros de síntese LIVE desta track estão logo abaixo dos sequenciadores.'
+      : 'BIOACOUSTIC OBJECT · os parâmetros de síntese LIVE desta track estão logo abaixo dos sequenciadores.';
 }
 
 function bindTrackSourceControls() {
