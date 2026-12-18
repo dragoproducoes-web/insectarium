@@ -23,6 +23,7 @@ export class InsectariumAudio {
     this.drumStrip = null;
     this.trackStrips = new Map();
     this.outputBus = null;
+    this.captureMonitorGain = null;
     this.limiterNode = null;
     this.limiterFallback = null;
     this.limiterBypassGain = null;
@@ -103,6 +104,13 @@ export class InsectariumAudio {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.session?.master ?? 0.8;
     this.outputBus = this.ctx.createGain();
+    // Keep the audible master path independent from recorder pass-through.
+    // Some iOS Safari builds can run AudioWorklet recording while its output
+    // remains silent; capture stays connected through a zero-gain monitor.
+    this.outputBus.connect(this.ctx.destination);
+    this.captureMonitorGain = this.ctx.createGain();
+    this.captureMonitorGain.gain.value = 0;
+    this.captureMonitorGain.connect(this.ctx.destination);
     this.limiterBypassGain = this.ctx.createGain();
     this.limiterWetGain = this.ctx.createGain();
     this.limiterBypassGain.gain.value = 1;
@@ -176,7 +184,7 @@ export class InsectariumAudio {
           }
         };
         this.outputBus.connect(this.workletNode);
-        this.workletNode.connect(this.ctx.destination);
+        this.workletNode.connect(this.captureMonitorGain);
         workletReady = true;
       } catch (error) {
         console.warn('AudioWorklet unavailable; using ScriptProcessor fallback:', error);
@@ -203,7 +211,7 @@ export class InsectariumAudio {
       };
       if (this.captureNode) {
         this.outputBus.connect(this.captureNode);
-        this.captureNode.connect(this.ctx.destination);
+        this.captureNode.connect(this.captureMonitorGain);
       } else this.outputBus.connect(this.ctx.destination);
     }
     await this.ctx.resume();
