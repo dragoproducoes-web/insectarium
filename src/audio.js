@@ -324,7 +324,9 @@ export class InsectariumAudio {
       this.#updateActiveTrackVoices(track);
       if (track.source?.type === 'bioacoustic') {
         this.bioacousticEngine?.updateVoiceParameters(id, track.source.parameters || {});
+        this.bioacousticEngine?.updateVoicePitch(id, track.stepPitches || []);
       }
+      if (track.source?.type === 'drum') this.drumEngine?.updateTrackPitch(id, track.stepPitches || []);
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
