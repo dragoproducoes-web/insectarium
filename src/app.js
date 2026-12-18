@@ -267,7 +267,7 @@ function tickLiveRandomizers() {
     changed.add(track.id);
   }
   if (changed.has(selected().id)) updateInspector();
-  if (changed.size) queueSave();
+  if (changed.size) { audio.setSession(session); queueSave(); }
   updateLiveButtonStates();
 }
 
@@ -326,6 +326,20 @@ function removeSelectedTrack() {
   audio.setSession(session);
   selectedTrack = Math.max(0, selectedTrack - 1);
   renderMatrix(); updateInspector(); queueSave(); showToast(`${track.name} REMOVED`);
+}
+
+function clearSequencer() {
+  for (const track of session.tracks) {
+    track.steps = Array(session.stepsPerBar).fill(false);
+    track.stepPitches = Array(session.stepsPerBar).fill(null);
+  }
+  for (const slot of session.drumKit?.slots || []) slot.steps = Array(session.stepsPerBar).fill(false);
+  audio.setSession(session);
+  renderMatrix();
+  renderDrumKitMatrix();
+  updateInspector();
+  queueSave();
+  showToast(i18n.t('transport.cleared'));
 }
 
 function changeMeter() {
@@ -409,7 +423,7 @@ function renderMatrix() {
     const mute = document.createElement('button');
     mute.type = 'button'; mute.className = `track-mute${track.muted ? ' muted' : ''}`; mute.textContent = 'M';
     mute.setAttribute('aria-label', `${track.muted ? 'Unmute' : 'Mute'} ${track.name}`);
-    mute.addEventListener('click', () => { track.muted = !track.muted; renderMatrix(); queueSave(); });
+    mute.addEventListener('click', () => { track.muted = !track.muted; audio.setSession(session); renderMatrix(); queueSave(); });
     voiceCell.append(name, mute); row.append(voiceCell);
     track.steps.forEach((active, stepIndex) => {
       const step = document.createElement('button');
@@ -422,6 +436,7 @@ function renderMatrix() {
         step.classList.toggle('active', track.steps[stepIndex]);
         step.textContent = track.steps[stepIndex] ? '●' : '·';
         step.setAttribute('aria-label', `${track.name}, passo ${stepIndex + 1}, ${track.steps[stepIndex] ? 'ativo' : 'inativo'}`);
+        audio.setSession(session);
         queueSave();
       });
       row.append(step);
@@ -663,6 +678,10 @@ function bindHelpAndLanguageControls() {
   });
   toggle?.addEventListener('click', () => quickHelpController?.setEnabled(!quickHelpController.enabled));
   $('#quickHelpCloseBtn')?.addEventListener('click', () => quickHelpController?.setEnabled(false));
+  const manualDialog = $('#manualDialog');
+  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
+  $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
+  manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
   document.addEventListener('insectarium:languagechange', () => {
     if (instruction) instruction.textContent = i18n.t(quickHelpController?.enabled ? 'help.active' : 'help.inactive');
     quickHelpController?.refresh();
@@ -687,15 +706,17 @@ function bindControls() {
       selected().params[key] = value;
       $(`#${key}Value`).textContent = PARAMETERS[key].format(value);
       if (key === 'grainMs') updateWaveform();
+      audio.setSession(session);
       queueSave();
     });
   }
   $('#engineSelect').addEventListener('change', () => {
     selected().engine = $('#engineSelect').value;
     $('#selectedEngineBadge').textContent = selected().engine;
+    audio.setSession(session);
     queueSave();
   });
-  $('#harmonicProfile').addEventListener('change', () => { selected().params.harmonicProfile = $('#harmonicProfile').value; queueSave(); });
+  $('#harmonicProfile').addEventListener('change', () => { selected().params.harmonicProfile = $('#harmonicProfile').value; audio.setSession(session); queueSave(); });
   document.addEventListener('click', event => {
     const live = event.target.closest('[data-live-randomize]');
     if (live) { toggleLiveRandomizer(live.dataset.liveRandomize); return; }
@@ -719,16 +740,25 @@ function bindControls() {
   $('#trackVolume').addEventListener('input', () => {
     selected().volume = Number($('#trackVolume').value) / 100;
     $('#trackVolumeValue').textContent = `${$('#trackVolume').value}%`;
+    audio.setSession(session);
     queueSave();
   });
-  $('#bpm').addEventListener('change', () => { session.bpm = Math.max(40, Math.min(240, Math.round(Number($('#bpm').value) || 112))); $('#bpm').value = session.bpm; audio.setSession(session); queueSave(); });
-  $('#swing').addEventListener('input', () => { session.swing = Number($('#swing').value); $('#swingValue').textContent = `${session.swing}%`; queueSave(); });
+  const updateTempo = commit => {
+    session.bpm = Math.max(40, Math.min(240, Math.round(Number($('#bpm').value) || 112)));
+    if (commit) $('#bpm').value = session.bpm;
+    audio.setSession(session);
+    queueSave();
+  };
+  $('#bpm').addEventListener('input', () => updateTempo(false));
+  $('#bpm').addEventListener('change', () => updateTempo(true));
+  $('#swing').addEventListener('input', () => { session.swing = Number($('#swing').value); $('#swingValue').textContent = `${session.swing}%`; audio.setSession(session); queueSave(); });
   $('#master').addEventListener('input', () => { session.master = Number($('#master').value) / 100; $('#masterValue').textContent = `${$('#master').value}%`; audio.setMaster(session.master); queueSave(); });
   $$('.tab').forEach(tab => tab.addEventListener('click', () => setTab(tab.dataset.tab)));
   $('#playBtn').addEventListener('click', startPlayback);
   $('#stopBtn').addEventListener('click', () => { stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });
   $('#recBtn').addEventListener('click', toggleRecording);
   $('#saveBtn').addEventListener('click', exportPattern);
+  $('#clearSequencerBtn').addEventListener('click', clearSequencer);
   $('#loadBtn').addEventListener('click', () => $('#patternFile').click());
   $('#patternFile').addEventListener('change', importPattern);
   $('#savePresetBtn').addEventListener('click', saveCurrentPreset);
