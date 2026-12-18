@@ -693,9 +693,6 @@ function bindHelpAndLanguageControls() {
   $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
   manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
 
-  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
-  $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
-  manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
   document.addEventListener('insectarium:languagechange', () => {
     if (instruction) instruction.textContent = i18n.t(quickHelpController?.enabled ? 'help.active' : 'help.inactive');
     quickHelpController?.refresh();
