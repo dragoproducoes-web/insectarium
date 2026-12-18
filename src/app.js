@@ -304,7 +304,8 @@ function toggleLiveRandomizer(controlKey) {
 
 function addTrack() {
   if (session.tracks.length >= MAX_TRACKS) { showToast(`Limite atual: ${MAX_TRACKS} pistas.`); return; }
-  const track = createNewTrack(session.tracks.length, session.stepsPerBar);
+  const track = createNewTrack(session.tracks.length, session.stepsPerLoop);
+  track.stepPitches = generatePitchOffsets(session.globalPitch || track.pitch, session.stepsPerLoop, Math.random);
   session.tracks.push(track); selectedTrack = session.tracks.length - 1;
   audio.setSession(session);
   renderMatrix(); updateInspector(); queueSave(); showToast(`${track.name} ADDED`);
@@ -2134,7 +2135,7 @@ function updateTrackSourceControls() {
   if (engineDice) engineDice.disabled = source.type !== 'synth';
   const synthOnly = source.type === 'synth';
   $$('[data-synth-only]').forEach(element => element.classList.toggle('hidden', !synthOnly));
-  if (!synthOnly) setTab('voice');
+  if (!synthOnly) setTab('pitch');
   $('#trackSourceHelp').textContent = source.type === 'synth'
     ? 'SYNTH · frequência, envelope, espectro e granular da pista selecionada.'
     : source.type === 'drum'
