@@ -103,6 +103,7 @@ test('reordering FX stages reconnects the real graph without recreating DSP node
   const stageOutput = key => strip.nodes.find(node => node.fxRole === `fx-stage-${key}-output`);
   const count = context.nodes.length;
   assert.ok(stageInput('eq').connections.length > 0, 'EQ stage has an internal DSP path');
+  assert.equal(strip.output.connections[0], destination, 'the final ordered stage reaches the channel destination');
   strip.setOrder(['delay', 'eq', 'compressor', 'reverb']);
   assert.equal(strip.getOrder()[0], 'delay');
   assert.ok(strip.input.connections.includes(stageInput('delay')));
