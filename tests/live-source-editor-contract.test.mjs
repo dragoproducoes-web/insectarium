@@ -51,7 +51,7 @@ test('active source engines can update the running drum and bioacoustic voices',
 });
 
 test('sound-bank macros have individual LIVE randomization and retain their assigned track target', () => {
-  assert.match(app, /data-live-scope = 'bankMacro'/);
+  assert.match(app, /setAttribute\('data-live-scope', 'bankMacro'\)/);
   assert.match(app, /function randomizeSoundBankMacro\(/);
   assert.match(app, /activeSoundBankTarget\.trackId/);
 });
