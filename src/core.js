@@ -116,6 +116,29 @@ export function normalizeTrackSource(input) {
   return { type: 'synth', bankId };
 }
 
+function normalizePitchSettings(pitchInput = {}) {
+  const input = pitchInput && typeof pitchInput === 'object' ? pitchInput : {};
+  const pitchMode = input.mode === 'atonal' ? 'atonal' : 'tonal';
+  const scaleId = getScale(input.scaleId || 'major').id;
+  const collectionId = getScale(input.collectionId || 'chromatic').id;
+  const serialRow = Array.isArray(input.serialRow) && input.serialRow.length === 12
+    && new Set(input.serialRow.map(Number)).size === 12
+    && input.serialRow.every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 11)
+    ? input.serialRow.map(Number) : [];
+  return {
+    mode: pitchMode,
+    root: Math.round(clamp(input.root ?? 0, 0, 11)),
+    scaleId,
+    octaveLow: Math.round(clamp(input.octaveLow ?? 3, 1, 7)),
+    octaveHigh: Math.max(Math.round(clamp(input.octaveLow ?? 3, 1, 7)), Math.round(clamp(input.octaveHigh ?? 5, 1, 7))),
+    method: input.method === 'serial' ? 'serial' : 'modal',
+    collectionId,
+    serialRow,
+    serialForm: ['P','I','R','RI'].includes(String(input.serialForm || 'P').toUpperCase()) ? String(input.serialForm || 'P').toUpperCase() : 'P',
+    transposition: Math.round(clamp(input.transposition ?? 0, 0, 11)),
+  };
+}
+
 export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false } = {}) {
   const base = DEFAULT_TRACKS[index] ?? { id: `track-${index + 1}`, name: `VOICE ${String(index + 1).padStart(2, '0')}`, engine: 'PULSE', steps: [] };
   const input = track && typeof track === 'object' ? track : {};
@@ -129,26 +152,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
   }
   const profile = input.params?.harmonicProfile ?? input.harmonicProfile ?? base.harmonicProfile ?? 'Natural';
   params.harmonicProfile = HARMONIC_PROFILES.includes(profile) ? profile : 'Natural';
-  const pitchInput = input.pitch && typeof input.pitch === 'object' ? input.pitch : {};
-  const pitchMode = pitchInput.mode === 'atonal' ? 'atonal' : 'tonal';
-  const scaleId = getScale(pitchInput.scaleId || 'major').id;
-  const collectionId = getScale(pitchInput.collectionId || 'chromatic').id;
-  const serialRow = Array.isArray(pitchInput.serialRow) && pitchInput.serialRow.length === 12
-    && new Set(pitchInput.serialRow.map(Number)).size === 12
-    && pitchInput.serialRow.every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 11)
-    ? pitchInput.serialRow.map(Number) : [];
-  const pitch = {
-    mode: pitchMode,
-    root: Math.round(clamp(pitchInput.root ?? 0, 0, 11)),
-    scaleId,
-    octaveLow: Math.round(clamp(pitchInput.octaveLow ?? 3, 1, 7)),
-    octaveHigh: Math.max(Math.round(clamp(pitchInput.octaveLow ?? 3, 1, 7)), Math.round(clamp(pitchInput.octaveHigh ?? 5, 1, 7))),
-    method: pitchInput.method === 'serial' ? 'serial' : 'modal',
-    collectionId,
-    serialRow,
-    serialForm: ['P','I','R','RI'].includes(String(pitchInput.serialForm || 'P').toUpperCase()) ? String(pitchInput.serialForm || 'P').toUpperCase() : 'P',
-    transposition: Math.round(clamp(pitchInput.transposition ?? 0, 0, 11)),
-  };
+  const pitch = normalizePitchSettings(input.pitch);
   const stepValues = Array.isArray(input.steps) ? input.steps : (base.steps || []);
   const stepPitches = Array.isArray(input.stepPitches) ? input.stepPitches : [];
   return {
@@ -206,6 +210,7 @@ export function createDefaultSession() {
     drumKit: createDefaultDrumKit(stepsPerBar),
     drumFx: createDefaultFxStrip(),
     masterFx: createDefaultFxStrip(),
+    globalPitch: normalizePitchSettings(),
   };
 }
 
@@ -249,6 +254,7 @@ export function normalizeSession(input) {
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),
+    globalPitch: normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {}),
   };
 }
 
