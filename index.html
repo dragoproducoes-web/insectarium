@@ -118,7 +118,6 @@
           <div class="sound-bank-actions">
             <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
             <button class="btn btn-quiet" id="soundBankRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
-            <button class="btn btn-quiet live-all-btn" id="soundBankLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
           </div>
         </div>
         <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
@@ -271,7 +270,7 @@
           <div class="set-analysis atonal-modal-only"><div><span class="eyebrow">NORMAL FORM</span><code id="normalFormDisplay">—</code></div><div><span class="eyebrow">PRIME FORM</span><code id="primeFormDisplay">—</code></div><div><span class="eyebrow">INTERVAL VECTOR</span><code id="intervalVectorDisplay">—</code></div></div>
           <div class="serial-display atonal-serial-only"><div><span class="eyebrow">ORDERED ROW / PRIME FORM</span><code id="serialRowDisplay">—</code><small id="serialPrimeForm">—</small></div><button class="btn btn-quiet" id="newSerialRowBtn" type="button">⚄ NEW ROW</button></div>
         </div>
-        <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div>
+        <div class="pitch-footer"><p id="pitchDescription">A organização de alturas é global: toda a composição obedece à escala, coleção ou série selecionada. Loops irregulares não alteram essa regra.</p><div class="pitch-footer-actions"><button class="btn btn-quiet" id="compositionTheoryRandomizeAllBtn" type="button">⚄ RANDOMIZE THEORY</button><button class="btn btn-quiet live-all-btn" id="compositionTheoryLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div></div>
       </div>
     </section>
 
