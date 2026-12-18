@@ -486,11 +486,14 @@ function renderSignalFlowMap() {
   const channel = selectedMixerChannel;
   const isMaster = channel === 'master';
   const isDrum = channel === 'drum';
-  let sourceLabel = 'VOICE SOURCE';
+  const selectedTrackForMap = selectedMixerChannel.startsWith('track:')
+    ? session.tracks.find(track => track.id === selectedMixerChannel.slice(6))
+    : null;
+  const sourceType = selectedTrackForMap?.source?.type || 'synth';
+  let sourceLabel = sourceType === 'bioacoustic' ? 'BIOACOUSTIC OBJECT' : sourceType === 'drum' ? 'DRUM SOURCE' : 'SYNTH VOICE';
   let levelLabel = 'TRACK LEVEL + PAN';
-  let destinationLabel = 'MASTER BUS';
   if (isDrum) { sourceLabel = '10 KIT VOICES'; levelLabel = 'DRUM BUS'; }
-  if (isMaster) { sourceLabel = 'MASTER SUM'; levelLabel = 'MASTER INPUT'; destinationLabel = 'DEVICE OUTPUT'; }
+  if (isMaster) { sourceLabel = 'MASTER SUM'; levelLabel = 'MASTER INPUT'; }
 
   const makeNode = (title, description, className = '') => {
     const node = document.createElement('div');
@@ -528,13 +531,25 @@ function renderSignalFlowMap() {
     controls.append(up, down); stage.append(controls); chain.append(stage);
   }
   chain.append(makeArrow());
-  if (isMaster) {
-    chain.append(makeNode('MASTER FADER', 'nível global após os insert FX', 'signal-level'));
+  if (!isMaster) {
+    const masterConfig = session.masterFx || { order: ['eq', 'compressor', 'reverb', 'delay'] };
+    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'compressor', 'reverb', 'delay'];
     chain.append(makeArrow());
-    chain.append(makeNode('LIMITER · FIXED FINAL SAFETY', 'estágio de proteção final · não reordenável', 'signal-fixed'));
-    chain.append(makeArrow());
-    chain.append(makeNode('DEVICE OUTPUT', 'saída física / rota de mídia do navegador', 'signal-destination'));
-  } else chain.append(makeNode(destinationLabel, isDrum ? 'envio para a soma master' : 'saída do channel strip para master', 'signal-destination'));
+    chain.append(makeNode('MASTER SUM', 'soma após o channel strip selecionado', 'signal-destination'));
+    for (const key of masterOrder) {
+      const module = FX_MODULES.find(item => item.key === key);
+      if (!module) continue;
+      chain.append(makeArrow());
+      chain.append(makeNode(`MASTER · ${module.title}`, masterConfig[key]?.enabled ? 'ACTIVE · master insert' : 'BYPASS · dry path', masterConfig[key]?.enabled ? 'signal-active' : 'signal-bypass'));
+    }
+  }
+  chain.append(makeArrow());
+  if (isMaster) chain.append(makeNode('MASTER FADER', 'nível global após os insert FX', 'signal-level'));
+  else chain.append(makeNode('MASTER FADER', 'nível global de saída', 'signal-level'));
+  chain.append(makeArrow());
+  chain.append(makeNode('LIMITER · FIXED FINAL SAFETY', 'estágio de proteção final · não reordenável', 'signal-fixed'));
+  chain.append(makeArrow());
+  chain.append(makeNode('DEVICE OUTPUT', 'saída física / rota de mídia do navegador', 'signal-destination'));
   host.append(chain);
 }
 
