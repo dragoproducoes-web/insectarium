@@ -55,11 +55,13 @@ test('includes one-click sequencer clear and an in-app manual dialog', async () 
 
 test('pre-caches the independent Djeridung and palette modules', () => {
   assert.match(serviceWorker, /\.\/src\/djeridung\.js/);
+  assert.match(serviceWorker, /\.\/src\/djeridung-ui\.js/);
   assert.match(serviceWorker, /\.\/src\/palette\.js/);
 });
 
 test('includes Djeridung and palette modules in syntax verification', async () => {
   const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.match(packageJson.scripts.check, /src\/djeridung\.js/);
+  assert.match(packageJson.scripts.check, /src\/djeridung-ui\.js/);
   assert.match(packageJson.scripts.check, /src\/palette\.js/);
 });

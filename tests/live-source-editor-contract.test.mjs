@@ -85,3 +85,45 @@ test('loading a rhythm study establishes its own exact one-bar beat count instea
   assert.equal(applied.beatsInLoop, 12);
   assert.equal(applied.stepsPerLoop, 24);
 });
+
+test('Djeridung is a dedicated sustained instrument routed through the existing master FX path', () => {
+  const pedal = html.indexOf('id="djeridungPanel"');
+  const pieceEditor = html.indexOf('id="kitPieceEditor"');
+  const drumLab = html.indexOf('id="drumEditorPanel"');
+  assert.ok(pieceEditor < pedal && pedal < drumLab);
+  assert.match(audio, /new DjeridungGenerator\(\{ context: this\.ctx, destination: this\.masterFxInput \}\)/);
+  assert.match(audio, /startDjeridung\(settings\)/);
+  assert.match(audio, /updateDjeridung\(settings\)/);
+  assert.match(audio, /stopDjeridung\(\)/);
+});
+
+test('Djeridung controls update active sound and request iOS audio unlock in the tap handler', () => {
+  const ui = app.includes("from './djeridung-ui.js'");
+  assert.equal(ui, true);
+  assert.match(app, /djeridungUI\.bind\(\)/);
+  assert.match(app, /const activation = audio\.primeFromGesture\(\)/);
+  assert.match(app, /activation\.then\(\(\) => audio\.startDjeridung\(next\)\)/);
+  assert.match(app, /audio\.updateDjeridung\?\.\(settings\)/);
+  assert.match(app, /audio\.stopDjeridung\(\)/);
+});
+
+test('Djeridung can optionally follow global theory while preserving an independent chromatic default', () => {
+  assert.match(html, /id="djeridungFollowTheory"/);
+  assert.match(html, /id="djeridungNote"/);
+  assert.match(app, /djeridungUI\.syncTheory\(\)/);
+  assert.match(app, /if \(element\('djeridungFollowTheory'\)\?\.checked\)/);
+});
+
+test('Bioluminescent Canopy is the default, with Neon Night and Forest Classic alternatives', () => {
+  assert.match(html, /data-palette="bioluminescent"/);
+  assert.match(html, /id="paletteSelect"/);
+  assert.match(html, /value="neon"/);
+  assert.match(html, /value="forest"/);
+  assert.match(app, /paletteController\.init\(\)/);
+  assert.match(app, /paletteController\.setPalette\(paletteSelect\.value\)/);
+});
+
+test('backgrounding stops Djeridung but ordinary sequencer stop remains independent', () => {
+  assert.match(app, /audio\.stop\(\); audio\.stopDjeridung\(\);/);
+  assert.match(audio, /djeridungEngine\?\.destroy\(\)/);
+});

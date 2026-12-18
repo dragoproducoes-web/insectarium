@@ -69,7 +69,7 @@ test('updates note, waveform, balances, filter and vibrato in place while the pe
   generator.start();
   const originalCount = context.oscillators.length;
   const updated = generator.update({
-    ...DJERIDUNG_DEFAULTS, note: 48, waveform: 'sawtooth', level: 0.4,
+    ...DJERIDUNG_DEFAULTS, note: 76, waveform: 'sawtooth', level: 0.4,
     subLevel: 0.1, fifthLevel: 0.3, octaveLevel: 0.2, cutoff: 7200,
     resonance: 4, vibratoRate: 1.2, vibratoDepth: 12, pan: 0.65,
   });
@@ -81,7 +81,7 @@ test('updates note, waveform, balances, filter and vibrato in place while the pe
   assert.equal(context.panners[0].pan.value, 0.65);
   assert.ok(context.oscillators[0].frequency.events.some(event => event[1] > 500));
   assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.4)));
-  assert.equal(generator.settings.note, 48);
+  assert.equal(generator.settings.note, 76);
 });
 
 test('starting again updates the current pedal graph instead of creating another oscillator bank', () => {
