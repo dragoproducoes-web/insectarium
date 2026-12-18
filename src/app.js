@@ -11,9 +11,13 @@ import { SOUND_BANKS, getSoundBank, getBankPatch, getPatchMacroDefaults, applyPa
 import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue } from './mixer-fx-ui.js';
 import { MicrophoneCapture } from './mic-capture.js';
 import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studies.js';
+import { createI18nController } from './i18n.js';
+import { QuickHelpController } from './quick-help.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
+const i18n = createI18nController({ root: document, browserLanguage: navigator.language });
+let quickHelpController = null;
 const store = new InsectariumStore();
 let session = createDefaultSession();
 let selectedTrack = 0;
@@ -630,7 +634,43 @@ function setTab(name) {
   for (const panel of ['voice', 'spectrum', 'granular', 'pitch']) $(`#${panel}Panel`).classList.toggle('hidden', panel !== name);
 }
 
+function bindHelpAndLanguageControls() {
+  const languageSelect = $('#languageSelect');
+  languageSelect?.addEventListener('change', () => i18n.setLanguage(languageSelect.value));
+  const panel = $('#quickHelpPanel');
+  const title = $('#quickHelpControlTitle');
+  const description = $('#quickHelpDescription');
+  const instruction = $('#quickHelpInstruction');
+  const toggle = $('#quickHelpToggle');
+  quickHelpController = new QuickHelpController({
+    root: document,
+    getLanguage: () => i18n.language,
+    onHelp: item => {
+      if (title) title.textContent = item.title;
+      if (description) description.textContent = item.description;
+    },
+    onModeChange: enabled => {
+      toggle?.setAttribute('aria-pressed', String(enabled));
+      toggle?.classList.toggle('is-active', enabled);
+      document.body.classList.toggle('quick-help-active', enabled);
+      panel?.classList.toggle('hidden', !enabled);
+      if (instruction) instruction.textContent = i18n.t(enabled ? 'help.active' : 'help.inactive');
+      if (enabled) {
+        if (title) title.textContent = i18n.t('help.title');
+        if (description) description.textContent = i18n.t('help.active');
+      }
+    },
+  });
+  toggle?.addEventListener('click', () => quickHelpController?.setEnabled(!quickHelpController.enabled));
+  $('#quickHelpCloseBtn')?.addEventListener('click', () => quickHelpController?.setEnabled(false));
+  document.addEventListener('insectarium:languagechange', () => {
+    if (instruction) instruction.textContent = i18n.t(quickHelpController?.enabled ? 'help.active' : 'help.inactive');
+    quickHelpController?.refresh();
+  });
+}
+
 function bindControls() {
+  bindHelpAndLanguageControls();
   $$('[data-randomize]').forEach(dice => {
     if (dice.parentElement.querySelector(`[data-live-randomize="${dice.dataset.randomize}"]`)) return;
     const live = document.createElement('button');
@@ -814,6 +854,8 @@ async function toggleRecording() {
       isRecording = true;
       $('#recBtn').classList.add('is-recording');
       $('#recBtn').innerHTML = '<span>■</span> SAVE TAKE';
+      $('#recBtn').setAttribute('data-i18n', 'transport.saveTake');
+      i18n.refresh();
       showToast('REC iniciado · grave até 3 minutos por tomada.');
     } catch (error) { showToast(`REC indisponível: ${error.message}`); }
   } else await finishRecording();
@@ -826,6 +868,8 @@ async function finishRecording() {
     isRecording = false;
     $('#recBtn').classList.remove('is-recording');
     $('#recBtn').innerHTML = '<span>●</span> REC';
+    $('#recBtn').setAttribute('data-i18n', 'transport.rec');
+    i18n.refresh();
     if (!take) return;
     const name = `insectarium_${timestamp()}.wav`;
     await store.addRecording({ ...take, name, kind: 'take' });
@@ -834,6 +878,8 @@ async function finishRecording() {
   } catch (error) {
     isRecording = false;
     $('#recBtn').classList.remove('is-recording'); $('#recBtn').innerHTML = '<span>●</span> REC';
+    $('#recBtn').setAttribute('data-i18n', 'transport.rec');
+    i18n.refresh();
     showToast(error.message);
   }
 }

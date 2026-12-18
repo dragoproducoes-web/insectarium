@@ -1,10 +1,10 @@
-const CACHE_NAME = 'insectarium-iphone-v12';
+const CACHE_NAME = 'insectarium-iphone-v13';
 const APP_SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './src/app.js', './src/i18n.js', './src/quick-help.js', './manual.html', './src/audio.js', './src/core.js', './src/storage.js', './src/recorder-worklet.js', './src/mic-capture.js', './src/mic-recorder-worklet.js', './src/rhythm-studies.js',
+  './src/app.js', './src/i18n.js', './src/quick-help.js', './manual.html', './src/audio.js', './src/core.js', './src/music-theory.js', './src/presets.js', './src/storage.js', './src/recorder-worklet.js', './src/mic-capture.js', './src/mic-recorder-worklet.js', './src/rhythm-studies.js',
   './src/mixer-fx.js', './src/mixer-fx-audio.js', './src/mixer-fx-ui.js', './src/limiter-core.js', './src/limiter-worklet.js', './src/peak-meter.js',
   './src/drums.js', './src/drum-editor.js', './src/drum-kit.js', './src/drum-audio.js', './src/bioacoustics.js', './src/bioacoustic-audio.js', './src/sound-banks.js',
-  './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png'
+  './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
