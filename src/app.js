@@ -368,7 +368,7 @@ function changeMeter() {
   const beatsInLoop = loopShortcut === 'custom'
     ? Number($('#beatsInLoop').value || session.beatsInLoop)
     : beatsPerBar * Number(loopShortcut || session.loopBars || 1);
-  session = normalizeSession({ ...session, beatsPerBar, beatUnit, beatsInLoop });
+  session = normalizeSession({ ...session, beatsPerBar, beatUnit, loopBars: loopShortcut, beatsInLoop });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
   $('#beatsPerBar').value = String(session.beatsPerBar);
   $('#beatUnit').value = String(session.beatUnit);
@@ -381,7 +381,7 @@ function changeBeatsInLoop() {
   const requested = Number($('#beatsInLoop').value);
   const maximum = maxBeatsInLoopForMeter(session.beatsPerBar, session.beatUnit);
   if (requested > maximum) showToast(`O limite desta subdivisão é ${maximum} beats (128 passos).`);
-  session = normalizeSession({ ...session, beatsInLoop: requested });
+  session = normalizeSession({ ...session, loopBars: 'custom', beatsInLoop: requested });
   syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
