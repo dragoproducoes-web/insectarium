@@ -766,6 +766,7 @@ function bindControls() {
   $('#master').addEventListener('input', () => { session.master = Number($('#master').value) / 100; $('#masterValue').textContent = `${$('#master').value}%`; audio.setMaster(session.master); queueSave(); });
   $$('.tab').forEach(tab => tab.addEventListener('click', () => setTab(tab.dataset.tab)));
   $('#playBtn').addEventListener('click', startPlayback);
+  $('#speakerTestBtn').addEventListener('click', testSpeakerOutput);
   $('#stopBtn').addEventListener('click', () => { stopMixerMeter(); audio.stop(); $('#playBtn').classList.remove('is-playing'); playingStep = -1; paintPlayhead(); });
   $('#recBtn').addEventListener('click', toggleRecording);
   $('#saveBtn').addEventListener('click', exportPattern);
@@ -834,6 +835,43 @@ async function ensureSourcesDecoded() {
   }
   updateWaveform();
   queueSave();
+}
+
+function testSpeakerOutput() {
+  const context = audio.ctx;
+  if (!context) {
+    showToast('Primeiro toque em PLAY para inicializar o áudio; depois teste o alto-falante.');
+    return;
+  }
+  let oscillator;
+  let gain;
+  try {
+    // Build the diagnostic tone synchronously in this trusted tap. It bypasses
+    // every mixer, recorder and meter node and targets the iOS audio destination.
+    const resume = context.state === 'running' ? Promise.resolve() : context.resume();
+    oscillator = context.createOscillator();
+    gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 440;
+    const start = context.currentTime;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+    gain.gain.setValueAtTime(0.12, start + 0.48);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.56);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.onended = () => {
+      try { oscillator.disconnect(); gain.disconnect(); } catch { /* already disconnected */ }
+    };
+    oscillator.start(start);
+    oscillator.stop(start + 0.57);
+    resume.then(() => {
+      showToast(`Tom de teste enviado diretamente à saída · AudioContext: ${context.state}.`);
+    }).catch(error => showToast(`Falha ao reativar a saída: ${error.message}`));
+  } catch (error) {
+    try { oscillator?.disconnect(); gain?.disconnect(); } catch { /* cleanup */ }
+    showToast(`Teste de alto-falante falhou: ${error.message}`);
+  }
 }
 
 async function startPlayback() {
