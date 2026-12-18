@@ -107,3 +107,49 @@ test('stop fades the pedal and stops each oscillator; destroy disconnects the gr
   generator.destroy();
   assert.ok([...context.gains, ...context.filters, ...context.panners, ...oscillators].every(node => node.disconnected));
 });
+
+
+test('normalizes the extended bioacoustic layers and independent fade durations', () => {
+  const settings = normalizeDjeridungSettings({
+    partial3Level: 0.2, partial4Level: 9, partial5Level: -1,
+    breathLevel: 0.3, breathCutoff: 99999, bodyLevel: 0.4,
+    formant1Frequency: 120, formant1Q: 99,
+    formant2Frequency: 5000, formant2Q: 0,
+    fadeIn: 4.5, fadeOut: 12,
+  });
+  assert.equal(settings.partial3Level, 0.2);
+  assert.equal(settings.partial4Level, 0.6);
+  assert.equal(settings.partial5Level, 0);
+  assert.equal(settings.breathLevel, 0.3);
+  assert.equal(settings.breathCutoff, 12000);
+  assert.equal(settings.bodyLevel, 0.4);
+  assert.equal(settings.formant1Frequency, 120);
+  assert.equal(settings.formant1Q, 18);
+  assert.equal(settings.formant2Frequency, 5000);
+  assert.equal(settings.formant2Q, 0.1);
+  assert.equal(settings.fadeIn, 4.5);
+  assert.equal(settings.fadeOut, 10);
+});
+
+test('starts and stops using the configured fade durations', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({ fadeIn: 1.5, fadeOut: 2.25 });
+  const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
+  assert.ok(output, 'the output gain remains connected to the existing destination');
+  assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0.18 && event[2] === 11.5));
+  generator.stop();
+  assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && event[2] === 12.25));
+  assert.ok(context.oscillators.every(node => node.stopped[0] === 12.25));
+});
+
+test('STOP during fade-in ramps down from the instantaneous envelope level', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({ level: 0.4, fadeIn: 4, fadeOut: 2 });
+  context.currentTime = 12;
+  generator.stop();
+  const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
+  assert.ok(output.gain.events.some(event => event[0] === 'set' && Math.abs(event[1] - 0.2) < 0.0001 && event[2] === 12));
+  assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && event[2] === 14));
+});
