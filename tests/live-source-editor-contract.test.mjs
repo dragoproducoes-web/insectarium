@@ -19,6 +19,7 @@ test('the live source editor and selected kit-piece editor appear directly below
   const piece = html.indexOf('id="kitPieceEditor"');
   const lab = html.indexOf('id="drumEditorPanel"');
   assert.ok(kit < matrix && matrix < inspector && inspector < source && source < piece && piece < lab);
+  assert.equal((html.match(/id="soundBankLiveAllBtn"/g) || []).length, 1, 'sound-bank LIVE ALL must have one unique ID');
   assert.match(html, /id="sourceParameterGrid"/);
   assert.match(html, /id="kitPieceEditorGrid"/);
 });
@@ -48,12 +49,26 @@ test('active source engines can update the running drum and bioacoustic voices',
   assert.match(bio, /updateVoiceParameters\(voiceId, nextParameters\)/);
   assert.match(audio, /updateSlotParameters\(id, track\.source\.voice/);
   assert.match(audio, /updateVoiceParameters\(id, track\.source\.parameters/);
+  assert.match(audio, /trackId: track\.id, stepIndex/);
+  assert.match(audio, /stepIndex, objectId: source\.objectId/);
 });
 
 test('sound-bank macros have individual LIVE randomization and retain their assigned track target', () => {
   assert.match(app, /setAttribute\('data-live-scope', 'bankMacro'\)/);
   assert.match(app, /function randomizeSoundBankMacro\(/);
   assert.match(app, /activeSoundBankTarget\.trackId/);
+  assert.match(app, /function randomizeWholeSoundBankPatch\(/);
+  assert.match(app, /soundBankRandomizeAllBtn/);
+  assert.match(html, /id="compositionTheoryLiveAllBtn"/);
+  assert.match(app, /function randomizeWholePitchTheory\(/);
+});
+
+
+test('LIVE ALL for theory randomizes the composition pitch authority, not only the selected track', () => {
+  assert.match(app, /function randomizeWholePitchTheory\(/);
+  assert.match(app, /item\.scope === 'theory'/);
+  assert.match(app, /toggleLiveRandomizer\('__ALL__', 'theory', 'composition'\)/);
+  assert.match(html, /id="compositionTheoryLiveAllBtn"/);
 });
 
 test('an explicit loop beat count survives meter changes when the custom shortcut is active', () => {
