@@ -29,7 +29,7 @@ test('flat strip has a unity dry path and zero wet returns', () => {
   const context = new FakeContext();
   const destination = new Node('destination');
   const strip = createFxStrip(context, createDefaultFxStrip(), destination);
-  assert.equal(strip.input.connections.length, 2);
+  assert.equal(strip.input.connections.length, 1, 'the outer input enters the first ordered insert stage');
   assert.equal(strip.output.connections[0], destination);
   assert.equal(strip.nodes.find(node => node.fxRole === 'dry-gain').gain.value, 1);
   assert.equal(strip.nodes.find(node => node.fxRole === 'reverb-wet').gain.value, 0);
@@ -102,7 +102,7 @@ test('reordering FX stages reconnects the real graph without recreating DSP node
   const stageInput = key => strip.nodes.find(node => node.fxRole === `fx-stage-${key}-input`);
   const stageOutput = key => strip.nodes.find(node => node.fxRole === `fx-stage-${key}-output`);
   const count = context.nodes.length;
-  assert.equal(stageInput('eq').connections[0], stageOutput('eq') === undefined ? null : stageInput('eq').connections[0]);
+  assert.ok(stageInput('eq').connections.length > 0, 'EQ stage has an internal DSP path');
   strip.setOrder(['delay', 'eq', 'compressor', 'reverb']);
   assert.equal(strip.getOrder()[0], 'delay');
   assert.ok(strip.input.connections.includes(stageInput('delay')));
