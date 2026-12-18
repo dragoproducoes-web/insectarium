@@ -36,14 +36,14 @@ test('normalizer clamps bounded controls and replaces non-finite values with saf
   assert.equal(normalizeFxStrip({ reverb: { decaySeconds: 12 } }).reverb.decaySeconds, 6);
 });
 
-test('session schema v4 round-trips track, drum bus and master strips', () => {
+test('session schema v5 round-trips track, drum bus and master strips', () => {
   const source = createDefaultSession();
   source.tracks[0].fx.eq.enabled = true;
   source.tracks[0].fx.eq.lowMidGainDb = 3.5;
   source.drumFx.delay.enabled = true;
   source.masterFx.limiter.enabled = true;
   const restored = normalizeSession(source);
-  assert.equal(restored.version, 4);
+  assert.equal(restored.version, 5);
   assert.equal(restored.tracks[0].fx.eq.lowMidGainDb, 3.5);
   assert.equal(restored.drumFx.delay.enabled, true);
   assert.equal(restored.masterFx.limiter.enabled, true);
@@ -59,7 +59,7 @@ test('legacy v1-v3 sessions preserve tracks and kits while adding flat FX defaul
     legacy.version = version;
     legacy.tracks[0].name = `LEGACY ${version}`;
     const restored = normalizeSession(legacy);
-    assert.equal(restored.version, 4);
+    assert.equal(restored.version, 5);
     assert.equal(restored.tracks[0].name, `LEGACY ${version}`);
     assert.equal(restored.tracks[0].fx.eq.enabled, false);
     assert.equal(restored.drumFx.eq.enabled, false);
