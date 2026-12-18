@@ -62,11 +62,12 @@ function normalizeLoopBars(value, beatsPerBar, beatUnit) {
     Math.abs(candidate - requested) < Math.abs(best - requested) ? candidate : best, allowed[0] || 1);
 }
 
-function normalizeBeatsInLoop(value, beatsPerBar, beatUnit, legacyLoopBars) {
+function normalizeBeatsInLoop(value, beatsPerBar, beatUnit, loopBars) {
   const requested = Number(value);
-  const legacyBars = normalizeLoopBars(legacyLoopBars ?? 1, beatsPerBar, beatUnit);
+  const legacyBars = normalizeLoopBars(loopBars ?? 1, beatsPerBar, beatUnit);
   const fallback = beatsPerBar * legacyBars;
-  return Math.round(clamp(Number.isFinite(requested) ? requested : fallback, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
+  const exact = loopBars === 'custom' && Number.isFinite(requested) ? requested : loopBars !== undefined && loopBars !== null ? fallback : requested;
+  return Math.round(clamp(Number.isFinite(exact) ? exact : fallback, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
 }
 
 function loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit) {
