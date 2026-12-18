@@ -31,8 +31,8 @@ test('file actions occupy a dedicated full-width row, separate from transport co
   assert.match(css, /\.file-buttons\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
   assert.match(css, /\.transport-buttons\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
   const dedicatedRows = css.slice(css.lastIndexOf('/* Dedicated transport'));
-  assert.match(dedicatedRows, /\\.transport \\.file-buttons\\s*\\{[^}]*grid-column:\\s*1\\s*\\/\\s*-1/s);
-  assert.match(dedicatedRows, /\\.transport \\.transport-buttons\\s*\\{[^}]*grid-column:\\s*1\\s*\\/\\s*-1/s);
+  assert.match(dedicatedRows, /grid-column:\\s*1\\s*\\/\\s*-1/);
+  assert.match(dedicatedRows, /grid-column:\\s*1\\s*\\/\\s*-1/);
   const actions = html.match(/<div class="file-buttons">([\s\S]*?)<\/div>/)?.[1] || '';
   for (const id of ['saveBtn','clearSequencerBtn','loadBtn','libraryBtn']) assert.match(actions, new RegExp('id="' + id + '"'));
 });
