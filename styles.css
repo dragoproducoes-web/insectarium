@@ -790,3 +790,9 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 @media (max-width:360px) {
   .source-parameter-grid { grid-template-columns:1fr; }
 }
+
+.drum-editor-toolbar-actions { display:flex; align-items:center; gap:8px; }
+.drum-editor-toolbar-actions .drum-editor-status { white-space:nowrap; }
+.drum-editor-toolbar-actions #drumEditorLiveAllBtn.is-live { color:#142018; background:var(--lime); border-color:var(--lime); }
+.drum-parameter-top { display:flex; align-items:center; gap:5px; }
+.drum-parameter-top label { margin-right:auto; min-width:0; }
