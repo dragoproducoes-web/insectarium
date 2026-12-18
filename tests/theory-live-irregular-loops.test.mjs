@@ -85,3 +85,12 @@ test('drum piece parameter edits propagate to the selected kit slot and matching
   assert.match(app, /track\.source = normalizeTrackSource\(\{ \.\.\.track\.source, parameters: drumEditorState\.parameters \}\)/);
   assert.match(app, /applyDrumEditorLiveChanges\(\)/);
 });
+
+test('bioacoustic lab controls update assigned tracks and expose individual and all-parameter LIVE randomizers', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function applyBioacousticLiveChanges/);
+  assert.match(app, /function toggleBioacousticLive/);
+  assert.match(app, /data-bio-live-randomize/);
+  assert.match(app, /bioacousticLiveAllBtn/);
+  assert.match(app, /item\.target === 'bioacoustic'/);
+});
