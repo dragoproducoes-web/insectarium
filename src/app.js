@@ -1620,13 +1620,17 @@ function bindDrumKitControls() {
     if (select) selectDrumKitSlot(select.dataset.kitSelect);
   });
   $('#drumKitLevel').addEventListener('input', () => {
-    selectedDrumKitSlot().level = Number($('#drumKitLevel').value);
-    $('#drumKitLevelValue').textContent = `${Math.round(selectedDrumKitSlot().level * 100)}%`;
+    const slot = selectedDrumKitSlot();
+    slot.level = Number($('#drumKitLevel').value);
+    audio.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
+    $('#drumKitLevelValue').textContent = `${Math.round(slot.level * 100)}%`;
     queueSave();
   });
   $('#drumKitPan').addEventListener('input', () => {
-    selectedDrumKitSlot().pan = Number($('#drumKitPan').value);
-    $('#drumKitPanValue').textContent = Number(selectedDrumKitSlot().pan).toFixed(2);
+    const slot = selectedDrumKitSlot();
+    slot.pan = Number($('#drumKitPan').value);
+    audio.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
+    $('#drumKitPanValue').textContent = Number(slot.pan).toFixed(2);
     queueSave();
   });
   $('#drumKitChokeGroup').addEventListener('change', () => {
