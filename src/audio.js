@@ -528,6 +528,7 @@ export class InsectariumAudio {
 
     const output = this.ctx.createGain();
     const filter = this.ctx.createBiquadFilter();
+    filter.trackVoiceFilter = true;
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(Math.min(params.filterCutoff, this.ctx.sampleRate * 0.45), when);
     filter.Q.setValueAtTime(params.filterResonance * 18, when);
@@ -603,8 +604,11 @@ export class InsectariumAudio {
       modulator.frequency.setValueAtTime(base * params.fmRatio, when);
       modDepth.gain.setValueAtTime(base * params.fmIndex, when);
       modulator.connect(modDepth); modDepth.connect(carrier.frequency); carrier.connect(output);
-      scope.oscillators.push({ node: carrier, multiplier: 1 }, { node: modulator, multiplier: params.fmRatio });
+      scope.oscillators.push({ node: carrier, multiplier: 1 });
       scope.parameterUpdates.push((current, liveBase, time) => {
+        const modFrequency = Math.max(1, Math.min(liveBase * current.fmRatio, this.ctx.sampleRate * 0.45));
+        modulator.frequency.setTargetAtTime?.(modFrequency, time, 0.015);
+        if (!modulator.frequency.setTargetAtTime) modulator.frequency.setValueAtTime?.(modFrequency, time);
         const depth = liveBase * current.fmIndex;
         modDepth.gain.setTargetAtTime?.(depth, time, 0.015);
         if (!modDepth.gain.setTargetAtTime) modDepth.gain.setValueAtTime?.(depth, time);
@@ -645,6 +649,7 @@ export class InsectariumAudio {
     const oscillator = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     oscillator.type = type;
+    oscillator.trackVoiceOscillator = true;
     oscillator.frequency.setValueAtTime(frequency, when);
     gain.gain.value = gainValue;
     oscillator.connect(gain); gain.connect(destination);
