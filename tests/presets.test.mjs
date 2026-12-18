@@ -63,7 +63,7 @@ test('validates and normalizes complete track and session payloads', () => {
   assert.equal(track.payload.steps.length, 3);
   assert.equal(track.payload.params.frequency, 880);
   const session = createPreset({ id: 'session-preset', name: 'Ritual', kind: 'session', payload: validSession() });
-  assert.equal(session.payload.version, 4);
+  assert.equal(session.payload.version, 5);
   assert.equal(session.payload.tracks.length, 1);
   assert.equal(validatePreset(session).valid, true);
 });
@@ -87,7 +87,7 @@ test('migrates a raw legacy session to a versioned session preset', () => {
   const migrated = migratePreset(validSession());
   assert.equal(migrated.kind, 'session');
   assert.equal(migrated.schemaVersion, PRESET_SCHEMA_VERSION);
-  assert.equal(migrated.payload.version, 4);
+  assert.equal(migrated.payload.version, 5);
   assert.equal(migrated.name, 'Sessão importada');
 });
 
