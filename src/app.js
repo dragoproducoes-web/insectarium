@@ -1,3 +1,6 @@
+import { createI18nController } from './i18n.js';
+import { QuickHelpController } from './quick-help.js';
+
 import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
@@ -2022,6 +2025,38 @@ function bindBioacousticControls() {
 }
 
 async function initialize() {
+  const i18n = createI18nController();
+  const languageSelect = $('#languageSelect');
+  languageSelect?.addEventListener('change', event => {
+    i18n.setLanguage(event.currentTarget.value);
+    helpController?.refresh();
+  });
+
+  const helpPanel = $('#quickHelpPanel');
+  const helpToggle = $('#quickHelpToggle');
+  const helpTitle = $('#quickHelpControlTitle');
+  const helpDescription = $('#quickHelpDescription');
+  const helpInstruction = $('#quickHelpInstruction');
+  let helpController;
+  helpController = new QuickHelpController({
+    getLanguage: () => i18n.language,
+    onHelp: help => {
+      if (helpTitle) helpTitle.textContent = help.title;
+      if (helpDescription) helpDescription.textContent = help.description;
+    },
+    onModeChange: enabled => {
+      helpPanel?.classList.toggle('hidden', !enabled);
+      helpToggle?.setAttribute('aria-pressed', String(enabled));
+      if (helpInstruction) helpInstruction.textContent = i18n.t(enabled ? 'help.active' : 'help.inactive');
+      if (!enabled && helpTitle && helpDescription) {
+        helpTitle.textContent = i18n.t('help.defaultTitle');
+        helpDescription.textContent = i18n.t('help.defaultDescription');
+      }
+    },
+  });
+  helpToggle?.addEventListener('click', () => helpController.setEnabled(!helpController.enabled));
+  $('#quickHelpCloseBtn')?.addEventListener('click', () => helpController.setEnabled(false));
+  root.addEventListener('insectarium:languagechange', () => helpController.refresh());
   populatePitchOptions();
   bindControls();
   try {
