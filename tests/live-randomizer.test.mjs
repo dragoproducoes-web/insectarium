@@ -24,7 +24,7 @@ test('live randomizer supports selectable intervals and a real on/off timer', ()
 test('live randomizer mutates the actual track model and refreshes the selected inspector', () => {
   assert.match(app, /randomizeTrackControl\(track, item\.controlKey\)/);
   assert.match(app, /randomizeWholeTrackValues\(track\)/);
-  assert.match(app, /track\.stepPitches = generatePitchOffsets\(pitch, session\.stepsPerBar, Math\.random\)/);
+  assert.match(app, /for \(const lane of session\.tracks\)/);
   assert.match(app, /if \(changed\.has\(selected\(\)\.id\)\) updateInspector\(\)/);
 });
 

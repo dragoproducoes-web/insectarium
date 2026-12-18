@@ -106,7 +106,7 @@ export class DrumAudioEngine {
       panner.connect(destination);
     } else gain.connect(destination);
 
-    const voice = { source, gain, panner, slotId: String(slot.id), when, chokeGroup: slot.chokeGroup || null, active: true };
+    const voice = { source, gain, panner, destination, slotId: String(slot.id), trackId: String(slot.trackId || ''), stepIndex: Number.isInteger(slot.stepIndex) ? slot.stepIndex : null, voice: slot.voice, parameters: { ...(slot.parameters || {}) }, level: slot.level, pan: slot.pan, renderedPitch: Number(slot.parameters?.pitch) || 440, when, chokeGroup: slot.chokeGroup || null, active: true };
     this.activeVoices.add(voice);
     source.onended = () => this.#removeVoice(voice);
     try { source.start(when); } catch (error) { this.#removeVoice(voice); throw error; }
@@ -129,6 +129,7 @@ export class DrumAudioEngine {
     for (const voice of this.activeVoices) {
       if (!voice.active || voice.slotId !== id) continue;
       const gain = voice.gain.gain;
+      voice.level = safeLevel; voice.pan = safePan;
       gain.cancelScheduledValues?.(time);
       if (typeof gain.setTargetAtTime === 'function') gain.setTargetAtTime(safeLevel, time, 0.015);
       else if (typeof gain.setValueAtTime === 'function') gain.setValueAtTime(safeLevel, time);
@@ -139,6 +140,100 @@ export class DrumAudioEngine {
         else if (typeof voice.panner.pan.setValueAtTime === 'function') voice.panner.pan.setValueAtTime(safePan, time);
         else voice.panner.pan.value = safePan;
       }
+      updated += 1;
+    }
+    return updated;
+  }
+
+  #replaceActiveVoiceParameters(voice, voiceName, parameters) {
+    if (!voice.active || !voice.source || !voice.gain) return false;
+    const nextParameters = { ...(parameters || {}) };
+    if (JSON.stringify(nextParameters) === JSON.stringify(voice.parameters)) return false;
+    const buffer = this.#bufferFor({ voice: voiceName, parameters: nextParameters });
+    const time = this.context.currentTime || 0;
+    const elapsed = Math.max(0, time - voice.when);
+    const bufferDuration = Number(buffer.duration) || buffer.length / Math.max(1, buffer.sampleRate);
+    const offset = Math.min(elapsed, Math.max(0, bufferDuration - 0.002));
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    if (source.playbackRate) source.playbackRate.value = 1;
+    gain.gain.setValueAtTime(SILENCE, time);
+    gain.gain.linearRampToValueAtTime(voice.level, time + 0.018);
+    source.connect(gain);
+    if (voice.panner) gain.connect(voice.panner);
+    else gain.connect(voice.destination);
+    const oldSource = voice.source;
+    const oldGain = voice.gain;
+    oldGain.gain.cancelScheduledValues?.(time);
+    oldGain.gain.setValueAtTime?.(Math.max(SILENCE, Number(oldGain.gain.value) || voice.level), time);
+    oldGain.gain.linearRampToValueAtTime(SILENCE, time + 0.018);
+    oldSource.onended = () => {
+      try { oldSource.disconnect(); } catch { /* already disconnected */ }
+      try { oldGain.disconnect(); } catch { /* already disconnected */ }
+    };
+    source.onended = () => {
+      if (voice.active && voice.source === source) this.#removeVoice(voice);
+      else {
+        try { source.disconnect(); } catch { /* already disconnected */ }
+        try { gain.disconnect(); } catch { /* already disconnected */ }
+      }
+    };
+    try {
+      source.start(time, offset);
+      try { oldSource.stop(time + 0.025); } catch { /* already stopped */ }
+    } catch {
+      try { source.disconnect(); } catch { /* already disconnected */ }
+      try { gain.disconnect(); } catch { /* already disconnected */ }
+      return false;
+    }
+    voice.source = source;
+    voice.gain = gain;
+    voice.when = time - offset;
+    voice.parameters = nextParameters;
+    voice.voice = voiceName;
+    voice.renderedPitch = Number(nextParameters.pitch) || voice.renderedPitch;
+    return true;
+  }
+
+  updateSlotParameters(slotId, voiceName, nextParameters) {
+    if (!this.context) return 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (voice.active && voice.slotId === String(slotId) && voice.voice === voiceName) {
+        if (this.#replaceActiveVoiceParameters(voice, voiceName, nextParameters)) updated += 1;
+      }
+    }
+    return updated;
+  }
+
+  updateTrackParameters(trackId, voiceName, parameters) {
+    if (!this.context) return 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (voice.active && voice.trackId === String(trackId) && voice.voice === voiceName) {
+        if (this.#replaceActiveVoiceParameters(voice, voiceName, parameters)) updated += 1;
+      }
+    }
+    return updated;
+  }
+
+  updateTrackPitch(trackId, stepPitches = []) {
+    if (!this.context) return 0;
+    const id = String(trackId);
+    const time = this.context.currentTime || 0;
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (!voice.active || voice.trackId !== id || !Number.isInteger(voice.stepIndex)) continue;
+      const midi = stepPitches[voice.stepIndex];
+      if (!Number.isFinite(midi) || !voice.source.playbackRate) continue;
+      const target = Math.max(20, Math.min(12000, 440 * (2 ** ((midi - 69) / 12))));
+      const ratio = Math.max(0.25, Math.min(4, target / Math.max(1, voice.renderedPitch)));
+      const param = voice.source.playbackRate;
+      param.cancelScheduledValues?.(time);
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(ratio, time, 0.02);
+      else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
+      else param.value = ratio;
       updated += 1;
     }
     return updated;

@@ -17,7 +17,7 @@ class FakeNode {
 class FakeGain extends FakeNode { constructor() { super(); this.gain = new FakeParam(1); } }
 class FakePanner extends FakeNode { constructor() { super(); this.pan = new FakeParam(0); } }
 class FakeSource extends FakeNode {
-  constructor() { super(); this.starts = []; this.stops = []; }
+  constructor() { super(); this.starts = []; this.stops = []; this.playbackRate = new FakeParam(1); }
   start(time) { this.starts.push(time); }
   stop(time) { this.stops.push(time); }
 }
@@ -188,4 +188,41 @@ test('slot level and pan faders update voices that are already sounding', () => 
   engine.updateSlotMix('another-slot', 0.9, -0.8);
   assert.equal(voice.gain.gain.value, 0.25);
   assert.equal(voice.panner.pan.value, 0.6);
+});
+
+test('global scale changes retune active pitched drum-track voices', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination });
+  engine.schedule({ id: 'track-a', trackId: 'track-a', stepIndex: 0, voice: 'kick', parameters: { pitch: 220, decay: 0.3 }, level: 0.8, pan: 0 }, 2.1);
+  const updated = engine.updateTrackPitch('track-a', [69]);
+  assert.equal(updated, 1);
+  const voice = [...engine.activeVoices][0];
+  assert.equal(voice.source.playbackRate.value, 2);
+  engine.destroy();
+});
+
+test('live drum piece edits crossfade the active rendered buffer', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination, renderVoice: () => new Float32Array(1024).fill(0.1) });
+  const active = engine.schedule({ id: 'kick-slot', voice: 'kick', parameters: { pitch: 120, decay: 0.2 }, level: 0.7, pan: 0 }, 2.1);
+  const originalSource = active.source;
+  const changed = engine.updateSlotParameters('kick-slot', 'kick', { pitch: 180, decay: 0.35 });
+  assert.equal(changed, 1);
+  assert.notEqual(active.source, originalSource);
+  assert.equal(active.parameters.pitch, 180);
+  assert.ok(originalSource.stops.length > 0);
+  engine.destroy();
+});
+
+
+test('individual drum tracks resolve their active voice by track ID for live synthesis edits', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination, renderVoice: () => new Float32Array(1024).fill(0.1) });
+  const active = engine.schedule({ id: 'track-drum-a', trackId: 'track-drum-a', stepIndex: 3, voice: 'snare', parameters: { pitch: 180, decay: 0.2 }, level: 0.8, pan: 0 }, 2.1);
+  const originalSource = active.source;
+  assert.equal(engine.updateSlotParameters('track-drum-a', 'snare', { pitch: 260, decay: 0.4 }), 1);
+  assert.notEqual(active.source, originalSource);
+  assert.equal(active.parameters.pitch, 260);
+  assert.equal(active.stepIndex, 3);
+  engine.destroy();
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BioacousticAudioEngine } from '../src/bioacoustic-audio.js';
+import { createBioacousticParameters } from '../src/bioacoustics.js';
 
 class Param { constructor(value = 0) { this.value = value; this.events = []; } setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); } linearRampToValueAtTime(value, time) { this.value = value; this.events.push(['linear', value, time]); } cancelScheduledValues(time) { this.events.push(['cancel', time]); } }
 class Node { constructor() { this.connections = []; this.disconnected = false; } connect(target) { this.connections.push(target); return target; } disconnect() { this.disconnected = true; } }
@@ -71,8 +72,22 @@ test('active bioacoustic voice pitch responds to live frequency changes', () => 
   const context = new Context();
   const engine = new BioacousticAudioEngine({ context, renderVoice: () => new Float32Array(512) });
   const voice = engine.schedule({ id: 'bio-lane', objectId: 'cicada-tymbal', parameters: { frequency: 1200, decay: 0.5 }, level: 1, pan: 0 }, 2.1);
+  const originalSource = voice.source;
   assert.equal(engine.updateVoiceParameters('bio-lane', { frequency: 2400, decay: 0.5 }), 1);
-  assert.equal(voice.source.playbackRate.value, 2);
+  assert.notEqual(voice.source, originalSource);
+  assert.equal(voice.parameters.frequency, 2400);
+  assert.ok(originalSource.stops.length > 0);
   assert.equal(engine.updateVoiceParameters('other-lane', { frequency: 3600 }), 0);
+  engine.destroy();
+});
+
+test('global scale changes retune active bioacoustic track voices', () => {
+  const context = new Context();
+  const engine = new BioacousticAudioEngine({ context, destination: context.destination });
+  engine.schedule({ id: 'bio-track', stepIndex: 0, objectId: 'cricket-rail', parameters: { ...createBioacousticParameters('cricket-rail'), frequency: 220 }, level: 0.8, pan: 0 }, 2.1);
+  const updated = engine.updateVoicePitch('bio-track', [69]);
+  assert.equal(updated, 1);
+  const voice = [...engine.activeVoices][0];
+  assert.equal(voice.source.playbackRate.value, 2);
   engine.destroy();
 });

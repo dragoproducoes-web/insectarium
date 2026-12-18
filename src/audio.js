@@ -272,6 +272,9 @@ export class InsectariumAudio {
         if (previous && (previous.level !== slot.level || previous.pan !== slot.pan)) {
           this.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
         }
+        if (previous && JSON.stringify(previous.parameters) !== JSON.stringify(slot.parameters)) {
+          this.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
+        }
       }
     }
     if (this.playing && Number.isFinite(session?.stepsPerLoop || session?.stepsPerBar)) {
@@ -324,6 +327,11 @@ export class InsectariumAudio {
       this.#updateActiveTrackVoices(track);
       if (track.source?.type === 'bioacoustic') {
         this.bioacousticEngine?.updateVoiceParameters(id, track.source.parameters || {});
+        this.bioacousticEngine?.updateVoicePitch(id, track.stepPitches || []);
+      }
+      if (track.source?.type === 'drum') {
+        this.drumEngine?.updateSlotParameters(id, track.source.voice, track.source.parameters || {});
+        this.drumEngine?.updateTrackPitch(id, track.stepPitches || []);
       }
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
@@ -362,7 +370,11 @@ export class InsectariumAudio {
     const time = this.ctx.currentTime || 0;
     for (const scope of voices) {
       if (!scope.active) continue;
-      const base = Math.max(25, Math.min(Number(params.frequency) * scope.pitchRatio, this.ctx.sampleRate * 0.42));
+      const stepMidi = Number.isInteger(scope.stepIndex) ? track.stepPitches?.[scope.stepIndex] : null;
+      const requested = Number.isFinite(stepMidi) ? midiNoteToFrequency(stepMidi) : Number(params.frequency) * scope.pitchRatio;
+      const base = Math.max(25, Math.min(requested, this.ctx.sampleRate * 0.42));
+      scope.baseFrequency = base;
+      scope.pitchRatio = base / Math.max(1, Number(params.frequency));
       for (const item of scope.oscillators) {
         const value = Math.max(1, Math.min(base * item.multiplier, this.ctx.sampleRate * 0.45));
         item.node.frequency.setTargetAtTime?.(value, time, 0.015);
@@ -486,7 +498,7 @@ export class InsectariumAudio {
     for (const track of this.session.tracks) {
       if (!track.steps[step] || track.muted) continue;
       const pitch = track.stepPitches?.[step];
-      this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null);
+      this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null, step);
     }
     const drumHits = (this.drumKit?.slots || []).filter(slot => slot.steps[step]);
     // If both hi-hat articulations share a step, open is scheduled first so closed wins the choke.
@@ -516,18 +528,22 @@ export class InsectariumAudio {
     return gain;
   }
 
-  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null) {
+  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null, stepIndex = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
     const liveTrackBus = this.trackBuses.get(String(track.id));
     const sourceDestination = liveTrackBus?.input || this.trackStrips.get(String(track.id))?.input || this.masterFxInput || this.masterGain;
     const fallbackTrackLevel = Math.min(0.85, params.velocity * track.volume * velocityMultiplier);
     if (source.type === 'drum') {
-      this.drumEngine?.schedule({ id: track.id, voice: source.voice, parameters: source.parameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
+      const drumParameters = { ...(source.parameters || {}) };
+      if (Number.isFinite(midiNote) && Object.hasOwn(drumParameters, 'pitch')) drumParameters.pitch = midiNoteToFrequency(midiNote);
+      this.drumEngine?.schedule({ id: track.id, trackId: track.id, stepIndex, voice: source.voice, parameters: drumParameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
-      this.bioacousticEngine?.schedule({ id: track.id, objectId: source.objectId, parameters: source.parameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
+      const bioParameters = { ...(source.parameters || {}) };
+      if (Number.isFinite(midiNote)) bioParameters.frequency = midiNoteToFrequency(midiNote);
+      this.bioacousticEngine?.schedule({ id: track.id, stepIndex, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
     const duration = Math.max(0.045, Math.min(2.5, params.decay));
@@ -560,7 +576,7 @@ export class InsectariumAudio {
     const requestedFrequency = midiNote === null ? params.frequency : midiNoteToFrequency(midiNote);
     const base = Math.max(25, Math.min(requestedFrequency, this.ctx.sampleRate * 0.42));
     const scope = {
-      trackId: String(track.id), baseFrequency: base,
+      trackId: String(track.id), baseFrequency: base, stepIndex,
       pitchRatio: requestedFrequency / Math.max(1, params.frequency),
       oscillators: [], playbackRates: [], filterUpdates: [], parameterUpdates: [],
       pendingSources: 0, finished: false, active: true,

@@ -58,7 +58,7 @@
       </div>
       <div class="loop-wrap control-block">
         <label for="loopBars">LOOP</label>
-        <div class="loop-control"><select id="loopBars" aria-label="Loop length in bars"><option value="1">1 BAR</option><option value="2">2 BARS</option><option value="4">4 BARS</option><option value="8">8 BARS</option></select></div>
+        <div class="loop-control"><select id="loopBars" aria-label="Loop shortcut in bars"><option value="1">1 BAR</option><option value="2">2 BARS</option><option value="4">4 BARS</option><option value="8">8 BARS</option><option value="custom">CUSTOM</option></select><label class="beats-in-loop-label" for="beatsInLoop">BEATS IN LOOP</label><input id="beatsInLoop" type="number" min="1" max="32" step="1" value="4" aria-label="Exact number of beats in loop"></div>
       </div>
       <div class="swing-wrap control-block">
         <div class="control-label"><label for="swing" data-i18n="transport.swing">SWING</label><output id="swingValue">0%</output></div>
@@ -112,38 +112,20 @@
         <button class="sound-bank-tab" id="bankTabDragonFly" type="button" role="tab" aria-selected="false" aria-controls="soundBankPatchPanel" data-bank="dragon-fly"><span>DRAGON FLY</span><small>AIR · GLASS · SUSPENSION</small></button>
       </div>
       <div class="sound-bank-patch-panel" id="soundBankPatchPanel" role="tabpanel" aria-labelledby="bankTabBioPunkPrei" tabindex="0">
-        <div class="sound-bank-toolbar">
+        <div class="sound-bank-toolbar"><button class="btn btn-quiet" id="soundBankLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
           <label for="soundBankPatchSelect" data-i18n="bank.patch">PATCH<select id="soundBankPatchSelect"></select></label>
           <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
-          <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
+          <div class="sound-bank-actions">
+            <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
+            <button class="btn btn-quiet" id="soundBankRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          </div>
         </div>
         <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
         <p class="sound-bank-note"><strong>FLUXO:</strong> ADD TRACK → LOAD TO TRACK → PROGRAM STEPS → PLAY. Patches de kit entram no DRUM KIT SEQUENCER. Peças de bateria e objetos bioacústicos também podem virar pistas individuais, com level, pan e efeitos próprios. <strong>MACROS:</strong> 0.5 = posição original; os ajustes partem sempre do preset-base.</p>
       </div>
     </section>
 
-    <section class="drum-editor-panel panel" aria-labelledby="drumEditorTitle">
-      <div class="drum-editor-heading">
-        <div><span class="eyebrow">SYNTHESIS WORKBENCH / 02.3</span><h2 id="drumEditorTitle" data-i18n="drum.title">DRUM PIECE LAB</h2><p>Dez vozes sintetizadas · edição independente · preview isolado do sequenciador.</p></div>
-        <div class="drum-editor-status" id="drumEditorStatus" role="status" aria-live="polite">EDITOR READY</div>
-      </div>
-      <div class="drum-browser-bar">
-        <label>FAMILY<select id="drumFamilySelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="hats">HI-HATS</option><option value="toms">TOMS</option><option value="auxiliary">AUXILIARY</option></select></label>
-        <label>VOICE<select id="drumVoiceSelect"></select></label>
-        <label class="drum-preset-field">FACTORY / LOCAL PRESETS<select id="drumPresetSelect"><option value="">— SELECT PRESET —</option></select></label>
-        <button class="btn btn-quiet" id="drumLoadPresetBtn" type="button" data-i18n="drum.load">LOAD</button>
-      </div>
-      <div class="drum-editor-main">
-        <div class="drum-parameter-area"><div class="drum-parameter-heading"><div><span class="eyebrow">VOICE MORPHOLOGY</span><strong id="drumVoiceTitle">KICK</strong></div><span>RANGES / NORMALIZED</span></div><div id="drumParameterGrid" class="drum-parameter-grid"></div></div>
-        <aside class="drum-actions">
-          <label class="drum-name-label" for="drumPresetName" data-i18n="drum.presets">PRESET NAME</label><input id="drumPresetName" maxlength="80" value="Untitled Kick" placeholder="Nome do timbre">
-          <div class="drum-preview-controls"><button class="btn btn-audition" id="drumPreviewBtn" type="button" data-i18n="drum.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="drumPreviewStopBtn" type="button" disabled data-i18n="drum.stop">■ STOP</button></div>
-          <div class="drum-ab-grid"><div class="drum-ab-slot"><b>A</b><span id="drumSlotAStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureABtn" type="button" data-i18n="drum.captureA">CAPTURE A</button><button class="btn btn-quiet" id="drumPlayABtn" type="button" disabled data-i18n="drum.playA">PLAY A</button></div><div class="drum-ab-slot"><b>B</b><span id="drumSlotBStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureBBtn" type="button" data-i18n="drum.captureB">CAPTURE B</button><button class="btn btn-quiet" id="drumPlayBBtn" type="button" disabled data-i18n="drum.playB">PLAY B</button></div></div>
-          <div class="drum-utility-actions"><button class="btn btn-quiet" id="drumResetBtn" type="button" data-i18n="drum.reset">RESET</button><button class="btn btn-play" id="drumSaveBtn" type="button" data-i18n="drum.save">SAVE</button><button class="btn btn-quiet" id="drumApplyBtn" type="button" data-i18n="drum.apply">APPLY TO EDITOR</button><button class="btn btn-play" id="drumKitAssignBtn" type="button" data-i18n="drum.assignKit">ASSIGN TO KIT SLOT</button><button class="btn btn-play" id="drumAssignTrackBtn" type="button" data-i18n="drum.assignTrack">ASSIGN TO TRACK</button><button class="btn btn-quiet" id="drumDuplicateBtn" type="button" data-i18n="drum.duplicate">DUPLICATE</button><button class="btn btn-quiet" id="drumExportBtn" type="button" data-i18n="drum.export">EXPORT JSON</button><button class="btn btn-quiet" id="drumImportBtn" type="button" data-i18n="drum.import">IMPORT JSON</button></div>
-          <p class="drum-editor-note">APPLY carrega o preset no editor. ASSIGN TO KIT SLOT envia o timbre ao kit; ASSIGN TO TRACK cria/atualiza uma pista individual na matriz principal.</p>
-        </aside>
-      </div>
-    </section>
+    
 
     <section class="drum-kit-panel panel" id="drumKitPanel" aria-labelledby="drumKitTitle">
       <div class="drum-kit-heading">
@@ -187,43 +169,6 @@
       <div class="matrix-footer"><span><b class="legend-dot active-dot"></b> ACTIVE STEP</span><span><b class="legend-dot muted-dot"></b> EMPTY STEP</span><span id="currentStepLabel">STEP —</span></div>
     </section>
 
-    <section class="rhythm-study-panel panel" aria-labelledby="rhythmStudyTitle">
-      <div class="rhythm-study-heading">
-        <div><span class="eyebrow">ETHNOMUSICOLOGY / 02.9</span><h2 id="rhythmStudyTitle" data-i18n="rhythm.title">DOCUMENTED RHYTHM STUDIES</h2><p>Estudos de ciclos rítmicos com contexto, guia de escuta, transcrição declarada e fontes consultáveis.</p></div>
-        <div class="rhythm-study-status" id="rhythmStudyStatus" role="status" aria-live="polite">STUDY READY</div>
-      </div>
-      <div class="rhythm-study-toolbar">
-        <label for="rhythmStudySelect" data-i18n="rhythm.study">STUDY<select id="rhythmStudySelect"></select></label>
-        <div class="rhythm-study-meta"><strong id="rhythmStudyTradition">EWE · GHANA AND TOGO</strong><span id="rhythmStudyMeter">12 PULSES / 12/8 GRID</span><small id="rhythmStudyGrouping"></small></div>
-        <button class="btn btn-play" id="loadRhythmStudyBtn" type="button" data-i18n="rhythm.load">LOAD INTO DRUM KIT</button>
-      </div>
-      <div class="rhythm-study-grid" id="rhythmStudyGrid" aria-label="Rhythmic study pattern"></div>
-      <p class="rhythm-study-bols hidden" id="rhythmStudyBols"></p>
-      <div class="rhythm-study-reading">
-        <article><span class="eyebrow">CULTURAL CONTEXT</span><p id="rhythmStudyContext"></p></article>
-        <article><span class="eyebrow">LISTENING GUIDE</span><p id="rhythmStudyListening"></p></article>
-        <article><span class="eyebrow">TRANSCRIPTION / LIMITS</span><p id="rhythmStudyTranscription"></p></article>
-      </div>
-      <div class="rhythm-study-source-block"><span class="eyebrow">SOURCES / FURTHER READING</span><ol id="rhythmStudySources"></ol></div>
-      <p class="rhythm-study-note">LOAD INTO DRUM KIT substitui os padrões atuais das dez peças e ajusta a grade métrica ao ciclo do estudo, mantendo BPM, timbres, níveis, pan e suas pistas de síntese. A ação pede confirmação. Use PLAY no transporte principal para ouvir. Os timbres são aproximações sintéticas, não instrumentos tradicionais autênticos.</p>
-    </section>
-
-    <section class="bioacoustic-panel panel" aria-labelledby="bioacousticTitle">
-      <div class="bioacoustic-heading">
-        <div><span class="eyebrow">MECHANISM SYNTHESIS / 02.5</span><h2 id="bioacousticTitle" data-i18n="bio.title">BIOACOUSTIC OBJECT LAB</h2><p>Dez objetos originais inspirados em mecanismos documentados · síntese procedural, não gravações de espécies.</p></div>
-        <div class="bioacoustic-status" id="bioacousticStatus" role="status" aria-live="polite">OBJECT READY</div>
-      </div>
-      <div class="bioacoustic-toolbar">
-        <label for="bioacousticObjectSelect" data-i18n="bio.object">SOUND OBJECT<select id="bioacousticObjectSelect"></select></label>
-        <div class="bioacoustic-description"><strong id="bioacousticObjectName">CRICKET RAIL</strong><span id="bioacousticObjectNote">Rasping pulse train · granular friction · resonant body</span><small id="bioacousticMechanism">Friction between a file and scraper produces a train of short pulses; the body resonance colors the frictional excitation.</small></div>
-        <div class="bioacoustic-actions"><button class="btn btn-audition" id="bioacousticPreviewBtn" type="button" data-i18n="bio.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="bioacousticStopBtn" type="button" disabled data-i18n="bio.stop">■ STOP</button><button class="btn btn-play" id="bioacousticAssignTrackBtn" type="button" data-i18n="bio.assign">ASSIGN TO TRACK</button><button class="btn btn-play" id="bioacousticExportBtn" type="button" data-i18n="bio.export">EXPORT WAV</button></div>
-      </div>
-      <div class="bioacoustic-controls" id="bioacousticParameterGrid"></div>
-      <div class="bioacoustic-footer"><label for="bioacousticDuration" data-i18n="bio.duration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
-    </section>
-
-    
-
     <section class="inspector panel">
       <div class="inspector-head">
         <div class="selected-track"><span class="eyebrow">VOICE EDITOR</span><strong id="selectedTrackName">RASP</strong><span id="selectedEngineBadge" class="engine-badge">PULSE</span></div>
@@ -241,10 +186,10 @@
         <label id="trackSourceVoiceField" for="trackSourceVoice" class="hidden" data-i18n="track.voice">VOICE / OBJECT<select id="trackSourceVoice"></select></label>
         <p id="trackSourceHelp" role="status">SYNTH · frequência, envelope, espectro e granular da pista selecionada.</p>
       </div>
-      <nav class="tabs" role="tablist" aria-label="Voice controls" data-synth-only>
-        <button class="tab active" data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
-        <button class="tab" data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
-        <button class="tab" data-tab="granular" role="tab" aria-selected="false" data-i18n="tabs.granular">GRANULAR / FIELD AUDIO</button>
+      <nav class="tabs" role="tablist" aria-label="Voice and composition theory controls">
+        <button class="tab active" data-synth-only data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
+        <button class="tab" data-synth-only data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
+        <button class="tab" data-synth-only data-tab="granular" role="tab" aria-selected="false" data-i18n="tabs.granular">GRANULAR / FIELD AUDIO</button>
         <button class="tab" data-tab="pitch" role="tab" aria-selected="false" data-i18n="tabs.pitch">PITCH / THEORY</button>
       </nav>
       <div class="tab-panel" id="voicePanel">
@@ -303,15 +248,14 @@
           <button class="btn btn-render" id="renderBtn" type="button" data-i18n="granular.render">RENDER AMBIENCE ↗</button>
         </div>
       </div>
-    </section>
-
-      <div class="tab-panel hidden" id="pitchPanel" data-synth-only>
+    <div class="tab-panel hidden" id="pitchPanel">
         <div class="eyebrow pitch-panel-eyebrow" data-i18n="pitch.title">PITCH ORGANIZATION</div>
         <div class="pitch-mode-row">
           <div class="parameter"><div class="parameter-top"><label for="pitchMode" data-i18n="param.pitchMode">PITCH ORGANIZATION</label><button class="dice-btn" data-randomize="pitchMode" title="Randomizar modo" aria-label="Randomizar modo">⚄</button></div><select id="pitchMode"><option value="tonal">TONAL</option><option value="atonal">ATONAL</option></select></div>
           <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="pitchRoot" data-i18n="param.root">TONIC / ROOT</label><button class="dice-btn" data-randomize="pitchRoot" title="Randomizar tônica" aria-label="Randomizar tônica">⚄</button></div><select id="pitchRoot"></select></div>
           <div class="parameter pitch-tonal-only"><div class="parameter-top"><label for="scaleSelect" data-i18n="param.scale">SCALE / COLLECTION</label><button class="dice-btn" data-randomize="scaleSelect" title="Randomizar escala" aria-label="Randomizar escala">⚄</button></div><select id="scaleSelect"></select></div>
         </div>
+        <div class="pitch-class-map" id="pitchClassMap" aria-label="Pitch classes permitted by the global theory settings"></div>
         <div class="control-grid pitch-range-grid">
           <div class="parameter"><div class="parameter-top"><label for="octaveLow" data-i18n="param.lowOctave">LOW OCTAVE</label><button class="dice-btn" data-randomize="octaveLow" title="Randomizar oitava mínima" aria-label="Randomizar oitava mínima">⚄</button></div><select id="octaveLow"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
           <div class="parameter"><div class="parameter-top"><label for="octaveHigh" data-i18n="param.highOctave">HIGH OCTAVE</label><button class="dice-btn" data-randomize="octaveHigh" title="Randomizar oitava máxima" aria-label="Randomizar oitava máxima">⚄</button></div><select id="octaveHigh"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></div>
@@ -326,8 +270,97 @@
           <div class="set-analysis atonal-modal-only"><div><span class="eyebrow">NORMAL FORM</span><code id="normalFormDisplay">—</code></div><div><span class="eyebrow">PRIME FORM</span><code id="primeFormDisplay">—</code></div><div><span class="eyebrow">INTERVAL VECTOR</span><code id="intervalVectorDisplay">—</code></div></div>
           <div class="serial-display atonal-serial-only"><div><span class="eyebrow">ORDERED ROW / PRIME FORM</span><code id="serialRowDisplay">—</code><small id="serialPrimeForm">—</small></div><button class="btn btn-quiet" id="newSerialRowBtn" type="button">⚄ NEW ROW</button></div>
         </div>
-        <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div>
+        <div class="pitch-footer"><p id="pitchDescription">A organização de alturas é global: toda a composição obedece à escala, coleção ou série selecionada. Loops irregulares não alteram essa regra.</p><div class="pitch-footer-actions"><button class="btn btn-quiet" id="compositionTheoryRandomizeAllBtn" type="button">⚄ RANDOMIZE THEORY</button><button class="btn btn-quiet live-all-btn" id="compositionTheoryLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div></div>
       </div>
+    </section>
+
+    <section class="source-parameter-panel panel hidden" id="sourceParameterPanel" aria-labelledby="sourceParameterTitle">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">LIVE TRACK SOURCE / SELECTED MATRIX LANE</span><h2 id="sourceParameterTitle">SOURCE PARAMETERS</h2><p id="sourceParameterDescription">Controls are connected to the sound currently assigned to the selected track.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="sourceParameterRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="sourceParameterLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="sourceParameterGrid"></div>
+      <p class="source-parameter-note" id="sourceParameterNote">Edits apply to the selected track and are saved with the session.</p>
+    </section>
+
+    <section class="kit-piece-editor panel" id="kitPieceEditor" aria-labelledby="kitPieceEditorTitle">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">DRUM KIT / SELECTED PIECE</span><h2 id="kitPieceEditorTitle">KICK · LIVE SYNTHESIS</h2><p id="kitPieceEditorDescription">Edit the sound of the selected kit piece without leaving the sequencer.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="kitPieceRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="kitPieceLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="kitPieceEditorGrid"></div>
+      <p class="source-parameter-note">These controls change the selected kit slot, not the isolated preview in DRUM PIECE LAB.</p>
+    </section>
+
+    <section class="drum-editor-panel panel" id="drumEditorPanel" aria-labelledby="drumEditorTitle">
+      <div class="drum-editor-heading">
+        <div><span class="eyebrow">SYNTHESIS WORKBENCH / 02.3</span><h2 id="drumEditorTitle" data-i18n="drum.title">DRUM PIECE LAB</h2><p>Dez vozes sintetizadas · edição independente · preview isolado do sequenciador.</p></div>
+        <div class="drum-editor-toolbar-actions"><button class="btn btn-quiet" id="drumEditorLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><span class="drum-editor-status" id="drumEditorStatus" role="status" aria-live="polite">EDITOR READY</span></div>
+      </div>
+      <div class="drum-browser-bar">
+        <label>FAMILY<select id="drumFamilySelect"><option value="kick">KICK</option><option value="snare">SNARE</option><option value="hats">HI-HATS</option><option value="toms">TOMS</option><option value="auxiliary">AUXILIARY</option></select></label>
+        <label>VOICE<select id="drumVoiceSelect"></select></label>
+        <label class="drum-preset-field">FACTORY / LOCAL PRESETS<select id="drumPresetSelect"><option value="">— SELECT PRESET —</option></select></label>
+        <button class="btn btn-quiet" id="drumLoadPresetBtn" type="button" data-i18n="drum.load">LOAD</button>
+      </div>
+      <div class="drum-editor-main">
+        <div class="drum-parameter-area"><div class="drum-parameter-heading"><div><span class="eyebrow">VOICE MORPHOLOGY</span><strong id="drumVoiceTitle">KICK</strong></div><span>RANGES / NORMALIZED</span></div><div id="drumParameterGrid" class="drum-parameter-grid"></div></div>
+        <aside class="drum-actions">
+          <label class="drum-name-label" for="drumPresetName" data-i18n="drum.presets">PRESET NAME</label><input id="drumPresetName" maxlength="80" value="Untitled Kick" placeholder="Nome do timbre">
+          <div class="drum-preview-controls"><button class="btn btn-audition" id="drumPreviewBtn" type="button" data-i18n="drum.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="drumPreviewStopBtn" type="button" disabled data-i18n="drum.stop">■ STOP</button></div>
+          <div class="drum-ab-grid"><div class="drum-ab-slot"><b>A</b><span id="drumSlotAStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureABtn" type="button" data-i18n="drum.captureA">CAPTURE A</button><button class="btn btn-quiet" id="drumPlayABtn" type="button" disabled data-i18n="drum.playA">PLAY A</button></div><div class="drum-ab-slot"><b>B</b><span id="drumSlotBStatus">EMPTY</span><button class="btn btn-quiet" id="drumCaptureBBtn" type="button" data-i18n="drum.captureB">CAPTURE B</button><button class="btn btn-quiet" id="drumPlayBBtn" type="button" disabled data-i18n="drum.playB">PLAY B</button></div></div>
+          <div class="drum-utility-actions"><button class="btn btn-quiet" id="drumResetBtn" type="button" data-i18n="drum.reset">RESET</button><button class="btn btn-play" id="drumSaveBtn" type="button" data-i18n="drum.save">SAVE</button><button class="btn btn-quiet" id="drumApplyBtn" type="button" data-i18n="drum.apply">APPLY TO EDITOR</button><button class="btn btn-play" id="drumKitAssignBtn" type="button" data-i18n="drum.assignKit">ASSIGN TO KIT SLOT</button><button class="btn btn-play" id="drumAssignTrackBtn" type="button" data-i18n="drum.assignTrack">ASSIGN TO TRACK</button><button class="btn btn-quiet" id="drumDuplicateBtn" type="button" data-i18n="drum.duplicate">DUPLICATE</button><button class="btn btn-quiet" id="drumExportBtn" type="button" data-i18n="drum.export">EXPORT JSON</button><button class="btn btn-quiet" id="drumImportBtn" type="button" data-i18n="drum.import">IMPORT JSON</button></div>
+          <p class="drum-editor-note">APPLY carrega o preset no editor. ASSIGN TO KIT SLOT envia o timbre ao kit; ASSIGN TO TRACK cria/atualiza uma pista individual na matriz principal.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="rhythm-study-panel panel" aria-labelledby="rhythmStudyTitle">
+      <div class="rhythm-study-heading">
+        <div><span class="eyebrow">ETHNOMUSICOLOGY / 02.9</span><h2 id="rhythmStudyTitle" data-i18n="rhythm.title">DOCUMENTED RHYTHM STUDIES</h2><p>Estudos de ciclos rítmicos com contexto, guia de escuta, transcrição declarada e fontes consultáveis.</p></div>
+        <div class="rhythm-study-status" id="rhythmStudyStatus" role="status" aria-live="polite">STUDY READY</div>
+      </div>
+      <div class="rhythm-study-toolbar">
+        <label for="rhythmStudySelect" data-i18n="rhythm.study">STUDY<select id="rhythmStudySelect"></select></label>
+        <div class="rhythm-study-meta"><strong id="rhythmStudyTradition">EWE · GHANA AND TOGO</strong><span id="rhythmStudyMeter">12 PULSES / 12/8 GRID</span><small id="rhythmStudyGrouping"></small></div>
+        <button class="btn btn-play" id="loadRhythmStudyBtn" type="button" data-i18n="rhythm.load">LOAD INTO DRUM KIT</button>
+      </div>
+      <div class="rhythm-study-grid" id="rhythmStudyGrid" aria-label="Rhythmic study pattern"></div>
+      <p class="rhythm-study-bols hidden" id="rhythmStudyBols"></p>
+      <div class="rhythm-study-reading">
+        <article><span class="eyebrow">CULTURAL CONTEXT</span><p id="rhythmStudyContext"></p></article>
+        <article><span class="eyebrow">LISTENING GUIDE</span><p id="rhythmStudyListening"></p></article>
+        <article><span class="eyebrow">TRANSCRIPTION / LIMITS</span><p id="rhythmStudyTranscription"></p></article>
+      </div>
+      <div class="rhythm-study-source-block"><span class="eyebrow">SOURCES / FURTHER READING</span><ol id="rhythmStudySources"></ol></div>
+      <p class="rhythm-study-note">LOAD INTO DRUM KIT substitui os padrões atuais das dez peças e ajusta a grade métrica ao ciclo do estudo, mantendo BPM, timbres, níveis, pan e suas pistas de síntese. A ação pede confirmação. Use PLAY no transporte principal para ouvir. Os timbres são aproximações sintéticas, não instrumentos tradicionais autênticos.</p>
+    </section>
+
+    <section class="bioacoustic-panel panel" aria-labelledby="bioacousticTitle">
+      <div class="bioacoustic-heading">
+        <div><span class="eyebrow">MECHANISM SYNTHESIS / 02.5</span><h2 id="bioacousticTitle" data-i18n="bio.title">BIOACOUSTIC OBJECT LAB</h2><p>Dez objetos originais inspirados em mecanismos documentados · síntese procedural, não gravações de espécies.</p></div>
+        <div class="bioacoustic-status" id="bioacousticStatus" role="status" aria-live="polite">OBJECT READY</div>
+      </div>
+      <div class="bioacoustic-toolbar">
+        <label for="bioacousticObjectSelect" data-i18n="bio.object">SOUND OBJECT<select id="bioacousticObjectSelect"></select></label>
+        <div class="bioacoustic-description"><strong id="bioacousticObjectName">CRICKET RAIL</strong><span id="bioacousticObjectNote">Rasping pulse train · granular friction · resonant body</span><small id="bioacousticMechanism">Friction between a file and scraper produces a train of short pulses; the body resonance colors the frictional excitation.</small></div>
+        <div class="bioacoustic-actions"><button class="btn btn-quiet" id="bioacousticLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button><button class="btn btn-audition" id="bioacousticPreviewBtn" type="button" data-i18n="bio.preview">▶ PREVIEW</button><button class="btn btn-quiet" id="bioacousticStopBtn" type="button" disabled data-i18n="bio.stop">■ STOP</button><button class="btn btn-play" id="bioacousticAssignTrackBtn" type="button" data-i18n="bio.assign">ASSIGN TO TRACK</button><button class="btn btn-play" id="bioacousticExportBtn" type="button" data-i18n="bio.export">EXPORT WAV</button></div>
+      </div>
+      <div class="bioacoustic-controls" id="bioacousticParameterGrid"></div>
+      <div class="bioacoustic-footer"><label for="bioacousticDuration" data-i18n="bio.duration">DURATION <output id="bioacousticDurationValue">1.25 s</output><input id="bioacousticDuration" type="range" min="0.08" max="4" step="0.01" value="1.25"></label><p>Os nomes descrevem mecanismos e metáforas sonoras. Não representam gravações de campo nem identificação taxonômica.</p></div>
+    </section>
+
+    
+
+    
+
+      
 
     <section class="mixer-panel panel" id="mixerPanel" aria-labelledby="mixerTitle">
       <div class="mixer-heading">

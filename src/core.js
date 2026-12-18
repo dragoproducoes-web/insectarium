@@ -2,7 +2,7 @@ export const ENGINES = ['PULSE', 'TONE', 'NOISE', 'FM', 'ADD', 'SUB', 'GRANULAR'
 export const HARMONIC_PROFILES = ['Natural', 'Odd', 'Even', 'Bell', 'Formant', 'Inharmonic'];
 export const MAX_TRACKS = 32;
 export const BEAT_UNITS = [2, 4, 8, 16];
-import { getScale } from './music-theory.js';
+import { getScale, generatePitchOffsets } from './music-theory.js';
 import { createDefaultDrumKit, normalizeDrumKit } from './drum-kit.js';
 import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
 import { DRUM_FACTORY_PRESETS, DRUM_VOICES, normalizeDrumParameters } from './drums.js';
@@ -48,6 +48,11 @@ export function maxLoopBarsForMeter(beatsPerBar = 4, beatUnit = 4) {
   return LOOP_BAR_CHOICES.filter(bars => measureSteps * bars <= 128).at(-1) || 1;
 }
 
+export function maxBeatsInLoopForMeter(beatsPerBar = 4, beatUnit = 4) {
+  const stepsPerBeat = 16 / (BEAT_UNITS.includes(Number(beatUnit)) ? Number(beatUnit) : 4);
+  return Math.max(1, Math.floor(128 / stepsPerBeat));
+}
+
 function normalizeLoopBars(value, beatsPerBar, beatUnit) {
   const maximum = maxLoopBarsForMeter(beatsPerBar, beatUnit);
   const requested = Number(value);
@@ -55,6 +60,26 @@ function normalizeLoopBars(value, beatsPerBar, beatUnit) {
   const allowed = LOOP_BAR_CHOICES.filter(bars => bars <= maximum);
   return allowed.reduce((best, candidate) =>
     Math.abs(candidate - requested) < Math.abs(best - requested) ? candidate : best, allowed[0] || 1);
+}
+
+function normalizeBeatsInLoop(value, beatsPerBar, beatUnit, loopBars) {
+  const requested = Number(value);
+  const legacyBars = normalizeLoopBars(loopBars ?? 1, beatsPerBar, beatUnit);
+  const shortcutBeats = beatsPerBar * legacyBars;
+  // A selected symmetric shortcut is authoritative; a custom selection uses the exact beat count.
+  // A missing loopBars value identifies imported sessions that may already carry an exact count.
+  const exact = loopBars === 'custom'
+    ? requested
+    : Number.isFinite(requested) && (loopBars === undefined || loopBars === null)
+      ? requested
+      : shortcutBeats;
+  return Math.round(clamp(Number.isFinite(exact) ? exact : shortcutBeats, 1, maxBeatsInLoopForMeter(beatsPerBar, beatUnit)));
+}
+
+function loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit) {
+  const bars = beatsInLoop / beatsPerBar;
+  return Number.isInteger(bars) && LOOP_BAR_CHOICES.includes(bars) && bars <= maxLoopBarsForMeter(beatsPerBar, beatUnit)
+    ? bars : 'custom';
 }
 
 export function randomizeParameterValue(key, rng = Math.random) {
@@ -97,6 +122,29 @@ export function normalizeTrackSource(input) {
   return { type: 'synth', bankId };
 }
 
+function normalizePitchSettings(pitchInput = {}) {
+  const input = pitchInput && typeof pitchInput === 'object' ? pitchInput : {};
+  const pitchMode = input.mode === 'atonal' ? 'atonal' : 'tonal';
+  const scaleId = getScale(input.scaleId || 'major').id;
+  const collectionId = getScale(input.collectionId || 'chromatic').id;
+  const serialRow = Array.isArray(input.serialRow) && input.serialRow.length === 12
+    && new Set(input.serialRow.map(Number)).size === 12
+    && input.serialRow.every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 11)
+    ? input.serialRow.map(Number) : [];
+  return {
+    mode: pitchMode,
+    root: Math.round(clamp(input.root ?? 0, 0, 11)),
+    scaleId,
+    octaveLow: Math.round(clamp(input.octaveLow ?? 3, 1, 7)),
+    octaveHigh: Math.max(Math.round(clamp(input.octaveLow ?? 3, 1, 7)), Math.round(clamp(input.octaveHigh ?? 5, 1, 7))),
+    method: input.method === 'serial' ? 'serial' : 'modal',
+    collectionId,
+    serialRow,
+    serialForm: ['P','I','R','RI'].includes(String(input.serialForm || 'P').toUpperCase()) ? String(input.serialForm || 'P').toUpperCase() : 'P',
+    transposition: Math.round(clamp(input.transposition ?? 0, 0, 11)),
+  };
+}
+
 export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false } = {}) {
   const base = DEFAULT_TRACKS[index] ?? { id: `track-${index + 1}`, name: `VOICE ${String(index + 1).padStart(2, '0')}`, engine: 'PULSE', steps: [] };
   const input = track && typeof track === 'object' ? track : {};
@@ -110,26 +158,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
   }
   const profile = input.params?.harmonicProfile ?? input.harmonicProfile ?? base.harmonicProfile ?? 'Natural';
   params.harmonicProfile = HARMONIC_PROFILES.includes(profile) ? profile : 'Natural';
-  const pitchInput = input.pitch && typeof input.pitch === 'object' ? input.pitch : {};
-  const pitchMode = pitchInput.mode === 'atonal' ? 'atonal' : 'tonal';
-  const scaleId = getScale(pitchInput.scaleId || 'major').id;
-  const collectionId = getScale(pitchInput.collectionId || 'chromatic').id;
-  const serialRow = Array.isArray(pitchInput.serialRow) && pitchInput.serialRow.length === 12
-    && new Set(pitchInput.serialRow.map(Number)).size === 12
-    && pitchInput.serialRow.every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 11)
-    ? pitchInput.serialRow.map(Number) : [];
-  const pitch = {
-    mode: pitchMode,
-    root: Math.round(clamp(pitchInput.root ?? 0, 0, 11)),
-    scaleId,
-    octaveLow: Math.round(clamp(pitchInput.octaveLow ?? 3, 1, 7)),
-    octaveHigh: Math.max(Math.round(clamp(pitchInput.octaveLow ?? 3, 1, 7)), Math.round(clamp(pitchInput.octaveHigh ?? 5, 1, 7))),
-    method: pitchInput.method === 'serial' ? 'serial' : 'modal',
-    collectionId,
-    serialRow,
-    serialForm: ['P','I','R','RI'].includes(String(pitchInput.serialForm || 'P').toUpperCase()) ? String(pitchInput.serialForm || 'P').toUpperCase() : 'P',
-    transposition: Math.round(clamp(pitchInput.transposition ?? 0, 0, 11)),
-  };
+  const pitch = normalizePitchSettings(input.pitch);
   const stepValues = Array.isArray(input.steps) ? input.steps : (base.steps || []);
   const stepPitches = Array.isArray(input.stepPitches) ? input.stepPitches : [];
   return {
@@ -168,24 +197,29 @@ export function createNewTrack(index, stepCount = 16) {
 
 export function createDefaultSession() {
   const stepsPerBar = 16;
+  const globalPitch = normalizePitchSettings();
+  const tracks = DEFAULT_TRACKS.map((track, index) => normalizeTrack({
+    ...track,
+    steps: Array.from({ length: stepsPerBar }, (_, step) => track.steps.includes(step)),
+  }, index, stepsPerBar));
+  for (const track of tracks) track.stepPitches = generatePitchOffsets(globalPitch, stepsPerBar, Math.random);
   return {
-    version: 4,
+    version: 5,
     bpm: 112,
     swing: 0,
     master: 0.8,
     beatsPerBar: 4,
     beatUnit: 4,
     loopBars: 1,
+    beatsInLoop: 4,
     stepsPerMeasure: stepsPerBar,
     stepsPerLoop: stepsPerBar,
     stepsPerBar,
-    tracks: DEFAULT_TRACKS.map((track, index) => normalizeTrack({
-      ...track,
-      steps: Array.from({ length: stepsPerBar }, (_, step) => track.steps.includes(step)),
-    }, index, stepsPerBar)),
+    tracks,
     drumKit: createDefaultDrumKit(stepsPerBar),
     drumFx: createDefaultFxStrip(),
     masterFx: createDefaultFxStrip(),
+    globalPitch,
   };
 }
 
@@ -197,13 +231,14 @@ export function normalizeSession(input) {
   const beatUnitCandidate = Number(source.beatUnit ?? source.meter?.beatUnit ?? 4);
   const beatUnit = BEAT_UNITS.includes(beatUnitCandidate) ? beatUnitCandidate : 4;
   const stepsPerMeasure = stepsPerBarForMeter(beatsPerBar, beatUnit);
-  const loopBars = normalizeLoopBars(source.loopBars ?? 1, beatsPerBar, beatUnit);
-  const stepsPerLoop = Math.min(128, stepsPerMeasure * loopBars);
+  const beatsInLoop = normalizeBeatsInLoop(source.beatsInLoop, beatsPerBar, beatUnit, source.loopBars);
+  const loopBars = loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit);
+  const stepsPerLoop = Math.min(128, beatsInLoop * (16 / beatUnit));
   const stepsPerBar = stepsPerLoop;
   const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
   const usedTrackIds = new Set();
   const tracks = importedTracks.slice(0, MAX_TRACKS).map((track, index) => {
-    const normalized = normalizeTrack(track, index, stepsPerBar, { migrateLegacyDefaults });
+    const normalized = normalizeTrack(track, index, stepsPerLoop, { migrateLegacyDefaults });
     const baseId = normalized.id;
     let uniqueId = baseId;
     let suffix = 2;
@@ -212,14 +247,42 @@ export function normalizeSession(input) {
     usedTrackIds.add(uniqueId);
     return normalized;
   });
+  const globalPitch = normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {});
+  const scale = getScale(globalPitch.mode === 'tonal' ? globalPitch.scaleId : globalPitch.method === 'serial' ? 'chromatic' : globalPitch.collectionId);
+  const allowedPitchClasses = new Set(scale.intervals.map(interval => {
+    const pitchClass = Math.round(interval + (globalPitch.mode === 'tonal' ? globalPitch.root : 0));
+    return ((pitchClass % 12) + 12) % 12;
+  }));
+  const lowOctave = Math.max(0, Math.min(7, globalPitch.octaveLow));
+  const highOctave = Math.max(lowOctave, Math.min(8, globalPitch.octaveHigh));
+  const allowedMidiNotes = [];
+  for (let octave = lowOctave; octave <= highOctave; octave += 1) {
+    for (const pitchClass of allowedPitchClasses) allowedMidiNotes.push((octave + 1) * 12 + pitchClass);
+  }
+  for (const track of tracks) {
+    const hasPitchControl = track.source?.type !== 'drum' || Object.hasOwn(track.source?.parameters || {}, 'pitch');
+    if (!hasPitchControl) continue;
+    const generated = generatePitchOffsets(globalPitch, stepsPerLoop, Math.random);
+    if (globalPitch.mode === 'atonal' && globalPitch.method === 'serial') {
+      track.stepPitches = generated;
+      continue;
+    }
+    track.stepPitches = Array.from({ length: stepsPerLoop }, (_, index) => {
+      const current = track.stepPitches[index];
+      if (!Number.isFinite(current)) return generated[index];
+      return allowedMidiNotes.reduce((nearest, candidate) =>
+        Math.abs(candidate - current) < Math.abs(nearest - current) ? candidate : nearest, allowedMidiNotes[0] ?? generated[index]);
+    });
+  }
   return {
-    version: 4,
+    version: 5,
     bpm: Math.round(clamp(source.bpm ?? fallback.bpm, 40, 240)),
     swing: clamp(source.swing ?? 0, 0, 49),
     master: clamp(source.master ?? fallback.master, 0, 1),
     beatsPerBar,
     beatUnit,
     loopBars,
+    beatsInLoop,
     stepsPerMeasure,
     stepsPerLoop,
     stepsPerBar,
@@ -227,6 +290,7 @@ export function normalizeSession(input) {
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),
+    globalPitch,
   };
 }
 

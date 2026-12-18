@@ -1,5 +1,5 @@
-import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, MAX_TRACKS } from './core.js';
-import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
+import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, maxBeatsInLoopForMeter, MAX_TRACKS } from './core.js';
+import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, midiNoteToFrequency, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
 import { InsectariumStore } from './storage.js';
 import { clonePreset, createDrumKitPreset, createPreset, findPresetConflict, importPreset, serializePreset, upsertPreset } from './presets.js';
@@ -106,8 +106,64 @@ function populatePitchOptions() {
   $('#serialTransposition').replaceChildren(...Array.from({length:12},(_,i)=>new Option(String(i),String(i))));
 }
 
+function globalPitchClasses() {
+  const pitch = session.globalPitch || selected().pitch;
+  if (pitch.mode === 'atonal' && pitch.method === 'serial') return new Set(Array.from({ length: 12 }, (_, index) => index));
+  const scaleId = pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId;
+  const scale = SCALE_CATALOG.find(item => item.id === scaleId);
+  const root = pitch.mode === 'tonal' ? pitch.root : 0;
+  return new Set((scale?.intervals || Array.from({ length: 12 }, (_, index) => index))
+    .map(interval => ((Math.round(interval) + root) % 12 + 12) % 12));
+}
+
+function constrainFrequencyToGlobalPitch(frequency) {
+  const pitch = session.globalPitch || selected().pitch;
+  const allowed = globalPitchClasses();
+  const low = Math.max(0, Math.round(pitch.octaveLow * 12));
+  const high = Math.min(127, Math.round(pitch.octaveHigh * 12 + 11));
+  const requested = Math.max(low, Math.min(high, Math.round(69 + 12 * Math.log2(Math.max(1, Number(frequency)) / 440))));
+  let nearest = requested;
+  let distance = Infinity;
+  for (let note = low; note <= high; note += 1) {
+    if (!allowed.has((note % 12 + 12) % 12)) continue;
+    const delta = Math.abs(note - requested);
+    if (delta < distance) { nearest = note; distance = delta; }
+  }
+  return midiNoteToFrequency(nearest);
+}
+
+function constrainPitchedDrumKitSlots() {
+  for (const slot of session.drumKit.slots) {
+    if (!Object.hasOwn(slot.parameters || {}, 'pitch')) continue;
+    const nextPitch = constrainFrequencyToGlobalPitch(slot.parameters.pitch);
+    if (Math.abs(nextPitch - slot.parameters.pitch) < 0.01) continue;
+    slot.parameters.pitch = nextPitch;
+    audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
+  }
+}
+
+function renderPitchClassMap() {
+  const host = $('#pitchClassMap');
+  if (!host) return;
+  const pitch = session.globalPitch || selected().pitch;
+  const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));
+  const intervals = item?.intervals || Array.from({ length: 12 }, (_, index) => index);
+  const allowed = new Set(intervals.map(value => ((Math.round(value) + (pitch.mode === 'tonal' ? pitch.root : 0)) % 12 + 12) % 12));
+  if (pitch.mode === 'atonal' && pitch.method === 'serial') for (let note = 0; note < 12; note += 1) allowed.add(note);
+  host.replaceChildren();
+  PITCH_CLASS_NAMES.forEach((name, pc) => {
+    const chip = document.createElement('span');
+    chip.className = 'pitch-class-chip';
+    if (allowed.has(pc)) chip.classList.add('in-scale');
+    if (pitch.mode === 'tonal' && pc === pitch.root) chip.classList.add('tonic');
+    chip.textContent = name;
+    chip.setAttribute('aria-label', `${name}: ${pitch.mode === 'tonal' && pc === pitch.root ? 'tonic' : allowed.has(pc) ? 'in selected collection' : 'outside selected collection'}`);
+    host.append(chip);
+  });
+}
+
 function updatePitchVisibility() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   const tonal = pitch.mode === 'tonal';
   const serial = pitch.method === 'serial';
   $$('.pitch-tonal-only').forEach(node => node.classList.toggle('hidden', !tonal));
@@ -122,13 +178,13 @@ function updatePitchVisibility() {
 }
 
 function updateSerialDisplay() {
-  const row = selected().pitch.serialRow;
+  const row = (session.globalPitch || selected().pitch).serialRow;
   $('#serialRowDisplay').textContent = row?.length === 12 ? row.map(value => String(value).padStart(2,'0')).join(' · ') : 'NO ROW — GENERATE A NEW ROW';
   $('#serialPrimeForm').textContent = row?.length === 12 ? `PC SET PRIME FORM · [${primeForm(row).join(',')}]` : '';
 }
 
 function updateSetAnalysis() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));
   const pcs = item?.intervals || [];
   const microtonal = pcs.some(value => Math.abs(value - Math.round(value)) > 0.001);
@@ -144,7 +200,7 @@ function updateSetAnalysis() {
 }
 
 function syncPitchEditor() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   $('#pitchMode').value = pitch.mode;
   $('#pitchRoot').value = String(pitch.root);
   $('#scaleSelect').value = pitch.scaleId;
@@ -154,11 +210,11 @@ function syncPitchEditor() {
   $('#atonalCollection').value = pitch.collectionId;
   $('#serialForm').value = pitch.serialForm;
   $('#serialTransposition').value = String(pitch.transposition);
-  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis();
+  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
 }
 
 function syncPitchSettingsFromUI() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || (session.globalPitch = { ...selected().pitch });
   pitch.mode = $('#pitchMode').value;
   pitch.root = Number($('#pitchRoot').value);
   pitch.scaleId = $('#scaleSelect').value;
@@ -170,24 +226,30 @@ function syncPitchSettingsFromUI() {
   pitch.serialForm = $('#serialForm').value;
   pitch.transposition = Number($('#serialTransposition').value);
   if (pitch.method === 'serial' && pitch.serialRow.length !== 12) pitch.serialRow = createSerialRow();
-  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis();
+  updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
 }
 
 function generateSelectedPitchSequence() {
   const track = selected();
   syncPitchSettingsFromUI();
-  if (track.pitch.mode === 'atonal' && track.pitch.method === 'serial' && track.pitch.serialRow.length !== 12) {
-    track.pitch.serialRow = createSerialRow(); updateSerialDisplay();
+  const pitch = session.globalPitch || track.pitch;
+  if (pitch.mode === 'atonal' && pitch.method === 'serial' && pitch.serialRow.length !== 12) {
+    pitch.serialRow = createSerialRow(); updateSerialDisplay();
   }
-  track.stepPitches = generatePitchOffsets(track.pitch, session.stepsPerBar, Math.random);
+  for (const lane of session.tracks) {
+    const hasPitchControl = lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch');
+    if (hasPitchControl) lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+  }
+  constrainPitchedDrumKitSlots();
+  audio.setSession(session);
   queueSave();
-  showToast(`${track.name} · ${track.pitch.mode === 'tonal' ? 'TONAL' : track.pitch.method.toUpperCase()} PITCH SEQUENCE GENERATED`);
+  showToast('GLOBAL · ' + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
 }
 
 const PITCH_RANDOM_KEYS = new Set(['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']);
 
 function randomizePitchControl(track, key) {
-  const pitch = track.pitch;
+  const pitch = session.globalPitch || (session.globalPitch = { ...track.pitch });
   if (key === 'pitchMode') pitch.mode = Math.random() < 0.5 ? 'tonal' : 'atonal';
   else if (key === 'pitchRoot') pitch.root = Math.floor(Math.random() * 12);
   else if (key === 'scaleSelect') pitch.scaleId = randomChoice(SCALE_CATALOG).id;
@@ -198,7 +260,13 @@ function randomizePitchControl(track, key) {
   else if (key === 'serialForm') pitch.serialForm = randomChoice(['P','I','R','RI']);
   else if (key === 'serialTransposition') pitch.transposition = Math.floor(Math.random() * 12);
   if (pitch.method === 'serial' && pitch.serialRow?.length !== 12) pitch.serialRow = createSerialRow();
-  track.stepPitches = generatePitchOffsets(pitch, session.stepsPerBar, Math.random);
+  for (const lane of session.tracks) {
+    if (lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch')) {
+      lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+    }
+  }
+  constrainPitchedDrumKitSlots();
+  audio.setSession(session);
 }
 
 function randomizeTrackControl(track, key) {
@@ -217,21 +285,18 @@ function randomizeSelectedControl(key) {
 }
 
 function randomizeWholeTrackValues(track) {
+  if (track.source?.type === 'drum' || track.source?.type === 'bioacoustic') {
+    randomizeSourceParameters(Object.keys(sourceParameterRanges(track.source)), track.id);
+    track.volume = 0.2 + Math.random() * 0.8;
+    track.params.velocity = 0.2 + Math.random() * 0.8;
+    track.params.pan = -1 + Math.random() * 2;
+    return;
+  }
   for (const key of Object.keys(PARAMETERS)) track.params[key] = randomizeParameterValue(key);
   track.params.harmonicProfile = randomChoice(['Natural','Odd','Even','Bell','Formant','Inharmonic']);
   track.engine = randomChoice(['PULSE','TONE','NOISE','FM','ADD','SUB','GRANULAR']);
   track.volume = 0.2 + Math.random() * 0.8;
-  track.pitch.mode = Math.random() < 0.55 ? 'tonal' : 'atonal';
-  track.pitch.root = Math.floor(Math.random() * 12);
-  track.pitch.scaleId = randomChoice(SCALE_CATALOG).id;
-  track.pitch.method = Math.random() < 0.5 ? 'serial' : 'modal';
-  track.pitch.collectionId = randomChoice(SCALE_CATALOG).id;
-  track.pitch.serialRow = createSerialRow();
-  track.pitch.octaveLow = 2 + Math.floor(Math.random() * 4);
-  track.pitch.octaveHigh = Math.max(track.pitch.octaveLow, track.pitch.octaveLow + Math.floor(Math.random() * (8 - track.pitch.octaveLow)));
-  track.pitch.serialForm = randomChoice(['P','I','R','RI']);
-  track.pitch.transposition = Math.floor(Math.random() * 12);
-  track.stepPitches = generatePitchOffsets(track.pitch, session.stepsPerBar, Math.random);
+  track.stepPitches = generatePitchOffsets(session.globalPitch || track.pitch, session.stepsPerLoop, Math.random);
 }
 
 function randomizeWholeTrack() {
@@ -246,12 +311,60 @@ function liveKey(trackId, controlKey) { return `${trackId}::${controlKey}`; }
 
 function updateLiveButtonStates() {
   const trackId = selected().id;
+  $$('[data-live-scope="source"]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `source:${button.dataset.liveControl}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  $$('[data-live-scope="kit"]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `kit:${button.dataset.liveControl}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const sourceAll = $('#sourceParameterLiveAllBtn');
+  const sourceAllActive = liveRandomizers.has(liveKey(trackId, 'source:__ALL__'));
+  if (sourceAll) { sourceAll.classList.toggle('is-live', sourceAllActive); sourceAll.setAttribute('aria-pressed', String(sourceAllActive)); sourceAll.textContent = sourceAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  const kitAll = $('#kitPieceLiveAllBtn');
+  const kitAllActive = liveRandomizers.has(liveKey(selectedDrumKitSlotId, 'kit:__ALL__'));
+  if (kitAll) { kitAll.classList.toggle('is-live', kitAllActive); kitAll.setAttribute('aria-pressed', String(kitAllActive)); kitAll.textContent = kitAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  const theoryAll = $('#compositionTheoryLiveAllBtn');
+  const theoryAllActive = liveRandomizers.has(liveKey('composition', 'theory:__ALL__'));
+  if (theoryAll) { theoryAll.classList.toggle('is-live', theoryAllActive); theoryAll.setAttribute('aria-pressed', String(theoryAllActive)); theoryAll.textContent = theoryAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   $$('[data-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(trackId, button.dataset.liveRandomize));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
     button.textContent = active ? '●' : '↻';
   });
+  $$('[data-bio-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(trackId, `bio:${button.dataset.bioLiveRandomize}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const bioAll = $('#bioacousticLiveAllBtn');
+  const bioAllActive = liveRandomizers.has(liveKey(trackId, '__BIO_ALL__'));
+  if (bioAll) { bioAll.classList.toggle('is-live', bioAllActive); bioAll.setAttribute('aria-pressed', String(bioAllActive)); bioAll.textContent = bioAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  $$('[data-drum-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, button.dataset.drumLiveRandomize));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const drumAll = $('#drumEditorLiveAllBtn');
+  const drumAllActive = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, '__ALL__'));
+  if (drumAll) { drumAll.classList.toggle('is-live', drumAllActive); drumAll.setAttribute('aria-pressed', String(drumAllActive)); drumAll.textContent = drumAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
+  $$('[data-sound-bank-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(`soundbank:${selectedSoundPatchId}`, button.dataset.soundBankLiveRandomize));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const soundBankAll = $('#soundBankLiveAllBtn');
+  const soundBankAllActive = liveRandomizers.has(liveKey(`soundbank:${selectedSoundPatchId}`, '__ALL__'));
+  if (soundBankAll) { soundBankAll.classList.toggle('is-live', soundBankAllActive); soundBankAll.setAttribute('aria-pressed', String(soundBankAllActive)); soundBankAll.textContent = soundBankAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   const allActive = liveRandomizers.has(liveKey(trackId, '__ALL__'));
   const allButton = $('#randomizeTrackLiveBtn');
   allButton.classList.toggle('is-live', allActive);
@@ -261,14 +374,95 @@ function updateLiveButtonStates() {
 
 function tickLiveRandomizers() {
   const changed = new Set();
+  let bioChanged = false;
   for (const [key, item] of liveRandomizers) {
+    if (item.scope === 'source') {
+      const track = session.tracks.find(candidate => candidate.id === item.trackId);
+      if (!track || !['drum','bioacoustic'].includes(track.source?.type)) { liveRandomizers.delete(key); continue; }
+      const ranges = sourceParameterRanges(track.source);
+      const keys = item.controlKey === '__ALL__' ? Object.keys(ranges) : [item.controlKey];
+      randomizeSourceParameters(keys, track.id);
+      changed.add(track.id);
+      continue;
+    }
+    if (item.scope === 'kit') {
+      const slot = session.drumKit.slots.find(candidate => candidate.id === item.slotId);
+      if (!slot) { liveRandomizers.delete(key); continue; }
+      const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+      const keys = item.controlKey === '__ALL__' ? Object.keys(ranges) : [item.controlKey];
+      randomizeKitPieceParameters(keys, slot.id);
+      changed.add('drum-kit');
+      continue;
+    }
+    if (item.scope === 'theory') {
+      randomizeWholePitchTheory();
+      changed.add('composition');
+      continue;
+    }
+    if (item.target === 'soundbank') {
+      const patch = SOUND_BANKS.flatMap(bank => bank.patches).find(candidate => candidate.id === item.patchId);
+      if (!patch || activeSoundBankTarget?.patchId !== item.patchId || activeSoundBankTarget.kind !== patch.kind
+        || (item.trackId && !session.tracks.some(track => track.id === item.trackId))) {
+        liveRandomizers.delete(key); continue;
+      }
+      const macros = item.macroId === '__ALL__' ? patch.macros : patch.macros.filter(macro => macro.id === item.macroId);
+      for (const macro of macros) soundBankMacroValues[macro.id] = Number((macro.min + Math.random() * (macro.max - macro.min)).toFixed(3));
+      applyLiveSoundBankMacros(patch);
+      if (selectedSoundPatchId === patch.id) {
+        for (const macro of macros) {
+          const input = document.querySelector(`#soundMacro-${macro.id}`);
+          const output = document.querySelector(`#soundMacro-${macro.id}-value`);
+          if (input) input.value = String(soundBankMacroValues[macro.id]);
+          if (output) output.textContent = soundBankMacroValues[macro.id].toFixed(2);
+        }
+      }
+      changed.add(item.trackId || 'soundbank');
+      continue;
+    }
+    if (item.target === 'drum-editor') {
+      const parameterKeys = item.parameterKey === '__ALL__'
+        ? Object.keys(DRUM_PARAMETER_RANGES[item.voice] || {})
+        : [item.parameterKey];
+      for (const parameterKey of parameterKeys) {
+        const value = randomizeDrumEditorValue(item.voice, parameterKey);
+        if (value !== null) item.parameters[parameterKey] = value;
+      }
+      if (!applyDrumEditorLiveTarget(item)) { liveRandomizers.delete(key); continue; }
+      if ((item.slotId && selectedDrumKitSlotId === item.slotId) || (item.trackId && selected().id === item.trackId)) {
+        if (drumEditorState.voice === item.voice) {
+          drumEditorState = { ...drumEditorState, parameters: { ...item.parameters } };
+          renderDrumEditor();
+        }
+      }
+      changed.add(item.trackId || 'drum-kit');
+      continue;
+    }
     const track = session.tracks.find(candidate => candidate.id === item.trackId);
     if (!track) { liveRandomizers.delete(key); continue; }
+    if (item.target === 'bioacoustic') {
+      if (track.source?.type !== 'bioacoustic' || track.source.objectId !== item.objectId) { liveRandomizers.delete(key); continue; }
+      const parameterKeys = item.parameterKey === '__ALL__'
+        ? Object.keys(BIOACOUSTIC_PARAMETER_RANGES[item.objectId] || {})
+        : [item.parameterKey];
+      const parameters = { ...(track.source.parameters || {}) };
+      for (const parameterKey of parameterKeys) {
+        const value = bioacousticRandomValue(item.objectId, parameterKey);
+        if (value !== null) parameters[parameterKey] = value;
+      }
+      track.source = normalizeTrackSource({ ...track.source, parameters });
+      if (selected().id === track.id && bioacousticState.id === item.objectId) {
+        bioacousticState.parameters = { ...parameters };
+        bioChanged = true;
+      }
+      changed.add(track.id);
+      continue;
+    }
     if (item.controlKey === '__ALL__') randomizeWholeTrackValues(track);
     else randomizeTrackControl(track, item.controlKey);
     changed.add(track.id);
   }
   if (changed.has(selected().id)) updateInspector();
+  if (bioChanged) renderBioacousticLab();
   if (changed.size) { audio.setSession(session); queueSave(); }
   updateLiveButtonStates();
 }
@@ -282,13 +476,75 @@ function restartLiveRandomizerTimer() {
   }
 }
 
-function toggleLiveRandomizer(controlKey) {
+function randomizeWholePitchTheory() {
+  const pitch = session.globalPitch || (session.globalPitch = { ...selected().pitch });
+  pitch.mode = Math.random() < 0.5 ? 'tonal' : 'atonal';
+  pitch.root = Math.floor(Math.random() * 12);
+  pitch.scaleId = randomChoice(SCALE_CATALOG).id;
+  pitch.collectionId = randomChoice(SCALE_CATALOG).id;
+  pitch.method = Math.random() < 0.5 ? 'serial' : 'modal';
+  pitch.serialForm = randomChoice(['P','I','R','RI']);
+  pitch.transposition = Math.floor(Math.random() * 12);
+  pitch.octaveLow = 1 + Math.floor(Math.random() * 5);
+  pitch.octaveHigh = Math.max(pitch.octaveLow, Math.min(8, pitch.octaveLow + 1 + Math.floor(Math.random() * 3)));
+  if (pitch.method === 'serial') pitch.serialRow = createSerialRow();
+  for (const lane of session.tracks) {
+    if (lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch')) {
+      lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
+    }
+  }
+  syncPitchEditor();
+  audio.setSession(session);
+  queueSave();
+}
+
+function toggleLiveRandomizer(controlKey, scope = 'track', ownerId = null) {
+  if (scope === 'source' || scope === 'kit' || scope === 'theory') {
+    const owner = scope === 'theory' ? 'composition' : ownerId || (scope === 'source' ? selected().id : selectedDrumKitSlotId);
+    const key = liveKey(owner, `${scope}:${controlKey}`);
+    const allKey = liveKey(owner, `${scope}:__ALL__`);
+    if (liveRandomizers.has(key)) liveRandomizers.delete(key);
+    else {
+      if (controlKey === '__ALL__') {
+        for (const [existingKey, item] of liveRandomizers) {
+          const sameOwner = scope === 'source' ? item.scope === 'source' && item.trackId === owner
+            : scope === 'kit' ? item.scope === 'kit' && item.slotId === owner
+              : item.scope === 'theory';
+          if (sameOwner) liveRandomizers.delete(existingKey);
+        }
+        liveRandomizers.set(allKey, scope === 'source'
+          ? { scope, trackId: owner, controlKey: '__ALL__' }
+          : scope === 'kit'
+            ? { scope, slotId: owner, controlKey: '__ALL__' }
+            : { scope, ownerId: owner, controlKey: '__ALL__' });
+      } else {
+        liveRandomizers.delete(allKey);
+        liveRandomizers.set(key, scope === 'source'
+          ? { scope, trackId: owner, controlKey }
+          : scope === 'kit'
+            ? { scope, slotId: owner, controlKey }
+            : { scope, ownerId: owner, controlKey });
+      }
+      if (scope === 'theory') randomizeWholePitchTheory();
+      else {
+        const keys = controlKey === '__ALL__'
+          ? Object.keys(scope === 'source' ? sourceParameterRanges(session.tracks.find(track => track.id === owner)?.source) : DRUM_PARAMETER_RANGES[session.drumKit.slots.find(slot => slot.id === owner)?.voice] || {})
+          : [controlKey];
+        if (scope === 'source') randomizeSourceParameters(keys, owner);
+        else randomizeKitPieceParameters(keys, owner);
+      }
+    }
+    updateLiveButtonStates();
+    restartLiveRandomizerTimer();
+    queueSave();
+    return;
+  }
   const track = selected();
   const key = liveKey(track.id, controlKey);
   if (liveRandomizers.has(key)) liveRandomizers.delete(key);
   else {
     if (controlKey === '__ALL__') {
-      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id) liveRandomizers.delete(existingKey);
+      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id && !item.scope) liveRandomizers.delete(existingKey);
     } else liveRandomizers.delete(liveKey(track.id, '__ALL__'));
     liveRandomizers.set(key, { trackId: track.id, controlKey });
     if (controlKey === '__ALL__') randomizeWholeTrackValues(track);
@@ -304,7 +560,8 @@ function toggleLiveRandomizer(controlKey) {
 
 function addTrack() {
   if (session.tracks.length >= MAX_TRACKS) { showToast(`Limite atual: ${MAX_TRACKS} pistas.`); return; }
-  const track = createNewTrack(session.tracks.length, session.stepsPerBar);
+  const track = createNewTrack(session.tracks.length, session.stepsPerLoop);
+  track.stepPitches = generatePitchOffsets(session.globalPitch || track.pitch, session.stepsPerLoop, Math.random);
   session.tracks.push(track); selectedTrack = session.tracks.length - 1;
   audio.setSession(session);
   renderMatrix(); updateInspector(); queueSave(); showToast(`${track.name} ADDED`);
@@ -350,23 +607,38 @@ function syncLoopBarsControl() {
   if (!select) return;
   const maximum = maxLoopBarsForMeter(session.beatsPerBar, session.beatUnit);
   for (const option of select.options) {
+    if (option.value === 'custom') continue;
     const allowed = Number(option.value) <= maximum;
     option.disabled = !allowed;
     option.hidden = !allowed;
   }
   select.value = String(session.loopBars);
+  const beatsInput = $('#beatsInLoop');
+  beatsInput.max = String(Math.floor(128 / (16 / session.beatUnit)));
+  beatsInput.value = String(session.beatsInLoop);
 }
 
 function changeMeter() {
-  session = normalizeSession({
-    ...session,
-    beatsPerBar: Number($('#beatsPerBar').value),
-    beatUnit: Number($('#beatUnit').value),
-    loopBars: Number($('#loopBars').value || session.loopBars),
-  });
+  const beatsPerBar = Number($('#beatsPerBar').value);
+  const beatUnit = Number($('#beatUnit').value);
+  const loopShortcut = $('#loopBars').value;
+  const beatsInLoop = loopShortcut === 'custom'
+    ? Number($('#beatsInLoop').value || session.beatsInLoop)
+    : beatsPerBar * Number(loopShortcut || session.loopBars || 1);
+  session = normalizeSession({ ...session, beatsPerBar, beatUnit, loopBars: loopShortcut, beatsInLoop });
   selectedTrack = Math.min(selectedTrack, session.tracks.length - 1);
   $('#beatsPerBar').value = String(session.beatsPerBar);
   $('#beatUnit').value = String(session.beatUnit);
+  syncLoopBarsControl();
+  audio.setSession(session);
+  renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
+}
+
+function changeBeatsInLoop() {
+  const requested = Number($('#beatsInLoop').value);
+  const maximum = maxBeatsInLoopForMeter(session.beatsPerBar, session.beatUnit);
+  if (requested > maximum) showToast(`O limite desta subdivisão é ${maximum} beats (128 passos).`);
+  session = normalizeSession({ ...session, loopBars: 'custom', beatsInLoop: requested });
   syncLoopBarsControl();
   audio.setSession(session);
   renderMatrix(); renderDrumKitMatrix(); updateInspector(); queueSave();
@@ -420,7 +692,7 @@ function renderMatrix() {
     header.append(step);
   }
   $('#matrixGrid').style.setProperty('--step-count', String(session.stepsPerBar));
-  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.loopBars} BARS <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#matrixMeta').innerHTML = `${session.tracks.length} VOICES <i>/</i> ${session.stepsPerLoop} STEPS <i>/</i> ${session.beatsInLoop} BEATS <i>/</i> ${session.loopBars === 'custom' ? 'CUSTOM LOOP' : `${session.loopBars} BARS`} <i>/</i> ${session.beatsPerBar}/${session.beatUnit}`;
   $('#removeTrackBtn').disabled = session.tracks.length <= 1;
   $('#addTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
   $('#duplicateTrackBtn').disabled = session.tracks.length >= MAX_TRACKS;
@@ -697,6 +969,139 @@ function stopMixerMeter() {
   mixerMeterFrame = null;
 }
 
+function sourceParameterRanges(source) {
+  if (source?.type === 'drum') return DRUM_PARAMETER_RANGES[source.voice] || {};
+  if (source?.type === 'bioacoustic') return BIOACOUSTIC_PARAMETER_RANGES[source.objectId] || {};
+  return {};
+}
+
+function formatSourceParameter(key, value) {
+  if (key === 'frequency' || key === 'pitch') return `${Math.round(value)} Hz`;
+  if (key === 'rate') return `${Number(value).toFixed(1)} Hz`;
+  if (key === 'decay') return `${Number(value).toFixed(2)} s`;
+  return Number(value).toFixed(2);
+}
+
+function randomValueInRange(key, bounds) {
+  const [minimum, maximum] = bounds;
+  if (key === 'frequency' || key === 'pitch') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  if (key === 'burstCount') return Math.round(minimum + Math.random() * (maximum - minimum));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function renderSelectedSourceParameters() {
+  const panel = $('#sourceParameterPanel');
+  const track = selected();
+  const source = track.source || { type: 'synth' };
+  const ranges = sourceParameterRanges(source);
+  if (!Object.keys(ranges).length) { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  $('#sourceParameterTitle').textContent = source.type === 'drum' ? `${source.voice.toUpperCase()} · TRACK SYNTHESIS` : `${source.objectId.toUpperCase()} · BIOACOUSTIC SOURCE`;
+  $('#sourceParameterDescription').textContent = `LIVE PARAMETERS · TRACK ${track.name} · ${source.type.toUpperCase()}`;
+  const grid = $('#sourceParameterGrid');
+  grid.replaceChildren();
+  for (const [key, bounds] of Object.entries(ranges)) {
+    const value = Number(source.parameters?.[key] ?? bounds[0]);
+    const item = document.createElement('div'); item.className = 'source-parameter-control';
+    const top = document.createElement('div'); top.className = 'source-parameter-top';
+    const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
+    const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this source parameter'; dice.addEventListener('click', () => randomizeSourceParameter(key, track.id));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.setAttribute('data-live-scope', 'source'); live.setAttribute('data-live-owner', track.id); live.setAttribute('data-live-control', key); live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'source', track.id));
+    top.append(label, output, dice, live);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'frequency' || key === 'pitch' ? '1' : key === 'rate' ? '0.1' : key === 'burstCount' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for track ${track.name}`);
+    input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateSelectedSourceParameter(key, Number(input.value), track.id); });
+    item.append(top, input); grid.append(item);
+  }
+  updateLiveButtonStates();
+}
+
+function updateSelectedSourceParameter(controlKey, value, trackId) {
+  trackId = trackId || selected().id;
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track || !['drum','bioacoustic'].includes(track.source?.type)) return false;
+  track.source = normalizeTrackSource({ ...track.source, parameters: { ...(track.source.parameters || {}), [controlKey]: value } });
+  audio.setSession(session);
+  queueSave();
+  return true;
+}
+
+function randomizeSourceParameters(keys, trackId = selected().id) {
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track || !['drum','bioacoustic'].includes(track.source?.type)) return false;
+  const ranges = sourceParameterRanges(track.source);
+  const parameters = { ...(track.source.parameters || {}) };
+  for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
+  track.source = normalizeTrackSource({ ...track.source, parameters });
+  audio.setSession(session);
+  queueSave();
+  if (selected().id === track.id) renderSelectedSourceParameters();
+  return true;
+}
+
+function randomizeSourceParameter(controlKey, trackId) {
+  trackId = trackId || selected().id;
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track) return false;
+  return randomizeSourceParameters([controlKey], trackId);
+}
+
+function renderKitPieceEditor() {
+  const slot = selectedDrumKitSlot();
+  const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+  $('#kitPieceEditorTitle').textContent = `${slot.voice.toUpperCase().replaceAll('-', ' ')} · LIVE SYNTHESIS`;
+  $('#kitPieceEditorDescription').textContent = `SLOT ${slot.id.toUpperCase()} · CHANGES APPLY TO THE ACTIVE KIT VOICE`;
+  const grid = $('#kitPieceEditorGrid');
+  grid.replaceChildren();
+  for (const [key, bounds] of Object.entries(ranges)) {
+    const value = Number(slot.parameters?.[key] ?? bounds[0]);
+    const item = document.createElement('div'); item.className = 'source-parameter-control';
+    const top = document.createElement('div'); top.className = 'source-parameter-top';
+    const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
+    const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this kit piece parameter'; dice.addEventListener('click', () => randomizeKitPieceParameter(key, slot.id));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.setAttribute('data-live-scope', 'kit'); live.setAttribute('data-live-owner', slot.id); live.setAttribute('data-live-control', key); live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'kit', slot.id));
+    top.append(label, output, dice, live);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'pitch' || key === 'burstCount' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for kit slot ${slot.id}`);
+    input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateKitPieceParameter(key, Number(input.value), slot.id); });
+    item.append(top, input); grid.append(item);
+  }
+  updateLiveButtonStates();
+}
+
+function updateKitPieceParameter(controlKey, value, slotId) {
+  slotId = slotId || selectedDrumKitSlotId;
+  const slot = session.drumKit.slots.find(item => item.id === slotId);
+  if (!slot) return false;
+  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [controlKey]: value } });
+  slot.parameters = normalized.parameters;
+  if (Object.hasOwn(slot.parameters, 'pitch')) constrainPitchedDrumKitSlots();
+  audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
+  audio.setSession(session);
+  queueSave();
+  return true;
+}
+
+function randomizeKitPieceParameters(keys, slotId = selectedDrumKitSlotId) {
+  const slot = session.drumKit.slots.find(item => item.id === slotId);
+  if (!slot) return false;
+  const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+  const parameters = { ...(slot.parameters || {}) };
+  for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
+  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters });
+  slot.parameters = normalized.parameters;
+  if (Object.hasOwn(slot.parameters, 'pitch')) constrainPitchedDrumKitSlots();
+  audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
+  audio.setSession(session);
+  renderDrumKitMatrix();
+  queueSave();
+  return true;
+}
+
+function randomizeKitPieceParameter(controlKey, slotId) {
+  return randomizeKitPieceParameters([controlKey], slotId || selectedDrumKitSlotId);
+}
+
 function updateInspector() {
   const track = selected();
   $('#selectedTrackName').textContent = track.name;
@@ -704,6 +1109,7 @@ function updateInspector() {
   $('#selectedEngineBadge').textContent = source.type === 'drum' ? `DRUM · ${source.voice}` : source.type === 'bioacoustic' ? `BIO · ${source.objectId}` : track.engine;
   $('#engineSelect').value = track.engine;
   updateTrackSourceControls();
+  renderSelectedSourceParameters();
   for (const [key, formatter] of Object.entries(PARAMETERS)) {
     const input = $(`#${key}`);
     const output = $(`#${key}Value`);
@@ -852,6 +1258,12 @@ function bindControls() {
   });
   $('#randomizeTrackBtn').addEventListener('click', randomizeWholeTrack);
   $('#randomizeTrackLiveBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__'));
+  $('#sourceParameterLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'source', selected().id));
+  $('#kitPieceLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'kit', selectedDrumKitSlotId));
+  $('#sourceParameterRandomizeAllBtn').addEventListener('click', () => randomizeSourceParameters(Object.keys(sourceParameterRanges(selected().source)), selected().id));
+  $('#kitPieceRandomizeAllBtn').addEventListener('click', () => randomizeKitPieceParameters(Object.keys(DRUM_PARAMETER_RANGES[selectedDrumKitSlot().voice] || {}), selectedDrumKitSlotId));
+  $('#compositionTheoryLiveAllBtn').addEventListener('click', () => toggleLiveRandomizer('__ALL__', 'theory', 'composition'));
+  $('#compositionTheoryRandomizeAllBtn').addEventListener('click', randomizeWholePitchTheory);
   $('#liveRate').addEventListener('change', restartLiveRandomizerTimer);
   $('#addTrackBtn').addEventListener('click', addTrack);
   $('#duplicateTrackBtn').addEventListener('click', duplicateSelectedTrack);
@@ -859,12 +1271,13 @@ function bindControls() {
   $('#beatsPerBar').addEventListener('change', changeMeter);
   $('#beatUnit').addEventListener('change', changeMeter);
   $('#loopBars').addEventListener('change', changeMeter);
+  $('#beatsInLoop').addEventListener('change', changeBeatsInLoop);
   for (const id of ['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']) {
     $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
   }
   $('#generatePitchBtn').addEventListener('click', generateSelectedPitchSequence);
-  $('#newSerialRowBtn').addEventListener('click', () => { selected().pitch.serialRow = createSerialRow(); updateSerialDisplay(); generateSelectedPitchSequence(); });
-  $('#clearPitchBtn').addEventListener('click', () => { selected().stepPitches = Array(session.stepsPerBar).fill(null); queueSave(); showToast('PITCH OVERRIDES CLEARED · BASE FREQUENCY ACTIVE'); });
+  $('#newSerialRowBtn').addEventListener('click', () => { (session.globalPitch || (session.globalPitch = { ...selected().pitch })).serialRow = createSerialRow(); updateSerialDisplay(); generateSelectedPitchSequence(); });
+  $('#clearPitchBtn').addEventListener('click', () => { for (const track of session.tracks) track.stepPitches = Array(session.stepsPerLoop).fill(null); generateSelectedPitchSequence(); showToast('GLOBAL PITCH REAPPLIED TO ALL PITCHED TRACKS'); });
   $('#trackVolume').addEventListener('input', () => {
     selected().volume = Number($('#trackVolume').value) / 100;
     $('#trackVolumeValue').textContent = `${$('#trackVolume').value}%`;
@@ -1361,6 +1774,104 @@ function formatDrumParameter(key, value) {
   return `${Number(value).toFixed(2)}`;
 }
 
+function applyDrumEditorLiveChanges() {
+  const voice = drumEditorState.voice;
+  let changed = false;
+  const slot = selectedDrumKitSlot();
+  if (slot && slot.voice === voice) {
+    session.drumKit = assignDrumPieceToKitSlot(session.drumKit, slot.id, {
+      id: drumEditorState.selectedPresetId,
+      voice,
+      parameters: drumEditorState.parameters,
+    }, session.stepsPerLoop);
+    constrainPitchedDrumKitSlots();
+    changed = true;
+  }
+  const track = selected();
+  if (track?.source?.type === 'drum' && track.source.voice === voice) {
+    track.source = normalizeTrackSource({ ...track.source, parameters: drumEditorState.parameters });
+    changed = true;
+  }
+  if (!changed) return false;
+  audio.setSession(session);
+  renderDrumKitMatrix();
+  renderMatrix();
+  queueSave();
+  return true;
+}
+
+function randomizeDrumEditorValue(voice, key) {
+  const bounds = DRUM_PARAMETER_RANGES[voice]?.[key];
+  if (!bounds) return null;
+  const [minimum, maximum] = bounds;
+  if (key === 'pitch') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  if (key === 'burstCount') return Math.round(minimum + Math.random() * (maximum - minimum));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function randomizeDrumEditorParameter(key) {
+  const value = randomizeDrumEditorValue(drumEditorState.voice, key);
+  if (value === null) return;
+  drumEditorState = updateDrumParameter(drumEditorState, key, value);
+  renderDrumEditor();
+  applyDrumEditorLiveChanges();
+}
+
+function toggleDrumEditorLive(key = '__ALL__') {
+  const voice = drumEditorState.voice;
+  const slot = selectedDrumKitSlot();
+  const track = selected();
+  const slotId = slot?.voice === voice ? slot.id : null;
+  const trackId = track?.source?.type === 'drum' && track.source.voice === voice ? track.id : null;
+  if (!slotId && !trackId) {
+    showToast('Selecione uma peça do kit ou uma pista DRUM correspondente antes de ativar LIVE.');
+    return;
+  }
+  const targetId = `drum-editor:${voice}`;
+  const allKey = liveKey(targetId, '__ALL__');
+  const itemKey = liveKey(targetId, key);
+  if (key === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.target === 'drum-editor' && item.voice === voice) liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { target: 'drum-editor', voice, parameterKey: '__ALL__', parameters: { ...drumEditorState.parameters }, slotId, trackId });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { target: 'drum-editor', voice, parameterKey: key, parameters: { ...drumEditorState.parameters }, slotId, trackId });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
+}
+
+function applyDrumEditorLiveTarget(item) {
+  let changed = false;
+  if (item.slotId) {
+    const slot = session.drumKit.slots.find(candidate => candidate.id === item.slotId && candidate.voice === item.voice);
+    if (slot) {
+      session.drumKit = assignDrumPieceToKitSlot(session.drumKit, slot.id, {
+        id: drumEditorState.voice === item.voice ? drumEditorState.selectedPresetId : slot.presetId,
+        voice: item.voice,
+        parameters: item.parameters,
+      }, session.stepsPerLoop);
+      constrainPitchedDrumKitSlots();
+      changed = true;
+    }
+  }
+  if (item.trackId) {
+    const track = session.tracks.find(candidate => candidate.id === item.trackId);
+    if (track?.source?.type === 'drum' && track.source.voice === item.voice) {
+      track.source = normalizeTrackSource({ ...track.source, parameters: item.parameters });
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 function renderDrumEditor() {
   const voice = drumEditorState.voice;
   $('#drumEditorStatus').textContent = drumPreview.isPlaying ? 'PREVIEW PLAYING' : 'EDITOR READY';
@@ -1383,7 +1894,9 @@ function renderDrumEditor() {
     const output = document.createElement('output');
     output.id = `drum-param-${key}-value`;
     output.textContent = formatDrumParameter(key, value);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this drum parameter'; dice.setAttribute('aria-label', `Randomize ${key}`); dice.addEventListener('click', () => randomizeDrumEditorParameter(key));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.drumLiveRandomize = key; live.textContent = '↻'; live.title = 'Toggle live randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleDrumEditorLive(key));
+    top.append(label, output, dice, live);
     const input = document.createElement('input');
     input.type = 'range';
     input.id = `drum-param-${key}`;
@@ -1397,6 +1910,7 @@ function renderDrumEditor() {
         output.textContent = formatDrumParameter(key, drumEditorState.parameters[key]);
         $('#drumPresetName').value = $('#drumPresetName').value || `Untitled ${voice}`;
         cancelDrumPreview();
+        applyDrumEditorLiveChanges();
       } catch (error) { showToast(`Parâmetro inválido: ${error.message}`); }
     });
     const range = document.createElement('div');
@@ -1503,6 +2017,7 @@ function bindDrumEditorControls() {
   $('#drumImportBtn').addEventListener('click', () => $('#drumPresetFile').click());
   $('#drumPresetFile').addEventListener('change', importDrumPresetFile);
   $('#drumKitAssignBtn').addEventListener('click', applyDrumEditorToKitSlot);
+  $('#drumEditorLiveAllBtn').addEventListener('click', () => toggleDrumEditorLive('__ALL__'));
   $('#drumAssignTrackBtn').addEventListener('click', () => {
     try {
       const current = selected();
@@ -1568,8 +2083,9 @@ function renderDrumKitMatrix() {
     }
     host.append(row);
   }
-  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.loopBars} BARS / ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.beatsInLoop} BEATS / ${session.loopBars === 'custom' ? 'CUSTOM LOOP' : `${session.loopBars} BARS`} / ${session.beatsPerBar}/${session.beatUnit}`;
   syncDrumKitMixer();
+  renderKitPieceEditor();
 }
 
 function loadKitSlotIntoDrumEditor() {
@@ -1973,7 +2489,7 @@ function selectedSoundBankPatch() {
 function applyLiveSoundBankMacros(patch) {
   const active = activeSoundBankTarget;
   if (!active || active.patchId !== patch.id || active.kind !== patch.kind) return false;
-  if (active.trackId && active.trackId !== selected().id) return false;
+  if (active.trackId && !session.tracks.some(track => track.id === active.trackId)) return false;
   const rendered = applyPatchMacros(patch, soundBankMacroValues);
   if (patch.kind === 'track') {
     const track = session.tracks.find(item => item.id === active.trackId);
@@ -2019,11 +2535,59 @@ function applyLiveSoundBankMacros(patch) {
         destination[nested.at(-1)] = value;
       }
     }
+    constrainPitchedDrumKitSlots();
+    for (const slot of session.drumKit.slots) audio.drumEngine?.updateSlotParameters?.(slot.id, slot.voice, slot.parameters);
   } else return false;
   audio.setSession(session);
   if (patch.kind === 'kit') syncDrumKitMixer();
   queueSave();
   return true;
+}
+
+function randomizeSoundBankMacro(patch, macro) {
+  const value = macro.min + Math.random() * (macro.max - macro.min);
+  soundBankMacroValues[macro.id] = Number(value.toFixed(3));
+  const input = document.querySelector(`#soundMacro-${macro.id}`);
+  const output = document.querySelector(`#soundMacro-${macro.id}-value`);
+  if (input) input.value = String(soundBankMacroValues[macro.id]);
+  if (output) output.textContent = soundBankMacroValues[macro.id].toFixed(2);
+  applyLiveSoundBankMacros(patch);
+}
+
+function randomizeWholeSoundBankPatch(patch) {
+  for (const macro of patch.macros) {
+    soundBankMacroValues[macro.id] = Number((macro.min + Math.random() * (macro.max - macro.min)).toFixed(3));
+  }
+  renderSoundBankBrowser();
+  if (!applyLiveSoundBankMacros(patch)) showToast('MACROS RANDOMIZED · LOAD THIS PATCH TO HEAR IT');
+  return true;
+}
+
+function toggleSoundBankMacroLive(patch, macroId = '__ALL__') {
+  const active = activeSoundBankTarget;
+  if (!active || active.patchId !== patch.id || active.kind !== patch.kind) {
+    showToast('Carregue o patch em uma pista ou no kit antes de ativar LIVE.');
+    return;
+  }
+  const targetId = `soundbank:${patch.id}`;
+  const allKey = liveKey(targetId, '__ALL__');
+  const itemKey = liveKey(targetId, macroId);
+  if (macroId === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.target === 'soundbank' && item.patchId === patch.id) liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { target: 'soundbank', patchId: patch.id, macroId: '__ALL__', trackId: active.trackId || null });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { target: 'soundbank', patchId: patch.id, macroId, trackId: active.trackId || null });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
 }
 
 function renderSoundBankBrowser() {
@@ -2059,7 +2623,9 @@ function renderSoundBankBrowser() {
     const top = document.createElement('div'); top.className = 'sound-bank-macro-top';
     const label = document.createElement('label'); label.htmlFor = `soundMacro-${item.id}`; label.textContent = item.label;
     const output = document.createElement('output'); output.id = `soundMacro-${item.id}-value`; output.textContent = Number(soundBankMacroValues[item.id]).toFixed(2);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this macro'; dice.setAttribute('aria-label', `Randomize ${item.label}`); dice.addEventListener('click', () => randomizeSoundBankMacro(patch, item));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.soundBankLiveRandomize = item.id; live.setAttribute('data-live-scope', 'bankMacro'); live.setAttribute('data-live-owner', activeSoundBankTarget?.trackId || patch.id); live.setAttribute('data-live-control', item.id); live.textContent = '↻'; live.title = 'Toggle live macro randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleSoundBankMacroLive(patch, item.id));
+    top.append(label, output, dice, live);
     const input = document.createElement('input'); input.type = 'range'; input.id = `soundMacro-${item.id}`; input.min = String(item.min); input.max = String(item.max); input.step = '0.01'; input.value = String(soundBankMacroValues[item.id]);
     input.setAttribute('aria-label', `${item.label} performance macro`);
     input.addEventListener('input', () => {
@@ -2094,6 +2660,8 @@ function bindSoundBankControls() {
     renderSoundBankBrowser();
   });
   $('#soundBankLoadBtn').addEventListener('click', applySelectedSoundPatch);
+  $('#soundBankRandomizeAllBtn').addEventListener('click', () => randomizeWholeSoundBankPatch(selectedSoundBankPatch()));
+  $('#soundBankLiveAllBtn').addEventListener('click', () => toggleSoundBankMacroLive(selectedSoundBankPatch(), '__ALL__'));
 }
 
 function updateTrackSourceControls() {
@@ -2118,12 +2686,12 @@ function updateTrackSourceControls() {
   if (engineDice) engineDice.disabled = source.type !== 'synth';
   const synthOnly = source.type === 'synth';
   $$('[data-synth-only]').forEach(element => element.classList.toggle('hidden', !synthOnly));
-  if (!synthOnly) setTab('voice');
+  if (!synthOnly) setTab('pitch');
   $('#trackSourceHelp').textContent = source.type === 'synth'
     ? 'SYNTH · frequência, envelope, espectro e granular da pista selecionada.'
     : source.type === 'drum'
-      ? 'DRUM PIECE · ajuste o timbre no DRUM PIECE LAB; level, pan, efeitos e passos ficam nesta pista.'
-      : 'BIOACOUSTIC OBJECT · ajuste o objeto no BIOACOUSTIC LAB; level, pan, efeitos e passos ficam nesta pista.';
+      ? 'DRUM PIECE · os parâmetros de síntese LIVE desta track estão logo abaixo dos sequenciadores.'
+      : 'BIOACOUSTIC OBJECT · os parâmetros de síntese LIVE desta track estão logo abaixo dos sequenciadores.';
 }
 
 function bindTrackSourceControls() {
@@ -2275,6 +2843,57 @@ function loadSelectedRhythmStudy() {
   }
 }
 
+function bioacousticRandomValue(objectId, key) {
+  const bounds = BIOACOUSTIC_PARAMETER_RANGES[objectId]?.[key];
+  if (!bounds) return null;
+  const [minimum, maximum] = bounds;
+  if (key === 'frequency') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function applyBioacousticLiveChanges() {
+  const track = selected();
+  if (track?.source?.type !== 'bioacoustic' || track.source.objectId !== bioacousticState.id) return false;
+  track.source = normalizeTrackSource({ ...track.source, parameters: bioacousticState.parameters });
+  audio.setSession(session);
+  queueSave();
+  return true;
+}
+
+function randomizeBioacousticParameter(key) {
+  const value = bioacousticRandomValue(bioacousticState.id, key);
+  if (value === null) return;
+  bioacousticState.parameters[key] = value;
+  renderBioacousticLab();
+  applyBioacousticLiveChanges();
+}
+
+function toggleBioacousticLive(key = '__ALL__') {
+  const track = selected();
+  if (track?.source?.type !== 'bioacoustic' || track.source.objectId !== bioacousticState.id) {
+    showToast('Atribua este objeto bioacústico à pista selecionada antes de ativar LIVE.');
+    return;
+  }
+  const allKey = liveKey(track.id, '__BIO_ALL__');
+  const itemKey = liveKey(track.id, `bio:${key}`);
+  if (key === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id && item.target === 'bioacoustic') liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { trackId: track.id, target: 'bioacoustic', objectId: bioacousticState.id, parameterKey: '__ALL__' });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { trackId: track.id, target: 'bioacoustic', objectId: bioacousticState.id, parameterKey: key });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
+}
+
 function renderBioacousticLab() {
   const select = $('#bioacousticObjectSelect');
   if (!select.options.length) select.replaceChildren(...BIOACOUSTIC_OBJECTS.map(item => new Option(`${item.name} / ${item.family}`, item.id)));
@@ -2291,19 +2910,23 @@ function renderBioacousticLab() {
     const top = document.createElement('div'); top.className = 'bioacoustic-parameter-top';
     const label = document.createElement('label'); label.htmlFor = `bioacoustic-${key}`; label.textContent = BIOACOUSTIC_PARAMETER_LABELS[key][0];
     const output = document.createElement('output'); output.id = `bioacoustic-${key}-value`; output.textContent = key === 'frequency' ? `${Math.round(value)} Hz` : key === 'rate' ? `${value.toFixed(1)} Hz` : key === 'decay' ? `${value.toFixed(2)} s` : value.toFixed(2);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this bioacoustic parameter'; dice.setAttribute('aria-label', `Randomize ${key}`); dice.addEventListener('click', () => randomizeBioacousticParameter(key));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.bioLiveRandomize = key; live.textContent = '↻'; live.title = 'Toggle live randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleBioacousticLive(key));
+    top.append(label, output, dice, live);
     const input = document.createElement('input'); input.type = 'range'; input.id = `bioacoustic-${key}`; input.min = String(minimum); input.max = String(maximum); input.step = key === 'frequency' || key === 'rate' ? '1' : key === 'decay' ? '0.01' : '0.01'; input.value = String(value);
     input.title = BIOACOUSTIC_PARAMETER_LABELS[key][1];
     input.addEventListener('input', () => {
       bioacousticState.parameters[key] = Number(input.value);
       output.textContent = key === 'frequency' ? `${Math.round(Number(input.value))} Hz` : key === 'rate' ? `${Number(input.value).toFixed(1)} Hz` : key === 'decay' ? `${Number(input.value).toFixed(2)} s` : Number(input.value).toFixed(2);
       bioacousticPreview.stop();
+      applyBioacousticLiveChanges();
     });
     item.append(top, input); grid.append(item);
   }
 }
 
 function bindBioacousticControls() {
+  $('#bioacousticLiveAllBtn').addEventListener('click', () => toggleBioacousticLive('__ALL__'));
   $('#bioacousticObjectSelect').addEventListener('change', () => {
     bioacousticPreview.stop();
     bioacousticState = { id: $('#bioacousticObjectSelect').value, parameters: createBioacousticParameters($('#bioacousticObjectSelect').value) };
@@ -2343,6 +2966,7 @@ async function initialize() {
     await store.open();
     const saved = await store.loadSession();
     if (saved) session = normalizeSession(saved);
+    constrainPitchedDrumKitSlots();
     for (const sample of await store.listSamples()) sampleRecords.set(sample.id, sample);
     await refreshPresets();
     updatePresetHelp();
