@@ -135,7 +135,10 @@ function constrainFrequencyToGlobalPitch(frequency) {
 function constrainPitchedDrumKitSlots() {
   for (const slot of session.drumKit.slots) {
     if (!Object.hasOwn(slot.parameters || {}, 'pitch')) continue;
-    slot.parameters.pitch = constrainFrequencyToGlobalPitch(slot.parameters.pitch);
+    const nextPitch = constrainFrequencyToGlobalPitch(slot.parameters.pitch);
+    if (Math.abs(nextPitch - slot.parameters.pitch) < 0.01) continue;
+    slot.parameters.pitch = nextPitch;
+    audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   }
 }
 
