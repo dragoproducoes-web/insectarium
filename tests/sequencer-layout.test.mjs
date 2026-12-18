@@ -9,8 +9,9 @@ test('Pattern Matrix sits immediately beside Drum Kit Sequencer in page order', 
   const kit = html.indexOf('id="drumKitPanel"');
   const matrix = html.indexOf('id="matrixPanel"');
   const nextSection = html.indexOf('<section ', kit + 1);
+  const matrixSection = html.lastIndexOf('<section ', matrix);
   assert.ok(kit >= 0 && matrix >= 0, 'both sequencer panels have stable IDs');
-  assert.equal(matrix, nextSection, 'Pattern Matrix must be the very next section after Drum Kit Sequencer');
+  assert.equal(matrixSection, nextSection, 'Pattern Matrix must be the very next section after Drum Kit Sequencer');
 });
 
 test('manual control remains visible on narrow portrait screens', () => {
