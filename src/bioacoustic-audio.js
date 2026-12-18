@@ -67,11 +67,14 @@ export class BioacousticAudioEngine {
     const pan = Number(voice.pan);
     if (!Number.isFinite(level) || level < 0 || level > 1) throw new RangeError('Bioacoustic voice level must be between 0 and 1.');
     if (!Number.isFinite(pan) || pan < -1 || pan > 1) throw new RangeError('Bioacoustic voice pan must be between -1 and 1.');
-    const buffer = this.#bufferFor(voice);
+    const parameters = normalizeBioacousticParameters(voice.objectId, voice.parameters || {});
+    const normalizedVoice = { ...voice, parameters };
+    const buffer = this.#bufferFor(normalizedVoice);
     const source = this.context.createBufferSource();
     const gain = this.context.createGain();
     const panner = this.context.createStereoPanner?.() || null;
     source.buffer = buffer;
+    if (source.playbackRate) source.playbackRate.value = 1;
     gain.gain.setValueAtTime(level === 0 ? 0 : SILENCE, when);
     gain.gain.linearRampToValueAtTime(level, when + 0.002);
     source.connect(gain);
@@ -80,11 +83,37 @@ export class BioacousticAudioEngine {
       gain.connect(panner);
       panner.connect(destination);
     } else gain.connect(destination);
-    const active = { source, gain, panner, when, active: true };
+    const active = {
+      source, gain, panner, when, active: true,
+      voiceId: String(voice.id ?? ''),
+      objectId: voice.objectId,
+      parameters,
+      renderedFrequency: parameters.frequency,
+    };
     this.activeVoices.add(active);
     source.onended = () => this.#removeVoice(active);
     try { source.start(when); } catch (error) { this.#removeVoice(active); throw error; }
     return active;
+  }
+
+  updateVoiceParameters(voiceId, nextParameters) {
+    if (!this.context) return 0;
+    const id = String(voiceId);
+    let updated = 0;
+    for (const voice of this.activeVoices) {
+      if (!voice.active || voice.voiceId !== id || !voice.source.playbackRate) continue;
+      const parameters = normalizeBioacousticParameters(voice.objectId, nextParameters || {});
+      const ratio = Math.max(0.25, Math.min(4, parameters.frequency / Math.max(1, voice.renderedFrequency)));
+      const time = this.context.currentTime || 0;
+      const param = voice.source.playbackRate;
+      param.cancelScheduledValues?.(time);
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(ratio, time, 0.02);
+      else if (typeof param.setValueAtTime === 'function') param.setValueAtTime(ratio, time);
+      else param.value = ratio;
+      voice.parameters = parameters;
+      updated += 1;
+    }
+    return updated;
   }
 
   stopAll(when = this.context?.currentTime ?? 0) {
