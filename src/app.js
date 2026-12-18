@@ -818,6 +818,134 @@ function stopMixerMeter() {
   mixerMeterFrame = null;
 }
 
+function sourceParameterRanges(source) {
+  if (source?.type === 'drum') return DRUM_PARAMETER_RANGES[source.voice] || {};
+  if (source?.type === 'bioacoustic') return BIOACOUSTIC_PARAMETER_RANGES[source.objectId] || {};
+  return {};
+}
+
+function formatSourceParameter(key, value) {
+  if (key === 'frequency' || key === 'pitch') return `${Math.round(value)} Hz`;
+  if (key === 'rate') return `${Number(value).toFixed(1)} Hz`;
+  if (key === 'decay') return `${Number(value).toFixed(2)} s`;
+  return Number(value).toFixed(2);
+}
+
+function randomValueInRange(key, bounds) {
+  const [minimum, maximum] = bounds;
+  if (key === 'frequency' || key === 'pitch') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  if (key === 'burstCount') return Math.round(minimum + Math.random() * (maximum - minimum));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function renderSelectedSourceParameters() {
+  const panel = $('#sourceParameterPanel');
+  const track = selected();
+  const source = track.source || { type: 'synth' };
+  const ranges = sourceParameterRanges(source);
+  if (!Object.keys(ranges).length) { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  $('#sourceParameterTitle').textContent = source.type === 'drum' ? `${source.voice.toUpperCase()} · TRACK SYNTHESIS` : `${source.objectId.toUpperCase()} · BIOACOUSTIC SOURCE`;
+  $('#sourceParameterDescription').textContent = `LIVE PARAMETERS · TRACK ${track.name} · ${source.type.toUpperCase()}`;
+  const grid = $('#sourceParameterGrid');
+  grid.replaceChildren();
+  for (const [key, bounds] of Object.entries(ranges)) {
+    const value = Number(source.parameters?.[key] ?? bounds[0]);
+    const item = document.createElement('div'); item.className = 'source-parameter-control';
+    const top = document.createElement('div'); top.className = 'source-parameter-control-top';
+    const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
+    const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this source parameter'; dice.addEventListener('click', () => randomizeSourceParameter(key, track.id));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.liveScope = 'source'; live.dataset.liveOwner = track.id; live.dataset.liveControl = key; live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'source', track.id));
+    top.append(label, output, dice, live);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'frequency' || key === 'pitch' || key === 'rate' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for track ${track.name}`);
+    input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateSelectedSourceParameter(key, Number(input.value), track.id); });
+    item.append(top, input); grid.append(item);
+  }
+  updateLiveButtonStates();
+}
+
+function updateSelectedSourceParameter(key, value, trackId = selected().id) {
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track || !['drum','bioacoustic'].includes(track.source?.type)) return false;
+  track.source = normalizeTrackSource({ ...track.source, parameters: { ...(track.source.parameters || {}), [key]: value } });
+  audio.setSession(session);
+  queueSave();
+  if (selected().id === track.id) renderSelectedSourceParameters();
+  return true;
+}
+
+function randomizeSourceParameters(keys, trackId = selected().id) {
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track || !['drum','bioacoustic'].includes(track.source?.type)) return false;
+  const ranges = sourceParameterRanges(track.source);
+  const parameters = { ...(track.source.parameters || {}) };
+  for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
+  track.source = normalizeTrackSource({ ...track.source, parameters });
+  audio.setSession(session);
+  queueSave();
+  if (selected().id === track.id) renderSelectedSourceParameters();
+  return true;
+}
+
+function randomizeSourceParameter(key, trackId = selected().id) {
+  const track = session.tracks.find(item => item.id === trackId);
+  if (!track) return false;
+  return randomizeSourceParameters([key], trackId);
+}
+
+function renderKitPieceEditor() {
+  const slot = selectedDrumKitSlot();
+  const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+  $('#kitPieceEditorTitle').textContent = `${slot.voice.toUpperCase().replaceAll('-', ' ')} · LIVE SYNTHESIS`;
+  $('#kitPieceEditorDescription').textContent = `SLOT ${slot.id.toUpperCase()} · CHANGES APPLY TO THE ACTIVE KIT VOICE`;
+  const grid = $('#kitPieceEditorGrid');
+  grid.replaceChildren();
+  for (const [key, bounds] of Object.entries(ranges)) {
+    const value = Number(slot.parameters?.[key] ?? bounds[0]);
+    const item = document.createElement('div'); item.className = 'source-parameter-control';
+    const top = document.createElement('div'); top.className = 'source-parameter-control-top';
+    const label = document.createElement('label'); label.textContent = key.replaceAll(/([A-Z])/g, ' $1').toUpperCase();
+    const output = document.createElement('output'); output.textContent = formatSourceParameter(key, value);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this kit piece parameter'; dice.addEventListener('click', () => randomizeKitPieceParameter(key, slot.id));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.liveScope = 'kit'; live.dataset.liveOwner = slot.id; live.dataset.liveControl = key; live.textContent = '↻'; live.title = 'Toggle LIVE randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleLiveRandomizer(key, 'kit', slot.id));
+    top.append(label, output, dice, live);
+    const input = document.createElement('input'); input.type = 'range'; input.min = String(bounds[0]); input.max = String(bounds[1]); input.step = key === 'pitch' ? '1' : '0.01'; input.value = String(value); input.setAttribute('aria-label', `${key} for kit slot ${slot.id}`);
+    input.addEventListener('input', () => { output.textContent = formatSourceParameter(key, Number(input.value)); updateKitPieceParameter(key, Number(input.value), slot.id); });
+    item.append(top, input); grid.append(item);
+  }
+  updateLiveButtonStates();
+}
+
+function updateKitPieceParameter(key, value, slotId = selectedDrumKitSlotId) {
+  const slot = session.drumKit.slots.find(item => item.id === slotId);
+  if (!slot) return false;
+  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [key]: value } });
+  slot.parameters = normalized.parameters;
+  audio.setSession(session);
+  renderDrumKitMatrix();
+  queueSave();
+  return true;
+}
+
+function randomizeKitPieceParameters(keys, slotId = selectedDrumKitSlotId) {
+  const slot = session.drumKit.slots.find(item => item.id === slotId);
+  if (!slot) return false;
+  const ranges = DRUM_PARAMETER_RANGES[slot.voice] || {};
+  const parameters = { ...(slot.parameters || {}) };
+  for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
+  const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters });
+  slot.parameters = normalized.parameters;
+  audio.setSession(session);
+  renderDrumKitMatrix();
+  queueSave();
+  return true;
+}
+
+function randomizeKitPieceParameter(key, slotId = selectedDrumKitSlotId) {
+  return randomizeKitPieceParameters([key], slotId);
+}
+
 function updateInspector() {
   const track = selected();
   $('#selectedTrackName').textContent = track.name;
@@ -825,6 +953,7 @@ function updateInspector() {
   $('#selectedEngineBadge').textContent = source.type === 'drum' ? `DRUM · ${source.voice}` : source.type === 'bioacoustic' ? `BIO · ${source.objectId}` : track.engine;
   $('#engineSelect').value = track.engine;
   updateTrackSourceControls();
+  renderSelectedSourceParameters();
   for (const [key, formatter] of Object.entries(PARAMETERS)) {
     const input = $(`#${key}`);
     const output = $(`#${key}Value`);
@@ -1792,6 +1921,7 @@ function renderDrumKitMatrix() {
   }
   $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.beatsInLoop} BEATS / ${session.loopBars === 'custom' ? 'CUSTOM LOOP' : `${session.loopBars} BARS`} / ${session.beatsPerBar}/${session.beatUnit}`;
   syncDrumKitMixer();
+  renderKitPieceEditor();
 }
 
 function loadKitSlotIntoDrumEditor() {
