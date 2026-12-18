@@ -272,6 +272,9 @@ export class InsectariumAudio {
         if (previous && (previous.level !== slot.level || previous.pan !== slot.pan)) {
           this.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
         }
+        if (previous && JSON.stringify(previous.parameters) !== JSON.stringify(slot.parameters)) {
+          this.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
+        }
       }
     }
     if (this.playing && Number.isFinite(session?.stepsPerLoop || session?.stepsPerBar)) {
@@ -326,7 +329,10 @@ export class InsectariumAudio {
         this.bioacousticEngine?.updateVoiceParameters(id, track.source.parameters || {});
         this.bioacousticEngine?.updateVoicePitch(id, track.stepPitches || []);
       }
-      if (track.source?.type === 'drum') this.drumEngine?.updateTrackPitch(id, track.stepPitches || []);
+      if (track.source?.type === 'drum') {
+        this.drumEngine?.updateTrackParameters(id, track.source.voice, track.source.parameters || {});
+        this.drumEngine?.updateTrackPitch(id, track.stepPitches || []);
+      }
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
