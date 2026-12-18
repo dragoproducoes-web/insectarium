@@ -1398,6 +1398,31 @@ function formatDrumParameter(key, value) {
   return `${Number(value).toFixed(2)}`;
 }
 
+function applyDrumEditorLiveChanges() {
+  const voice = drumEditorState.voice;
+  let changed = false;
+  const slot = selectedDrumKitSlot();
+  if (slot && slot.voice === voice) {
+    session.drumKit = assignDrumPieceToKitSlot(session.drumKit, slot.id, {
+      id: drumEditorState.selectedPresetId,
+      voice,
+      parameters: drumEditorState.parameters,
+    }, session.stepsPerLoop);
+    changed = true;
+  }
+  const track = selected();
+  if (track?.source?.type === 'drum' && track.source.voice === voice) {
+    track.source = normalizeTrackSource({ ...track.source, parameters: drumEditorState.parameters });
+    changed = true;
+  }
+  if (!changed) return false;
+  audio.setSession(session);
+  renderDrumKitMatrix();
+  renderMatrix();
+  queueSave();
+  return true;
+}
+
 function renderDrumEditor() {
   const voice = drumEditorState.voice;
   $('#drumEditorStatus').textContent = drumPreview.isPlaying ? 'PREVIEW PLAYING' : 'EDITOR READY';
@@ -1434,6 +1459,7 @@ function renderDrumEditor() {
         output.textContent = formatDrumParameter(key, drumEditorState.parameters[key]);
         $('#drumPresetName').value = $('#drumPresetName').value || `Untitled ${voice}`;
         cancelDrumPreview();
+        applyDrumEditorLiveChanges();
       } catch (error) { showToast(`Parâmetro inválido: ${error.message}`); }
     });
     const range = document.createElement('div');
