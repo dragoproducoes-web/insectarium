@@ -263,8 +263,17 @@ export class InsectariumAudio {
   }
 
   setSession(session) {
+    const previousKit = this.drumKit;
     this.session = session;
     this.drumKit = session?.drumKit || null;
+    if (Array.isArray(this.drumKit?.slots)) {
+      for (const slot of this.drumKit.slots) {
+        const previous = previousKit?.slots?.find(item => item.id === slot.id);
+        if (previous && (previous.level !== slot.level || previous.pan !== slot.pan)) {
+          this.drumEngine?.updateSlotMix(slot.id, slot.level, slot.pan);
+        }
+      }
+    }
     if (this.playing && Number.isFinite(session?.stepsPerLoop || session?.stepsPerBar)) {
       const loopLength = session.stepsPerLoop || session.stepsPerBar;
       this.nextStep = ((this.nextStep % loopLength) + loopLength) % loopLength;
