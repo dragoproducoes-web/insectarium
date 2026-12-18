@@ -266,13 +266,13 @@ function liveKey(trackId, controlKey) { return `${trackId}::${controlKey}`; }
 
 function updateLiveButtonStates() {
   const trackId = selected().id;
-  $('[data-live-scope="source"]').forEach(button => {
+  $$('[data-live-scope="source"]').forEach(button => {
     const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `source:${button.dataset.liveControl}`));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
     button.textContent = active ? '●' : '↻';
   });
-  $('[data-live-scope="kit"]').forEach(button => {
+  $$('[data-live-scope="kit"]').forEach(button => {
     const active = liveRandomizers.has(liveKey(button.dataset.liveOwner, `kit:${button.dataset.liveControl}`));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
@@ -284,13 +284,13 @@ function updateLiveButtonStates() {
   const kitAll = $('#kitPieceLiveAllBtn');
   const kitAllActive = liveRandomizers.has(liveKey(selectedDrumKitSlotId, 'kit:__ALL__'));
   if (kitAll) { kitAll.classList.toggle('is-live', kitAllActive); kitAll.setAttribute('aria-pressed', String(kitAllActive)); kitAll.textContent = kitAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
-  $('[data-live-randomize]').forEach(button => {
+  $$('[data-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(trackId, button.dataset.liveRandomize));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
     button.textContent = active ? '●' : '↻';
   });
-  $('[data-bio-live-randomize]').forEach(button => {
+  $$('[data-bio-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(trackId, `bio:${button.dataset.bioLiveRandomize}`));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
@@ -299,7 +299,7 @@ function updateLiveButtonStates() {
   const bioAll = $('#bioacousticLiveAllBtn');
   const bioAllActive = liveRandomizers.has(liveKey(trackId, '__BIO_ALL__'));
   if (bioAll) { bioAll.classList.toggle('is-live', bioAllActive); bioAll.setAttribute('aria-pressed', String(bioAllActive)); bioAll.textContent = bioAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
-  $('[data-drum-live-randomize]').forEach(button => {
+  $$('[data-drum-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, button.dataset.drumLiveRandomize));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
@@ -308,7 +308,7 @@ function updateLiveButtonStates() {
   const drumAll = $('#drumEditorLiveAllBtn');
   const drumAllActive = liveRandomizers.has(liveKey(`drum-editor:${drumEditorState.voice}`, '__ALL__'));
   if (drumAll) { drumAll.classList.toggle('is-live', drumAllActive); drumAll.setAttribute('aria-pressed', String(drumAllActive)); drumAll.textContent = drumAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
-  $('[data-sound-bank-live-randomize]').forEach(button => {
+  $$('[data-sound-bank-live-randomize]').forEach(button => {
     const active = liveRandomizers.has(liveKey(`soundbank:${selectedSoundPatchId}`, button.dataset.soundBankLiveRandomize));
     button.classList.toggle('is-live', active);
     button.setAttribute('aria-pressed', String(active));
