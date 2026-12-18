@@ -1,5 +1,5 @@
 import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, maxBeatsInLoopForMeter, MAX_TRACKS } from './core.js';
-import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
+import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, midiNoteToFrequency, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
 import { InsectariumStore } from './storage.js';
 import { clonePreset, createDrumKitPreset, createPreset, findPresetConflict, importPreset, serializePreset, upsertPreset } from './presets.js';
@@ -106,6 +106,39 @@ function populatePitchOptions() {
   $('#serialTransposition').replaceChildren(...Array.from({length:12},(_,i)=>new Option(String(i),String(i))));
 }
 
+function globalPitchClasses() {
+  const pitch = session.globalPitch || selected().pitch;
+  if (pitch.mode === 'atonal' && pitch.method === 'serial') return new Set(Array.from({ length: 12 }, (_, index) => index));
+  const scaleId = pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId;
+  const scale = SCALE_CATALOG.find(item => item.id === scaleId);
+  const root = pitch.mode === 'tonal' ? pitch.root : 0;
+  return new Set((scale?.intervals || Array.from({ length: 12 }, (_, index) => index))
+    .map(interval => ((Math.round(interval) + root) % 12 + 12) % 12));
+}
+
+function constrainFrequencyToGlobalPitch(frequency) {
+  const pitch = session.globalPitch || selected().pitch;
+  const allowed = globalPitchClasses();
+  const low = Math.max(0, Math.round(pitch.octaveLow * 12));
+  const high = Math.min(127, Math.round(pitch.octaveHigh * 12 + 11));
+  const requested = Math.max(low, Math.min(high, Math.round(69 + 12 * Math.log2(Math.max(1, Number(frequency)) / 440))));
+  let nearest = requested;
+  let distance = Infinity;
+  for (let note = low; note <= high; note += 1) {
+    if (!allowed.has((note % 12 + 12) % 12)) continue;
+    const delta = Math.abs(note - requested);
+    if (delta < distance) { nearest = note; distance = delta; }
+  }
+  return midiNoteToFrequency(nearest);
+}
+
+function constrainPitchedDrumKitSlots() {
+  for (const slot of session.drumKit.slots) {
+    if (!Object.hasOwn(slot.parameters || {}, 'pitch')) continue;
+    slot.parameters.pitch = constrainFrequencyToGlobalPitch(slot.parameters.pitch);
+  }
+}
+
 function renderPitchClassMap() {
   const host = $('#pitchClassMap');
   if (!host) return;
@@ -204,6 +237,7 @@ function generateSelectedPitchSequence() {
     const hasPitchControl = lane.source?.type !== 'drum' || Object.hasOwn(lane.source?.parameters || {}, 'pitch');
     if (hasPitchControl) lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
   }
+  constrainPitchedDrumKitSlots();
   audio.setSession(session);
   queueSave();
   showToast('GLOBAL · ' + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
@@ -228,6 +262,7 @@ function randomizePitchControl(track, key) {
       lane.stepPitches = generatePitchOffsets(pitch, session.stepsPerLoop, Math.random);
     }
   }
+  constrainPitchedDrumKitSlots();
   audio.setSession(session);
 }
 
@@ -1037,6 +1072,7 @@ function updateKitPieceParameter(controlKey, value, slotId) {
   if (!slot) return false;
   const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters: { ...(slot.parameters || {}), [controlKey]: value } });
   slot.parameters = normalized.parameters;
+  if (Object.hasOwn(slot.parameters, 'pitch')) constrainPitchedDrumKitSlots();
   audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
   queueSave();
@@ -1051,6 +1087,7 @@ function randomizeKitPieceParameters(keys, slotId = selectedDrumKitSlotId) {
   for (const key of keys) if (ranges[key]) parameters[key] = randomValueInRange(key, ranges[key]);
   const normalized = normalizeTrackSource({ type: 'drum', voice: slot.voice, parameters });
   slot.parameters = normalized.parameters;
+  if (Object.hasOwn(slot.parameters, 'pitch')) constrainPitchedDrumKitSlots();
   audio.drumEngine?.updateSlotParameters(slot.id, slot.voice, slot.parameters);
   audio.setSession(session);
   renderDrumKitMatrix();
@@ -2923,6 +2960,7 @@ async function initialize() {
     await store.open();
     const saved = await store.loadSession();
     if (saved) session = normalizeSession(saved);
+    constrainPitchedDrumKitSlots();
     for (const sample of await store.listSamples()) sampleRecords.set(sample.id, sample);
     await refreshPresets();
     updatePresetHelp();
