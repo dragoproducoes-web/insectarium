@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('versions the offline cache when adding the drum editor modules', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v20/);
+  assert.match(serviceWorker, /insectarium-iphone-v21/);
 });
 
 test('pre-caches the DSP and editor modules required by the application shell', () => {
@@ -51,4 +51,15 @@ test('includes one-click sequencer clear and an in-app manual dialog', async () 
   assert.match(html, /<iframe[^>]+src="\.\/manual\.html"/);
   assert.match(app, /function clearSequencer\(\)/);
   assert.match(app, /clearSequencerBtn.*clearSequencer/s);
+});
+
+test('pre-caches the independent Djeridung and palette modules', () => {
+  assert.match(serviceWorker, /\.\/src\/djeridung\.js/);
+  assert.match(serviceWorker, /\.\/src\/palette\.js/);
+});
+
+test('includes Djeridung and palette modules in syntax verification', async () => {
+  const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(packageJson.scripts.check, /src\/djeridung\.js/);
+  assert.match(packageJson.scripts.check, /src\/palette\.js/);
 });
