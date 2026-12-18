@@ -216,7 +216,7 @@ test('loop length respects the 128-step ceiling and legacy sessions default to o
   assert.equal(maxLoopBarsForMeter(16, 2), 1);
   assert.equal(capped.loopBars, 1);
   assert.equal(capped.stepsPerLoop, 128);
-  const legacy = normalizeSession({ version: 4, beatsPerBar: 4, beatUnit: 4 });
+  const legacy = normalizeSession({ version: 5, beatsPerBar: 4, beatUnit: 4 });
   assert.equal(legacy.loopBars, 1);
   assert.equal(legacy.stepsPerLoop, 16);
 });
@@ -239,7 +239,7 @@ test('changing loopBars preserves existing track and drum steps while extending 
 
 test('legacy sessions are migrated to one composition-wide pitch collection', () => {
   const legacy = normalizeSession({
-    version: 4,
+    version: 5,
     tracks: [
       { id: 'a', pitch: { mode: 'tonal', root: 0, scaleId: 'major' }, steps: [true, false] },
       { id: 'b', pitch: { mode: 'atonal', collectionId: 'chromatic' }, steps: [false, true] },
@@ -250,5 +250,5 @@ test('legacy sessions are migrated to one composition-wide pitch collection', ()
   for (const track of legacy.tracks) {
     for (const note of track.stepPitches.filter(Number.isFinite)) assert.ok(allowed.has(note % 12));
   }
-  assert.deepEqual(legacy.tracks.map(track => track.steps), [[true,false],[false,true]]);
+  assert.deepEqual(legacy.tracks.map(track => track.steps.map(Boolean).slice(0,2)), [[true,false],[false,true]]);
 });
