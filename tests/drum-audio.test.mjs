@@ -200,3 +200,16 @@ test('global scale changes retune active pitched drum-track voices', () => {
   assert.equal(voice.source.playbackRate.value, 2);
   engine.destroy();
 });
+
+test('live drum piece edits crossfade the active rendered buffer', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination, renderVoice: () => new Float32Array(1024).fill(0.1) });
+  const active = engine.schedule({ id: 'kick-slot', voice: 'kick', parameters: { pitch: 120, decay: 0.2 }, level: 0.7, pan: 0 }, 2.1);
+  const originalSource = active.source;
+  const changed = engine.updateSlotParameters('kick-slot', 'kick', { pitch: 180, decay: 0.35 });
+  assert.equal(changed, 1);
+  assert.notEqual(active.source, originalSource);
+  assert.equal(active.parameters.pitch, 180);
+  assert.ok(originalSource.stops.length > 0);
+  engine.destroy();
+});
