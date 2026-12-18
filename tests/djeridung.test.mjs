@@ -59,17 +59,17 @@ test('normalizes note and all Djeridung synthesis controls into safe ranges', ()
   assert.equal(settings.pan, -1);
 });
 
-test('starts one sustained four-layer pedal plus vibrato without depending on a sequencer', () => {
+test('starts one sustained seven-partial pedal plus vibrato and breath layer without depending on a sequencer', () => {
   const context = new FakeContext();
   const destination = new FakeNode();
   const generator = new DjeridungGenerator({ context, destination });
   const state = generator.start({ note: 36, waveform: 'triangle' });
   assert.equal(state, true);
   assert.equal(generator.isPlaying, true);
-  assert.equal(context.oscillators.length, 5, 'four harmonic voices and one vibrato LFO');
+  assert.equal(context.oscillators.length, 8, 'seven tonal voices and one vibrato LFO');
   assert.ok(context.oscillators.every(node => node.started === 1));
   assert.equal(context.oscillators[0].type, 'triangle', 'selected waveform is active from the first sample');
-  assert.ok(context.oscillators.slice(1, 4).every(node => node.type === 'sine'));
+  assert.ok(context.oscillators.slice(1, 7).every(node => node.type === 'sine'));
   assert.ok(context.oscillators.every(node => node.stopped.length === 0));
   assert.ok(context.gains.some(node => node.connections.includes(destination)));
   assert.equal(generator.settings.note, 36);
@@ -101,7 +101,7 @@ test('starting again updates the current pedal graph instead of creating another
   const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
   generator.start({ note: 36 });
   generator.start({ note: 43 });
-  assert.equal(context.oscillators.length, 5);
+  assert.equal(context.oscillators.length, 8);
   assert.equal(generator.settings.note, 43);
 });
 
