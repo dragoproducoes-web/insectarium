@@ -2,6 +2,7 @@ import { stepDurationSeconds, nextStepIndex, encodeWav24 } from './core.js';
 import { midiNoteToFrequency } from './music-theory.js';
 import { DrumAudioEngine } from './drum-audio.js';
 import { BioacousticAudioEngine } from './bioacoustic-audio.js';
+import { DjeridungGenerator } from './djeridung.js';
 import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
@@ -63,6 +64,7 @@ export class InsectariumAudio {
     this.stopResolver = null;
     this.drumEngine = null;
     this.bioacousticEngine = null;
+    this.djeridungEngine = null;
     this.drumKit = null;
   }
 
@@ -191,6 +193,7 @@ export class InsectariumAudio {
     this.drumStrip = createFxStrip(this.ctx, this.session?.drumFx || createDefaultFxStrip(), this.masterFxInput, { bpm: this.session?.bpm || 120 });
     this.drumEngine = new DrumAudioEngine({ context: this.ctx, masterGain: this.drumStrip.input });
     this.bioacousticEngine = new BioacousticAudioEngine({ context: this.ctx, destination: this.masterFxInput });
+    this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
     // Sessions are often restored before the first user gesture. Build track FX buses now.
     this.#syncFxStrips();
     this.#createPeakMeter();
@@ -454,6 +457,20 @@ export class InsectariumAudio {
   setMaster(value) {
     if (this.session) this.session.master = Math.max(0, Math.min(1, value));
     if (this.masterGain && this.ctx) this.masterGain.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+  }
+
+  async startDjeridung(settings) {
+    await this.init();
+    if (!this.djeridungEngine) this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
+    return this.djeridungEngine.start(settings);
+  }
+
+  updateDjeridung(settings) {
+    return this.djeridungEngine?.update(settings) ?? false;
+  }
+
+  stopDjeridung() {
+    return this.djeridungEngine?.stop() ?? false;
   }
 
   async play(session) {
@@ -842,6 +859,8 @@ export class InsectariumAudio {
     this.drumEngine = null;
     this.bioacousticEngine?.destroy();
     this.bioacousticEngine = null;
+    this.djeridungEngine?.destroy();
+    this.djeridungEngine = null;
     for (const strip of this.trackStrips.values()) strip.dispose();
     this.trackStrips.clear();
     for (const bus of this.trackBuses.values()) for (const node of bus.nodes || []) { try { node.disconnect(); } catch { /* already disconnected */ } }

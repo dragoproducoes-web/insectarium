@@ -1,6 +1,8 @@
 import { createDefaultSession, normalizeSession, normalizeTrackSource, renderGranularBuffer, encodeWav24, createNewTrack, randomizeParameterValue, maxLoopBarsForMeter, maxBeatsInLoopForMeter, MAX_TRACKS } from './core.js';
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, generatePitchOffsets, midiNoteToFrequency, createSerialRow, normalForm, primeForm, intervalVector } from './music-theory.js';
 import { InsectariumAudio } from './audio.js';
+import { createDjeridungControls } from './djeridung-ui.js';
+import { createPaletteController } from './palette.js';
 import { InsectariumStore } from './storage.js';
 import { clonePreset, createDrumKitPreset, createPreset, findPresetConflict, importPreset, serializePreset, upsertPreset } from './presets.js';
 import { DRUM_FAMILIES, createDrumEditorState, selectDrumVoice, selectDrumPreset, selectImportedDrumPreset, updateDrumParameter, resetDrumEditor, captureDrumSnapshot, createEditedDrumPreset, suggestDrumDuplicateName, DrumPreview } from './drum-editor.js';
@@ -17,6 +19,7 @@ import { QuickHelpController } from './quick-help.js';
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
 const i18n = createI18nController({ root: document, browserLanguage: navigator.language });
+const paletteController = createPaletteController({ root: document });
 let quickHelpController = null;
 const store = new InsectariumStore();
 let session = createDefaultSession();
@@ -64,6 +67,16 @@ const audio = new InsectariumAudio({
     showToast(message);
     if (!audio.recording && audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
   },
+});
+
+const djeridungUI = createDjeridungControls({
+  root: document,
+  audio,
+  getSession: () => session,
+  pitchClassNames: PITCH_CLASS_NAMES,
+  midiNoteToFrequency,
+  constrainFrequencyToGlobalPitch,
+  showToast,
 });
 
 const PARAMETERS = {
@@ -242,6 +255,7 @@ function generateSelectedPitchSequence() {
   }
   constrainPitchedDrumKitSlots();
   audio.setSession(session);
+  djeridungUI.syncTheory();
   queueSave();
   showToast('GLOBAL · ' + (pitch.mode === 'tonal' ? 'TONAL' : pitch.method.toUpperCase()) + ' PITCH APPLIED TO THE COMPOSITION');
 }
@@ -495,6 +509,7 @@ function randomizeWholePitchTheory() {
   }
   syncPitchEditor();
   audio.setSession(session);
+  djeridungUI.syncTheory();
   queueSave();
 }
 
@@ -1173,6 +1188,8 @@ function setTab(name) {
 function bindHelpAndLanguageControls() {
   const languageSelect = $('#languageSelect');
   languageSelect?.addEventListener('change', () => i18n.setLanguage(languageSelect.value));
+  const paletteSelect = $('#paletteSelect');
+  paletteSelect?.addEventListener('change', () => paletteController.setPalette(paletteSelect.value));
   const panel = $('#quickHelpPanel');
   const title = $('#quickHelpControlTitle');
   const description = $('#quickHelpDescription');
@@ -1322,6 +1339,7 @@ function bindControls() {
   $('#rhythmStudySelect').addEventListener('change', () => { selectedRhythmStudyId = $('#rhythmStudySelect').value; renderRhythmStudy(); });
   $('#loadRhythmStudyBtn').addEventListener('click', loadSelectedRhythmStudy);
   bindBioacousticControls();
+  djeridungUI.bind();
   $('#libraryBtn').addEventListener('click', openLibrary);
   $('#closeLibraryBtn').addEventListener('click', closeLibrary);
   $('#drawerBackdrop').addEventListener('click', closeLibrary);
@@ -1338,7 +1356,7 @@ function bindControls() {
   $('#renderBtn').addEventListener('click', renderAmbience);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      audio.stop(); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
+      audio.stop(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
       if (audio.recording || audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
       if (isMicRecording) stopMicrophoneCapture().catch(error => showToast(error.message));
       setStatus('APP PAUSED · RETURN TO CONTINUE');
@@ -2960,6 +2978,8 @@ function bindBioacousticControls() {
 }
 
 async function initialize() {
+  paletteController.init();
+  djeridungUI.render();
   populatePitchOptions();
   bindControls();
   try {
