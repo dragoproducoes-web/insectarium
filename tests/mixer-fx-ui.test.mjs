@@ -44,6 +44,6 @@ test('mixer uses responsive channel strips and explicit sample-peak disclosure',
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v16/);
+  assert.match(serviceWorker, /insectarium-iphone-v17/);
   for (const asset of ['mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
 });
