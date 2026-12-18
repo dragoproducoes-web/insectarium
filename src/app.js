@@ -1781,6 +1781,7 @@ function applyDrumEditorLiveChanges() {
       voice,
       parameters: drumEditorState.parameters,
     }, session.stepsPerLoop);
+    constrainPitchedDrumKitSlots();
     changed = true;
   }
   const track = selected();
@@ -1854,6 +1855,7 @@ function applyDrumEditorLiveTarget(item) {
         voice: item.voice,
         parameters: item.parameters,
       }, session.stepsPerLoop);
+      constrainPitchedDrumKitSlots();
       changed = true;
     }
   }
@@ -2530,6 +2532,7 @@ function applyLiveSoundBankMacros(patch) {
         destination[nested.at(-1)] = value;
       }
     }
+    constrainPitchedDrumKitSlots();
     for (const slot of session.drumKit.slots) audio.drumEngine?.updateSlotParameters?.(slot.id, slot.voice, slot.parameters);
   } else return false;
   audio.setSession(session);
