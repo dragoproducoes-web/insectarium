@@ -272,6 +272,15 @@ function updateLiveButtonStates() {
     button.setAttribute('aria-pressed', String(active));
     button.textContent = active ? '●' : '↻';
   });
+  $('[data-bio-live-randomize]').forEach(button => {
+    const active = liveRandomizers.has(liveKey(trackId, `bio:${button.dataset.bioLiveRandomize}`));
+    button.classList.toggle('is-live', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '●' : '↻';
+  });
+  const bioAll = $('#bioacousticLiveAllBtn');
+  const bioAllActive = liveRandomizers.has(liveKey(trackId, '__BIO_ALL__'));
+  if (bioAll) { bioAll.classList.toggle('is-live', bioAllActive); bioAll.setAttribute('aria-pressed', String(bioAllActive)); bioAll.textContent = bioAllActive ? '● LIVE ALL' : '↻ LIVE ALL'; }
   const allActive = liveRandomizers.has(liveKey(trackId, '__ALL__'));
   const allButton = $('#randomizeTrackLiveBtn');
   allButton.classList.toggle('is-live', allActive);
@@ -281,14 +290,34 @@ function updateLiveButtonStates() {
 
 function tickLiveRandomizers() {
   const changed = new Set();
+  let bioChanged = false;
   for (const [key, item] of liveRandomizers) {
     const track = session.tracks.find(candidate => candidate.id === item.trackId);
     if (!track) { liveRandomizers.delete(key); continue; }
+    if (item.target === 'bioacoustic') {
+      if (track.source?.type !== 'bioacoustic' || track.source.objectId !== item.objectId) { liveRandomizers.delete(key); continue; }
+      const parameterKeys = item.parameterKey === '__ALL__'
+        ? Object.keys(BIOACOUSTIC_PARAMETER_RANGES[item.objectId] || {})
+        : [item.parameterKey];
+      const parameters = { ...(track.source.parameters || {}) };
+      for (const parameterKey of parameterKeys) {
+        const value = bioacousticRandomValue(item.objectId, parameterKey);
+        if (value !== null) parameters[parameterKey] = value;
+      }
+      track.source = normalizeTrackSource({ ...track.source, parameters });
+      if (selected().id === track.id && bioacousticState.id === item.objectId) {
+        bioacousticState.parameters = { ...parameters };
+        bioChanged = true;
+      }
+      changed.add(track.id);
+      continue;
+    }
     if (item.controlKey === '__ALL__') randomizeWholeTrackValues(track);
     else randomizeTrackControl(track, item.controlKey);
     changed.add(track.id);
   }
   if (changed.has(selected().id)) updateInspector();
+  if (bioChanged) renderBioacousticLab();
   if (changed.size) { audio.setSession(session); queueSave(); }
   updateLiveButtonStates();
 }
@@ -2338,6 +2367,57 @@ function loadSelectedRhythmStudy() {
   }
 }
 
+function bioacousticRandomValue(objectId, key) {
+  const bounds = BIOACOUSTIC_PARAMETER_RANGES[objectId]?.[key];
+  if (!bounds) return null;
+  const [minimum, maximum] = bounds;
+  if (key === 'frequency') return Math.round(Math.exp(Math.log(minimum) + Math.random() * (Math.log(maximum) - Math.log(minimum))));
+  return Number((minimum + Math.random() * (maximum - minimum)).toFixed(3));
+}
+
+function applyBioacousticLiveChanges() {
+  const track = selected();
+  if (track?.source?.type !== 'bioacoustic' || track.source.objectId !== bioacousticState.id) return false;
+  track.source = normalizeTrackSource({ ...track.source, parameters: bioacousticState.parameters });
+  audio.setSession(session);
+  queueSave();
+  return true;
+}
+
+function randomizeBioacousticParameter(key) {
+  const value = bioacousticRandomValue(bioacousticState.id, key);
+  if (value === null) return;
+  bioacousticState.parameters[key] = value;
+  renderBioacousticLab();
+  applyBioacousticLiveChanges();
+}
+
+function toggleBioacousticLive(key = '__ALL__') {
+  const track = selected();
+  if (track?.source?.type !== 'bioacoustic' || track.source.objectId !== bioacousticState.id) {
+    showToast('Atribua este objeto bioacústico à pista selecionada antes de ativar LIVE.');
+    return;
+  }
+  const allKey = liveKey(track.id, '__BIO_ALL__');
+  const itemKey = liveKey(track.id, `bio:${key}`);
+  if (key === '__ALL__') {
+    if (liveRandomizers.has(allKey)) liveRandomizers.delete(allKey);
+    else {
+      for (const [existingKey, item] of liveRandomizers) if (item.trackId === track.id && item.target === 'bioacoustic') liveRandomizers.delete(existingKey);
+      liveRandomizers.set(allKey, { trackId: track.id, target: 'bioacoustic', objectId: bioacousticState.id, parameterKey: '__ALL__' });
+    }
+  } else {
+    if (liveRandomizers.has(itemKey)) liveRandomizers.delete(itemKey);
+    else {
+      liveRandomizers.delete(allKey);
+      liveRandomizers.set(itemKey, { trackId: track.id, target: 'bioacoustic', objectId: bioacousticState.id, parameterKey: key });
+    }
+  }
+  restartLiveRandomizerTimer();
+  updateLiveButtonStates();
+  queueSave();
+}
+
 function renderBioacousticLab() {
   const select = $('#bioacousticObjectSelect');
   if (!select.options.length) select.replaceChildren(...BIOACOUSTIC_OBJECTS.map(item => new Option(`${item.name} / ${item.family}`, item.id)));
@@ -2354,19 +2434,23 @@ function renderBioacousticLab() {
     const top = document.createElement('div'); top.className = 'bioacoustic-parameter-top';
     const label = document.createElement('label'); label.htmlFor = `bioacoustic-${key}`; label.textContent = BIOACOUSTIC_PARAMETER_LABELS[key][0];
     const output = document.createElement('output'); output.id = `bioacoustic-${key}-value`; output.textContent = key === 'frequency' ? `${Math.round(value)} Hz` : key === 'rate' ? `${value.toFixed(1)} Hz` : key === 'decay' ? `${value.toFixed(2)} s` : value.toFixed(2);
-    top.append(label, output);
+    const dice = document.createElement('button'); dice.type = 'button'; dice.className = 'dice-btn'; dice.textContent = '⚄'; dice.title = 'Randomize this bioacoustic parameter'; dice.setAttribute('aria-label', `Randomize ${key}`); dice.addEventListener('click', () => randomizeBioacousticParameter(key));
+    const live = document.createElement('button'); live.type = 'button'; live.className = 'live-parameter-btn'; live.dataset.bioLiveRandomize = key; live.textContent = '↻'; live.title = 'Toggle live randomization'; live.setAttribute('aria-pressed', 'false'); live.addEventListener('click', () => toggleBioacousticLive(key));
+    top.append(label, output, dice, live);
     const input = document.createElement('input'); input.type = 'range'; input.id = `bioacoustic-${key}`; input.min = String(minimum); input.max = String(maximum); input.step = key === 'frequency' || key === 'rate' ? '1' : key === 'decay' ? '0.01' : '0.01'; input.value = String(value);
     input.title = BIOACOUSTIC_PARAMETER_LABELS[key][1];
     input.addEventListener('input', () => {
       bioacousticState.parameters[key] = Number(input.value);
       output.textContent = key === 'frequency' ? `${Math.round(Number(input.value))} Hz` : key === 'rate' ? `${Number(input.value).toFixed(1)} Hz` : key === 'decay' ? `${Number(input.value).toFixed(2)} s` : Number(input.value).toFixed(2);
       bioacousticPreview.stop();
+      applyBioacousticLiveChanges();
     });
     item.append(top, input); grid.append(item);
   }
 }
 
 function bindBioacousticControls() {
+  $('#bioacousticLiveAllBtn').addEventListener('click', () => toggleBioacousticLive('__ALL__'));
   $('#bioacousticObjectSelect').addEventListener('change', () => {
     bioacousticPreview.stop();
     bioacousticState = { id: $('#bioacousticObjectSelect').value, parameters: createBioacousticParameters($('#bioacousticObjectSelect').value) };
