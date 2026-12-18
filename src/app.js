@@ -128,7 +128,7 @@ function updateSerialDisplay() {
 }
 
 function updateSetAnalysis() {
-  const pitch = selected().pitch;
+  const pitch = session.globalPitch || selected().pitch;
   const item = SCALE_CATALOG.find(scale => scale.id === (pitch.mode === 'tonal' ? pitch.scaleId : pitch.collectionId));
   const pcs = item?.intervals || [];
   const microtonal = pcs.some(value => Math.abs(value - Math.round(value)) > 0.001);
