@@ -414,7 +414,7 @@ function renderMatrix() {
   const primaryGroupSteps = session.beatUnit === 8 && session.beatsPerBar % 3 === 0 ? stepsPerBeat * 3 : stepsPerBeat;
   for (let stepIndex = 0; stepIndex < session.stepsPerBar; stepIndex += 1) {
     const step = document.createElement('span');
-    step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;
+    step.className = `step-header${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}${stepIndex % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
     step.dataset.step = String(stepIndex); step.textContent = String(stepIndex + 1).padStart(2,'0');
     header.append(step);
   }
@@ -445,7 +445,7 @@ function renderMatrix() {
     voiceCell.append(name, mute); row.append(voiceCell);
     track.steps.forEach((active, stepIndex) => {
       const step = document.createElement('button');
-      step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}`;
+      step.type = 'button'; step.className = `step${active ? ' active' : ''}${stepIndex % primaryGroupSteps === 0 ? ' beat-start' : ''}${stepIndex % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
       step.textContent = active ? '●' : '·';
       step.dataset.track = String(trackIndex); step.dataset.step = String(stepIndex);
       step.setAttribute('aria-label', `${track.name}, passo ${stepIndex + 1}, ${active ? 'ativo' : 'inativo'}`);
@@ -504,7 +504,7 @@ function renderSignalFlowMap() {
     return node;
   };
   const makeArrow = () => {
-    const arrow = document.createElement('span'); arrow.className = 'signal-flow-arrow'; arrow.textContent = '↓'; arrow.setAttribute('aria-hidden', 'true'); return arrow;
+    const arrow = document.createElement('span'); arrow.className = 'signal-flow-arrow'; arrow.textContent = '→'; arrow.setAttribute('aria-hidden', 'true'); return arrow;
   };
 
   const header = document.createElement('div');
@@ -1537,7 +1537,8 @@ function renderDrumKitMatrix() {
   for (let index = 0; index < stepCount; index += 1) {
     const cell = document.createElement('span');
     cell.textContent = String(index + 1).padStart(2, '0');
-    if (index % stepsPerBeat === 0) cell.className = 'beat-start';
+    if (index % stepsPerBeat === 0) cell.classList.add('beat-start');
+    if (index % session.stepsPerMeasure === 0) cell.classList.add('bar-start');
     header.append(cell);
   }
   host.append(header);
@@ -1553,7 +1554,7 @@ function renderDrumKitMatrix() {
     for (const cellData of rowData.cells) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `drum-kit-step${cellData.active ? ' is-active' : ''}${cellData.index % stepsPerBeat === 0 ? ' beat-start' : ''}`;
+      button.className = `drum-kit-step${cellData.active ? ' is-active' : ''}${cellData.index % stepsPerBeat === 0 ? ' beat-start' : ''}${cellData.index % session.stepsPerMeasure === 0 ? ' bar-start' : ''}`;
       button.dataset.kitStep = String(cellData.index);
       button.dataset.kitSlot = rowData.id;
       button.setAttribute('aria-label', `${rowData.voice} step ${cellData.index + 1}`);
@@ -1562,7 +1563,7 @@ function renderDrumKitMatrix() {
     }
     host.append(row);
   }
-  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.beatsPerBar}/${session.beatUnit}`;
+  $('#drumKitMeta').textContent = `10 PIECES / ${stepCount} STEPS / ${session.loopBars} BARS / ${session.beatsPerBar}/${session.beatUnit}`;
   syncDrumKitMixer();
 }
 
