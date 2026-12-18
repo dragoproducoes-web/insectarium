@@ -213,3 +213,16 @@ test('live drum piece edits crossfade the active rendered buffer', () => {
   assert.ok(originalSource.stops.length > 0);
   engine.destroy();
 });
+
+
+test('individual drum tracks resolve their active voice by track ID for live synthesis edits', () => {
+  const context = new FakeContext();
+  const engine = new DrumAudioEngine({ context, masterGain: context.destination, renderVoice: () => new Float32Array(1024).fill(0.1) });
+  const active = engine.schedule({ id: 'track-drum-a', trackId: 'track-drum-a', stepIndex: 3, voice: 'snare', parameters: { pitch: 180, decay: 0.2 }, level: 0.8, pan: 0 }, 2.1);
+  const originalSource = active.source;
+  assert.equal(engine.updateSlotParameters('track-drum-a', 'snare', { pitch: 260, decay: 0.4 }), 1);
+  assert.notEqual(active.source, originalSource);
+  assert.equal(active.parameters.pitch, 260);
+  assert.equal(active.stepIndex, 3);
+  engine.destroy();
+});
