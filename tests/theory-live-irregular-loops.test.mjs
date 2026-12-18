@@ -50,3 +50,23 @@ test('legacy loopBars migrate to exact beat count without losing the loop', () =
   assert.equal(legacy.beatsInLoop, 8);
   assert.equal(legacy.stepsPerLoop, 32);
 });
+
+test('global pitch settings are persisted independently of per-track legacy pitch settings', () => {
+  const session = normalizeSession({
+    beatsPerBar: 4,
+    beatUnit: 4,
+    globalPitch: { mode: 'tonal', root: 7, scaleId: 'dorian', octaveLow: 2, octaveHigh: 6 },
+    tracks: [{ id: 'a', pitch: { mode: 'atonal', collectionId: 'chromatic' }, steps: [true] }]
+  });
+  assert.equal(session.globalPitch.mode, 'tonal');
+  assert.equal(session.globalPitch.root, 7);
+  assert.equal(session.globalPitch.scaleId, 'dorian');
+  assert.equal(session.tracks[0].pitch.mode, 'atonal', 'legacy per-track metadata remains intact but is not the global rule');
+});
+
+test('pitch controls and sequence generation are composition-wide, not selected-track-only', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const pitch = session\.globalPitch/);
+  assert.match(app, /for \(const lane of session\.tracks\)/);
+  assert.match(app, /generatePitchOffsets\(pitch, session\.stepsPerLoop/);
+});
