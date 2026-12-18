@@ -115,7 +115,11 @@
         <div class="sound-bank-toolbar">
           <label for="soundBankPatchSelect" data-i18n="bank.patch">PATCH<select id="soundBankPatchSelect"></select></label>
           <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
-          <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
+          <div class="sound-bank-actions">
+            <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
+            <button class="btn btn-quiet" id="soundBankRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+            <button class="btn btn-quiet live-all-btn" id="soundBankLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+          </div>
         </div>
         <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
         <p class="sound-bank-note"><strong>FLUXO:</strong> ADD TRACK → LOAD TO TRACK → PROGRAM STEPS → PLAY. Patches de kit entram no DRUM KIT SEQUENCER. Peças de bateria e objetos bioacústicos também podem virar pistas individuais, com level, pan e efeitos próprios. <strong>MACROS:</strong> 0.5 = posição original; os ajustes partem sempre do preset-base.</p>
@@ -269,6 +273,30 @@
         </div>
         <div class="pitch-footer"><p id="pitchDescription">Notas geradas respeitam a escala e o registro escolhidos para esta pista.</p><button class="btn btn-play" id="generatePitchBtn" type="button" data-i18n="pitch.generate">⚄ GENERATE PITCH SEQUENCE</button><button class="btn btn-quiet" id="clearPitchBtn" type="button" data-i18n="pitch.clear">CLEAR NOTES</button></div>
       </div>
+    </section>
+
+    <section class="source-parameter-panel panel hidden" id="sourceParameterPanel" aria-labelledby="sourceParameterTitle">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">LIVE TRACK SOURCE / SELECTED MATRIX LANE</span><h2 id="sourceParameterTitle">SOURCE PARAMETERS</h2><p id="sourceParameterDescription">Controls are connected to the sound currently assigned to the selected track.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="sourceParameterRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="sourceParameterLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="sourceParameterGrid"></div>
+      <p class="source-parameter-note" id="sourceParameterNote">Edits apply to the selected track and are saved with the session.</p>
+    </section>
+
+    <section class="kit-piece-editor panel" id="kitPieceEditor" aria-labelledby="kitPieceEditorTitle">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">DRUM KIT / SELECTED PIECE</span><h2 id="kitPieceEditorTitle">KICK · LIVE SYNTHESIS</h2><p id="kitPieceEditorDescription">Edit the sound of the selected kit piece without leaving the sequencer.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="kitPieceRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="kitPieceLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="kitPieceEditorGrid"></div>
+      <p class="source-parameter-note">These controls change the selected kit slot, not the isolated preview in DRUM PIECE LAB.</p>
     </section>
 
     <section class="drum-editor-panel panel" id="drumEditorPanel" aria-labelledby="drumEditorTitle">
