@@ -2049,14 +2049,14 @@ async function initialize() {
       helpToggle?.setAttribute('aria-pressed', String(enabled));
       if (helpInstruction) helpInstruction.textContent = i18n.t(enabled ? 'help.active' : 'help.inactive');
       if (!enabled && helpTitle && helpDescription) {
-        helpTitle.textContent = i18n.t('help.defaultTitle');
-        helpDescription.textContent = i18n.t('help.defaultDescription');
+        helpTitle.textContent = i18n.t('help.title');
+        helpDescription.textContent = i18n.t('help.inactive');
       }
     },
   });
   helpToggle?.addEventListener('click', () => helpController.setEnabled(!helpController.enabled));
   $('#quickHelpCloseBtn')?.addEventListener('click', () => helpController.setEnabled(false));
-  root.addEventListener('insectarium:languagechange', () => helpController.refresh());
+  document.addEventListener('insectarium:languagechange', () => helpController.refresh());
   populatePitchOptions();
   bindControls();
   try {
