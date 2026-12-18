@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-palette="bioluminescent">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101713">
+  <meta id="themeColor" name="theme-color" content="#07131b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="INSECTARIUM">
@@ -31,6 +31,11 @@
         <label class="language-select-wrap" data-help-ignore="true"><span data-i18n="header.language">IDIOMA</span>
           <select id="languageSelect" aria-label="Idioma da interface" data-help-ignore="true">
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="it">Italiano</option>
+          </select>
+        </label>
+        <label class="palette-select-wrap" data-help-ignore="true"><span data-i18n="header.palette">PALETA</span>
+          <select id="paletteSelect" aria-label="Paleta de cores" data-help-ignore="true">
+            <option value="bioluminescent" data-i18n="palette.bioluminescent">BIOLUMINESCENT CANOPY</option><option value="neon" data-i18n="palette.neon">NEON NIGHT</option><option value="forest" data-i18n="palette.forest">FOREST CLASSIC</option>
           </select>
         </label>
         <button class="manual-link" id="manualLink" type="button" data-help-ignore="true" data-i18n-aria-label="manual.open" aria-label="Abrir manual"><span class="manual-link-label" data-i18n="header.manual">MANUAL</span><span class="manual-link-short" aria-hidden="true">M</span></button>
@@ -296,6 +301,35 @@
       </div>
       <div class="source-parameter-grid" id="kitPieceEditorGrid"></div>
       <p class="source-parameter-note">These controls change the selected kit slot, not the isolated preview in DRUM PIECE LAB.</p>
+    </section>
+
+
+    <section class="djeridung-panel panel" id="djeridungPanel" aria-labelledby="djeridungTitle">
+      <div class="djeridung-heading">
+        <div><span class="eyebrow">CONTINUOUS TONE GENERATOR / 03.0</span><h2 id="djeridungTitle" data-i18n="djeridung.title">DJERIDUNG · PEDAL TONE</h2><p data-i18n="djeridung.description">A sustained tone independent of the sequencer. Every control updates the sound while it plays.</p></div>
+        <div class="djeridung-status" id="djeridungStatus" role="status" aria-live="polite">DJERIDUNG READY</div>
+      </div>
+      <div class="djeridung-note-row">
+        <label for="djeridungNote" data-i18n="djeridung.note">PEDAL NOTE<select id="djeridungNote"></select></label>
+        <label for="djeridungWaveform" data-i18n="djeridung.waveform">WAVEFORM<select id="djeridungWaveform"><option value="sine">SINE</option><option value="triangle" selected>TRIANGLE</option><option value="sawtooth">SAWTOOTH</option><option value="square">SQUARE</option></select></label>
+        <label class="djeridung-follow"><input id="djeridungFollowTheory" type="checkbox"><span data-i18n="djeridung.followTheory">FOLLOW GLOBAL SCALE / COLLECTION</span></label>
+      </div>
+      <div class="djeridung-grid" id="djeridungControls">
+        <div class="djeridung-control"><label for="djeridungLevel" data-i18n="djeridung.level">MASTER LEVEL</label><output id="djeridungLevelValue">18%</output><input id="djeridungLevel" type="range" min="0" max="0.6" step="0.01" value="0.18"></div>
+        <div class="djeridung-control"><label for="djeridungSubLevel" data-i18n="djeridung.sub">SUB · LOWER OCTAVE</label><output id="djeridungSubLevelValue">28%</output><input id="djeridungSubLevel" type="range" min="0" max="0.6" step="0.01" value="0.28"></div>
+        <div class="djeridung-control"><label for="djeridungFifthLevel" data-i18n="djeridung.fifth">FIFTH</label><output id="djeridungFifthLevelValue">10%</output><input id="djeridungFifthLevel" type="range" min="0" max="0.45" step="0.01" value="0.10"></div>
+        <div class="djeridung-control"><label for="djeridungOctaveLevel" data-i18n="djeridung.octave">UPPER OCTAVE</label><output id="djeridungOctaveLevelValue">6%</output><input id="djeridungOctaveLevel" type="range" min="0" max="0.35" step="0.01" value="0.06"></div>
+        <div class="djeridung-control"><label for="djeridungCutoff" data-i18n="djeridung.cutoff">LOW-PASS CUTOFF</label><output id="djeridungCutoffValue">2400 Hz</output><input id="djeridungCutoff" type="range" min="80" max="12000" step="1" value="2400"></div>
+        <div class="djeridung-control"><label for="djeridungResonance" data-i18n="djeridung.resonance">RESONANCE</label><output id="djeridungResonanceValue">1.2</output><input id="djeridungResonance" type="range" min="0.1" max="18" step="0.1" value="1.2"></div>
+        <div class="djeridung-control"><label for="djeridungVibratoRate" data-i18n="djeridung.vibratoRate">VIBRATO RATE</label><output id="djeridungVibratoRateValue">0.18 Hz</output><input id="djeridungVibratoRate" type="range" min="0.05" max="8" step="0.01" value="0.18"></div>
+        <div class="djeridung-control"><label for="djeridungVibratoDepth" data-i18n="djeridung.vibratoDepth">VIBRATO DEPTH</label><output id="djeridungVibratoDepthValue">3.5 cents</output><input id="djeridungVibratoDepth" type="range" min="0" max="25" step="0.1" value="3.5"></div>
+        <div class="djeridung-control"><label for="djeridungPan" data-i18n="djeridung.pan">PAN</label><output id="djeridungPanValue">0.00</output><input id="djeridungPan" type="range" min="-1" max="1" step="0.01" value="0"></div>
+      </div>
+      <div class="djeridung-actions">
+        <button class="btn btn-quiet" id="djeridungRandomizeBtn" type="button" data-i18n="djeridung.randomize">⚄ RANDOMIZE TIMBRE</button>
+        <button class="btn btn-play" id="djeridungStartBtn" type="button" data-i18n="djeridung.start">▶ START PEDAL</button>
+        <button class="btn btn-stop" id="djeridungStopBtn" type="button" disabled data-i18n="djeridung.stop">■ STOP PEDAL</button>
+      </div>
     </section>
 
     <section class="drum-editor-panel panel" id="drumEditorPanel" aria-labelledby="drumEditorTitle">
