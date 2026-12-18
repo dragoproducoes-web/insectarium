@@ -735,3 +735,11 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 
 
 .sound-bank-load-btn.is-live { border-color:rgba(120,200,176,.8); color:var(--teal); background:rgba(120,200,176,.08); }
+
+
+/* Exact beat-count control for custom and irregular loops. */
+.loop-control { display:grid; grid-template-columns:1fr; gap:4px; }
+.loop-control select, .loop-control input { min-width:0; width:100%; }
+.beats-in-loop-label { color:var(--muted); font-size:8px; letter-spacing:.08em; }
+#beatsInLoop { min-height:28px; padding:4px 6px; border:1px solid #46564b; border-radius:4px; background:#101713; color:var(--text); font:inherit; font-size:11px; }
+@media(max-width:820px) { #beatsInLoop { min-height:24px; font-size:10px; } .beats-in-loop-label { font-size:7px; } }
