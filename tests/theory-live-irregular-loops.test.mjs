@@ -105,3 +105,12 @@ test('drum piece lab exposes one-shot and stable-target LIVE randomizers for eac
   assert.match(app, /data-drum-live-randomize/);
   assert.match(htmlSource, /id="drumEditorLiveAllBtn"/);
 });
+
+test('BioPunkPrei and Dragon Fly macros expose one-shot and per-macro LIVE plus LIVE ALL', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function randomizeSoundBankMacro/);
+  assert.match(app, /function toggleSoundBankMacroLive/);
+  assert.match(app, /item\.target === 'soundbank'/);
+  assert.match(app, /data-sound-bank-live-randomize/);
+  assert.match(html, /id="soundBankLiveAllBtn"/);
+});
