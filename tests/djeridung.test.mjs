@@ -185,3 +185,19 @@ test('builds the extended harmonic, breath-noise and two-formant synthesis graph
   assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.4)));
   assert.ok(context.gains.some(node => node.gain.events.some(event => event[1] === 0.45)));
 });
+
+
+test('translates every extended Djeridung control in all seven languages', () => {
+  const keys = [
+    'djeridung.fadeIn','djeridung.fadeOut','djeridung.partial3','djeridung.partial4','djeridung.partial5',
+    'djeridung.breath','djeridung.breathCutoff','djeridung.body','djeridung.formant1Frequency',
+    'djeridung.formant1Q','djeridung.formant2Frequency','djeridung.formant2Q',
+  ];
+  for (const key of keys) {
+    const portuguese = translate(key, 'pt');
+    assert.notEqual(portuguese, key);
+    for (const language of SUPPORTED_LANGUAGES.filter(code => code !== 'pt')) {
+      assert.notEqual(translate(key, language), portuguese, key + ' must have a ' + language + ' translation');
+    }
+  }
+});
