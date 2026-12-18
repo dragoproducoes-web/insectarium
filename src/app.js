@@ -40,6 +40,7 @@ let bioacousticState = { id: 'cricket-rail', parameters: createBioacousticParame
 let selectedSoundBankId = 'biopunkprei';
 let selectedSoundPatchId = 'biopunkprei-chitin-pulse';
 let soundBankMacroValues = {};
+let activeSoundBankTarget = null;
 let selectedMixerChannel = null;
 let selectedRhythmStudyId = RHYTHM_STUDIES[0].id;
 let mixerMeterFrame = null;
@@ -583,8 +584,11 @@ function renderMixerPanel() {
   select.value = selectedMixerChannel;
   const target = mixerTarget();
   const grid = $('#fxModuleGrid'); grid.replaceChildren();
-  for (const module of FX_MODULES) {
-    if (module.key === 'limiter' && selectedMixerChannel !== 'master') continue;
+  const visibleModuleOrder = [...(target.order || ['eq', 'compressor', 'reverb', 'delay'])];
+  if (selectedMixerChannel === 'master') visibleModuleOrder.push('limiter');
+  for (const key of visibleModuleOrder) {
+    const module = FX_MODULES.find(item => item.key === key);
+    if (!module) continue;
     const card = document.createElement('article'); card.className = `fx-module fx-${module.key}`;
     const header = document.createElement('div'); header.className = 'fx-module-header';
     const title = document.createElement('div'); title.className = 'fx-module-title';
@@ -1965,6 +1969,60 @@ function selectedSoundBankPatch() {
   return getBankPatch(selectedSoundBankId, selectedSoundPatchId);
 }
 
+function applyLiveSoundBankMacros(patch) {
+  const active = activeSoundBankTarget;
+  if (!active || active.patchId !== patch.id || active.kind !== patch.kind) return false;
+  const rendered = applyPatchMacros(patch, soundBankMacroValues);
+  if (patch.kind === 'track') {
+    const track = session.tracks.find(item => item.id === active.trackId);
+    if (!track) return false;
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload') continue;
+      let sourceValue = rendered;
+      for (const part of parts) sourceValue = sourceValue?.[part];
+      let destination = track;
+      for (const part of parts.slice(1, -1)) {
+        if (!destination[part] || typeof destination[part] !== 'object') destination[part] = {};
+        destination = destination[part];
+      }
+      destination[parts.at(-1)] = sourceValue;
+    }
+  } else if (patch.kind === 'bioacoustic') {
+    const track = session.tracks.find(item => item.id === active.trackId);
+    if (!track?.source?.parameters) return false;
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload' || parts[1] !== 'parameters') continue;
+      let value = rendered;
+      for (const part of parts) value = value?.[part];
+      track.source.parameters[parts.at(-1)] = value;
+    }
+  } else if (patch.kind === 'kit') {
+    const sourceSlots = rendered.payload?.slots || [];
+    for (const macro of patch.macros) for (const target of macro.targets) {
+      const parts = target.path.split('.');
+      if (parts[0] !== 'payload' || parts[1] !== 'slots' || parts[2] !== '*') continue;
+      const nested = parts.slice(3);
+      for (const slot of session.drumKit.slots) {
+        const sourceSlot = sourceSlots.find(item => item.id === slot.id);
+        if (!sourceSlot) continue;
+        let value = sourceSlot;
+        for (const part of nested) value = value?.[part];
+        let destination = slot;
+        for (const part of nested.slice(0, -1)) {
+          if (!destination[part] || typeof destination[part] !== 'object') destination[part] = {};
+          destination = destination[part];
+        }
+        destination[nested.at(-1)] = value;
+      }
+    }
+  } else return false;
+  audio.setSession(session);
+  queueSave();
+  return true;
+}
+
 function renderSoundBankBrowser() {
   const bank = getSoundBank(selectedSoundBankId);
   for (const button of $$('.sound-bank-tab')) {
@@ -1980,7 +2038,7 @@ function renderSoundBankBrowser() {
   if (!bank.patches.some(patch => patch.id === selectedSoundPatchId)) selectedSoundPatchId = bank.patches[0].id;
   patchSelect.value = selectedSoundPatchId;
   const patch = selectedSoundBankPatch();
-  soundBankMacroValues = getPatchMacroDefaults(patch);
+  if (activeSoundBankTarget?.patchId !== patch.id) soundBankMacroValues = getPatchMacroDefaults(patch);
   $('#soundBankPanel').classList.toggle('bank-biopunkprei', bank.id === 'biopunkprei');
   $('#soundBankPanel').classList.toggle('bank-dragon-fly', bank.id === 'dragon-fly');
   $('#soundBankKind').textContent = `${patch.kind.toUpperCase()} PATCH`;
@@ -2001,6 +2059,7 @@ function renderSoundBankBrowser() {
     input.addEventListener('input', () => {
       soundBankMacroValues[item.id] = Number(input.value);
       output.textContent = Number(input.value).toFixed(2);
+      applyLiveSoundBankMacros(patch);
     });
     wrapper.append(top, input); grid.append(wrapper);
   }
@@ -2097,6 +2156,7 @@ function applySelectedSoundPatch() {
         tracks: session.tracks.map((track, index) => index === selectedTrack ? next : track),
       });
       audio.setSession(session); renderMatrix(); updateInspector(); queueSave();
+      activeSoundBankTarget = { patchId: patch.id, kind: 'track', trackId: session.tracks[selectedTrack].id };
     } else if (preset.kind === 'kit') {
       if (!window.confirm(`Substituir o DRUM KIT atual por "${preset.name}"? As dez linhas de bateria serão alteradas.`)) return;
       if (patch.meter) {
@@ -2104,7 +2164,7 @@ function applySelectedSoundPatch() {
         syncSessionControls();
       }
       session.drumKit = kitFromPreset(preset, session.stepsPerBar);
-      audio.setSession(session); $('#drumKitName').value = preset.name; selectedDrumKitSlotId = 'kick';
+      audio.setSession(session); activeSoundBankTarget = { patchId: patch.id, kind: 'kit' }; $('#drumKitName').value = preset.name; selectedDrumKitSlotId = 'kick';
       loadKitSlotIntoDrumEditor(); renderDrumKitMatrix(); queueSave();
     } else if (preset.kind === 'bioacoustic') {
       const current = selected();
@@ -2115,6 +2175,7 @@ function applySelectedSoundPatch() {
       });
       session = normalizeSession(session);
       audio.setSession(session); renderMatrix(); updateInspector(); queueSave();
+      activeSoundBankTarget = { patchId: patch.id, kind: 'bioacoustic', trackId: current.id };
       bioacousticPreview.stop();
       bioacousticState = { id: preset.payload.objectId, parameters: { ...preset.payload.parameters } };
       renderBioacousticLab();
