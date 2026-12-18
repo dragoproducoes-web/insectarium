@@ -330,7 +330,7 @@ export class InsectariumAudio {
         this.bioacousticEngine?.updateVoicePitch(id, track.stepPitches || []);
       }
       if (track.source?.type === 'drum') {
-        this.drumEngine?.updateTrackParameters(id, track.source.voice, track.source.parameters || {});
+        this.drumEngine?.updateSlotParameters(id, track.source.voice, track.source.parameters || {});
         this.drumEngine?.updateTrackPitch(id, track.stepPitches || []);
       }
     }
