@@ -180,6 +180,7 @@ export class InsectariumAudio {
   setSession(session) {
     this.session = session;
     this.drumKit = session?.drumKit || null;
+    if (this.playing && Number.isFinite(session?.stepsPerBar) && this.nextStep >= session.stepsPerBar) this.nextStep = 0;
     this.#syncFxStrips();
     if (this.masterGain) this.masterGain.gain.setTargetAtTime(session.master, this.ctx.currentTime, 0.015);
   }
