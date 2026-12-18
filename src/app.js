@@ -626,6 +626,7 @@ function applyMixerControl(input) {
   } else return;
   audio.updateFxStrip(mixerChannelKey(), target);
   syncDelayControlState();
+  renderSignalFlowMap();
   queueSave();
 }
 
