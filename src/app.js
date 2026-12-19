@@ -1257,7 +1257,33 @@ function bindHelpAndLanguageControls() {
   });
 }
 
+function bindWorkspaceNavigation() {
+  const navigation = $('#workspaceNav');
+  if (!navigation) return;
+  const buttons = $('[data-workspace-tab]');
+  const panels = $('[data-workspace]');
+  const activate = workspace => {
+    const next = panels.some(panel => panel.dataset.workspace === workspace) ? workspace : 'sequence';
+    for (const button of buttons) {
+      const active = button.dataset.workspaceTab === next;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    for (const panel of panels) {
+      panel.classList.toggle('workspace-inactive', panel.dataset.workspace !== next);
+    }
+    navigation.dataset.activeWorkspace = next;
+  };
+  navigation.addEventListener('click', event => {
+    const button = event.target.closest('[data-workspace-tab]');
+    if (!button || !navigation.contains(button)) return;
+    activate(button.dataset.workspaceTab);
+  });
+  activate(navigation.dataset.activeWorkspace || 'sequence');
+}
+
 function bindControls() {
+  bindWorkspaceNavigation();
   bindHelpAndLanguageControls();
   $$('[data-randomize]').forEach(dice => {
     if (dice.parentElement.querySelector(`[data-live-randomize="${dice.dataset.randomize}"]`)) return;
