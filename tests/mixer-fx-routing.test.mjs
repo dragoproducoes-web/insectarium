@@ -17,6 +17,7 @@ class FakeContext {
   createDynamicsCompressor() { return this.make(); }
   createDelay() { return this.make(); }
   createConvolver() { return this.make(); }
+  createWaveShaper() { return this.make(); }
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { getChannelData: index => data[index], length, sampleRate }; }
   createStereoPanner() { const node = new FakeNode(); node.pan = param(0); return node; }
   createOscillator() { const node = this.make(); node.frequency = param(440); node.start = () => {}; node.stop = () => {}; return node; }
