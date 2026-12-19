@@ -12,7 +12,7 @@ function normalizeFxOrder(value) {
   for (const key of requested) {
     if (FX_ORDER.includes(key) && !order.includes(key)) order.push(key);
   }
-  for (const key of FX_ORDER) if (!order.includes(key)) order.push(key);
+  for (const key of FX_ORDER) if (!order.includes(key)) order.splice(FX_ORDER.indexOf(key), 0, key);
   return order;
 }
 
