@@ -76,3 +76,12 @@ test('permanent help copy is removed from the default view without removing func
   assert.match(html, /id="quickHelpDescription"/);
   assert.match(css, /\.quick-help-content p/);
 });
+
+
+test('global transport uses compact wrapping instead of implicit grid columns', () => {
+  const compactBlock = css.slice(css.lastIndexOf('/* Compact transport:'));
+  assert.match(compactBlock, /\.transport\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/s, 'transport must use a wrapping flex layout');
+  assert.match(compactBlock, /\.transport \.transport-buttons,[\s\S]*display:\s*contents/, 'transport action groups must not create narrow grid columns');
+  assert.match(compactBlock, /\.transport \.tempo-wrap[\s\S]*flex:/);
+  assert.match(compactBlock, /#beatsInLoop/);
+});
