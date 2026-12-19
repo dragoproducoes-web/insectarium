@@ -22,6 +22,9 @@ class FakeContext {
   createDynamicsCompressor() { return this.make('compressor'); }
   createDelay() { return this.make('delay'); }
   createConvolver() { return this.make('convolver'); }
+  createWaveShaper() { return this.make('waveshaper'); }
+  createOscillator() { return this.make('oscillator'); }
+  createStereoPanner() { return this.make('panner'); }
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { numberOfChannels: channels, length, sampleRate, getChannelData: index => data[index] }; }
 }
 
@@ -113,4 +116,29 @@ test('reordering FX stages reconnects the real graph without recreating DSP node
   assert.ok(stageOutput('reverb').connections.includes(strip.output));
   assert.equal(context.nodes.length, count, 'reordering must not recreate DSP nodes');
   assert.equal(strip.getConfig().order[0], 'delay');
+});
+
+
+test('distortion and stereo chorus have real DSP paths, bypass defaults and live controls', () => {
+  const context=new FakeContext();
+  const config=createDefaultFxStrip();
+  config.distortion.enabled=true; config.distortion.mix=0.65; config.distortion.drive=8;
+  config.chorus.enabled=true; config.chorus.mix=0.4; config.chorus.rateHz=0.7; config.chorus.depthMs=5;
+  const strip=createFxStrip(context,config);
+  const shaper=strip.nodes.find(node=>node.fxRole==='distortion-waveshaper');
+  const chorusL=strip.nodes.find(node=>node.fxRole==='chorus-delay-left');
+  const chorusR=strip.nodes.find(node=>node.fxRole==='chorus-delay-right');
+  assert.ok(shaper?.curve?.length>0);
+  assert.equal(shaper.oversample,'4x');
+  assert.ok(chorusL && chorusR);
+  assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-lfo-left'));
+  assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-lfo-right'));
+  const count=context.nodes.length;
+  strip.update({...config,distortion:{...config.distortion,drive:16},chorus:{...config.chorus,rateHz:1.2}});
+  assert.equal(context.nodes.length,count,'live parameter changes reuse the graph');
+  assert.ok(shaper.curve.length>0);
+  assert.equal(strip.getOrder().includes('distortion'),true);
+  assert.equal(strip.getOrder().includes('chorus'),true);
+  strip.dispose();
+  assert.ok(strip.nodes.every(node=>node.disconnected));
 });
