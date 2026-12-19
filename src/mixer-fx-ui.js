@@ -6,9 +6,15 @@ export const FX_MODULES = [
     ['highMidFreq','HIGH-MID FREQ',20,20000,1,'log'], ['highMidGainDb','HIGH-MID GAIN',-24,24,0.1,'db'], ['highMidQ','HIGH-MID Q',0.1,18,0.1,'q'],
     ['highShelfHz','HIGH SHELF FREQ',1000,20000,1,'log'], ['highShelfDb','HIGH SHELF GAIN',-18,18,0.1,'db'], ['lowpassHz','LOW-PASS',1000,20000,1,'log'],
   ] },
+  { key: 'distortion', title: 'DISTORTION', note: 'Waveshaper / harmonic saturation', fields: [
+    ['mix','WET LEVEL',0,1,0.01,'percent'], ['drive','DRIVE',1,24,0.1,'drive'], ['toneHz','TONE',100,18000,10,'log'], ['oversample','OVERSAMPLE','2x','4x',0,'select'],
+  ] },
   { key: 'compressor', title: 'COMPRESSOR', note: 'Dynamics / gain reduction', fields: [
     ['thresholdDb','THRESHOLD',-60,0,0.5,'db'], ['ratio','RATIO',1,20,0.1,'ratio'], ['attackMs','ATTACK',0.1,200,0.1,'ms'],
     ['releaseMs','RELEASE',5,2000,1,'ms'], ['kneeDb','KNEE',0,40,0.5,'db'], ['makeupDb','MAKEUP',-12,24,0.1,'db'],
+  ] },
+  { key: 'chorus', title: 'CHORUS', note: 'Stereo dual-delay modulation', fields: [
+    ['mix','WET LEVEL',0,1,0.01,'percent'], ['rateHz','RATE',0.05,5,0.01,'hz'], ['depthMs','DEPTH',0,12,0.1,'ms'], ['feedback','FEEDBACK',0,0.45,0.01,'percent'],
   ] },
   { key: 'reverb', title: 'REVERB', note: 'Procedural stereo convolution', fields: [
     ['mix','WET LEVEL',0,1,0.01,'percent'], ['decaySeconds','DECAY',0.1,6,0.05,'seconds'], ['preDelayMs','PRE-DELAY',0,120,1,'ms'], ['damping','DAMPING',0,1,0.01,'percent'],
@@ -35,6 +41,8 @@ export function formatFxValue(value, format) {
   if (format === 'ratio') return `${Number(value).toFixed(1)}:1`;
   if (format === 'ms') return `${Number(value).toFixed(1)} ms`;
   if (format === 'seconds') return `${Number(value).toFixed(2)} s`;
+  if (format === 'hz') return `${Number(value).toFixed(2)} Hz`;
+  if (format === 'drive') return `${Number(value).toFixed(1)}×`;
   if (format === 'percent') return `${Math.round(Number(value) * 100)}%`;
   if (format === 'toggle') return value ? 'SYNC' : 'FREE';
   return String(value);
