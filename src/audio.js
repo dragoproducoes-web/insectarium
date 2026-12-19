@@ -388,7 +388,7 @@ export class InsectariumAudio {
 
   stopGranularLayer() {
     if (!this.granularLayer) return false;
-    const wasRunning = this.granularLayer.stop(0.12);
+    const wasRunning = this.granularLayer.stop(0);
     this.granularLayer.destroy();
     this.granularLayer = null;
     this.granularLayerTrackId = null;
