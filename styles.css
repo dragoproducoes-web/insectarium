@@ -1091,6 +1091,7 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #rhythmStudyContext, #rhythmStudyListening, #rhythmStudyTranscription,
 .bioacoustic-heading p, .bioacoustic-description p, .bioacoustic-description small,
 .mixer-heading p, .mixer-footnote, .footnote, .drawer-intro,
+.status-right,
 #soundBankDescription, #soundBankIdentity, #micCaptureHelp, .mic-capture-help {
   display: none !important;
 }
@@ -1263,8 +1264,8 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .transport .tempo-wrap { flex: 0 0 78px; }
 .transport .meter-wrap { flex: 0 1 132px; min-width: 118px; }
 .transport .loop-wrap {
-  flex: 1 1 240px;
-  min-width: 240px;
+  flex: 1 1 150px;
+  min-width: 130px;
   max-width: 360px;
 }
 .transport .swing-wrap,
@@ -1322,4 +1323,578 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .loop-control #beatsInLoop {
   grid-column: 3;
   width: 100%;
+}
+
+
+/* Responsive composition v25 — stable groups, no collisions across orientations. */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body { min-width: 0; }
+.app-shell {
+  width: min(1480px, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  padding-inline: clamp(10px, 2vw, 24px);
+}
+.panel,
+.panel > *,
+.masthead > *,
+.transport > *,
+.workspace-nav > *,
+.preset-panel > *,
+.sound-bank-panel > *,
+.drum-kit-panel > *,
+.matrix-panel > *,
+.inspector > *,
+.source-parameter-panel > *,
+.kit-piece-editor > *,
+.djeridung-panel > *,
+.drum-editor-panel > *,
+.rhythm-study-panel > *,
+.bioacoustic-panel > *,
+.mixer-panel > * {
+  min-width: 0;
+}
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+label,
+output {
+  min-width: 0;
+}
+label { overflow-wrap: anywhere; }
+output {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.transport {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: clamp(10px, 1.2vw, 16px);
+}
+.transport .tempo-wrap { grid-column: span 2; min-width: 0; }
+.transport .meter-wrap { grid-column: span 2; min-width: 0; }
+.transport .loop-wrap {
+  grid-column: span 3;
+  min-width: 0;
+  max-width: none;
+}
+.transport .swing-wrap {
+  grid-column: span 2;
+  min-width: 0;
+  max-width: none;
+}
+.transport .master-wrap {
+  grid-column: span 3;
+  min-width: 0;
+  max-width: none;
+}
+.transport .transport-buttons,
+.transport .file-buttons {
+  display: flex;
+  grid-column: span 6;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+}
+.transport .transport-buttons > .btn {
+  flex: 1 1 72px;
+  min-width: 0;
+  min-height: 42px;
+  white-space: normal;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.transport .file-buttons > .btn {
+  flex: 1 1 62px;
+  min-width: 0;
+  min-height: 42px;
+  padding-inline: 7px;
+  white-space: normal;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.transport .file-buttons > #libraryBtn {
+  flex: 2 1 100px;
+  min-width: 0;
+  font-size: 9px;
+}
+.transport select,
+.transport input:not([type="range"]) {
+  min-height: 40px;
+}
+.meter-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.meter-control select {
+  width: 100%;
+  min-width: 0;
+}
+.loop-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.loop-control select {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+}
+.loop-control .beats-in-loop-label {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  font-size: 8px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.loop-control #beatsInLoop {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+}
+.control-label,
+.parameter-top,
+.source-parameter-top,
+.bioacoustic-parameter-top,
+.drum-parameter-top,
+.mixer-meter-title,
+.mixer-meter-meta,
+.mixer-channel-heading,
+.inspector-head,
+.section-heading,
+.matrix-heading-tools,
+.source-parameter-heading,
+.djeridung-heading,
+.drum-editor-heading,
+.rhythm-study-heading,
+.bioacoustic-heading,
+.mixer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.control-label > *,
+.parameter-top > *,
+.source-parameter-top > *,
+.bioacoustic-parameter-top > *,
+.drum-parameter-top > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.control-label output,
+.parameter-top output,
+.source-parameter-top output,
+.bioacoustic-parameter-top output,
+.drum-parameter-top output {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.preset-controls,
+.sound-bank-actions,
+.drum-kit-toolbar,
+.drum-kit-actions,
+.track-actions,
+.track-management,
+.source-parameter-actions,
+.djeridung-actions,
+.drum-editor-toolbar,
+.drum-editor-toolbar-actions,
+.bioacoustic-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+.preset-controls > *,
+.sound-bank-toolbar > *,
+.sound-bank-actions > *,
+.drum-kit-toolbar > *,
+.drum-kit-actions > *,
+.track-actions > *,
+.track-management > *,
+.source-parameter-actions > *,
+.djeridung-actions > *,
+.drum-editor-toolbar > *,
+.drum-editor-toolbar-actions > *,
+.bioacoustic-actions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.preset-controls input,
+.preset-controls select {
+  flex: 1 1 150px;
+  min-width: min(100%, 120px);
+  max-width: 100%;
+}
+.preset-controls .btn,
+.sound-bank-actions .btn,
+.drum-kit-actions .btn,
+.track-actions .btn,
+.source-parameter-actions .btn,
+.djeridung-actions .btn,
+.drum-editor-toolbar-actions .btn,
+.bioacoustic-actions .btn {
+  flex: 0 1 auto;
+  min-height: 40px;
+  white-space: normal;
+  line-height: 1.15;
+}
+.sound-bank-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sound-bank-toolbar > label { flex: 1 1 170px; min-width: 0; }
+.sound-bank-description {
+  flex: 2 1 170px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sound-bank-actions { flex: 1 1 200px; }
+.drum-kit-toolbar > label,
+.drum-editor-toolbar > label,
+.track-source-toolbar > label {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.drum-kit-toolbar select,
+.drum-kit-toolbar input,
+.drum-editor-toolbar select,
+.drum-editor-toolbar input,
+.track-source-toolbar select {
+  width: 100%;
+  min-width: 0;
+}
+.track-actions { justify-content: flex-start; }
+.track-actions > select { flex: 0 1 180px; min-width: min(100%, 130px); }
+.parameter-grid,
+.source-parameter-grid,
+.djeridung-grid,
+.drum-parameter-grid,
+.drum-editor-parameter-grid,
+.bioacoustic-grid,
+.fx-module-controls,
+.fx-control-grid {
+  min-width: 0;
+}
+.parameter,
+.source-parameter-control,
+.djeridung-control,
+.drum-parameter,
+.bioacoustic-parameter,
+.fx-module,
+.fx-module-card,
+.mixer-channel {
+  min-width: 0;
+  max-width: 100%;
+}
+.parameter label,
+.source-parameter-control label,
+.djeridung-control label,
+.drum-parameter label,
+.bioacoustic-parameter label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.parameter input[type="range"],
+.source-parameter-control input[type="range"],
+.djeridung-control input[type="range"],
+.drum-parameter input[type="range"],
+.bioacoustic-parameter input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.drum-kit-mix-controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+.fx-module-controls,
+.fx-control-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.matrix-scroll,
+.drum-kit-matrix-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.matrix-grid,
+.drum-kit-matrix {
+  min-width: 560px;
+}
+.quick-help-content,
+.quick-help-content-heading,
+.quick-help-heading-actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.quick-help-content-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick-help-content p {
+  overflow-wrap: anywhere;
+}
+.workspace-nav {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-tab {
+  min-width: 0;
+  min-height: 42px;
+  overflow-wrap: anywhere;
+}
+.btn:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.workspace-tab:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Keep all instructions and explanatory copy inside Quick Help. */
+.eyebrow,
+.brand-subtitle,
+.version-chip,
+.preset-title strong,
+.preset-title small,
+#presetHelp,
+.sound-bank-tab small,
+.sound-bank-heading p,
+.sound-bank-note,
+.drum-kit-heading p,
+.drum-kit-note,
+#trackSourceHelp,
+#pitchDescription,
+#sourceParameterDescription,
+.source-parameter-note,
+#kitPieceEditorDescription,
+.djeridung-heading p,
+.drum-editor-heading p,
+.drum-editor-note,
+.rhythm-study-heading p,
+.rhythm-study-note,
+#rhythmStudyContext,
+#rhythmStudyListening,
+#rhythmStudyTranscription,
+.bioacoustic-heading p,
+.bioacoustic-description p,
+.bioacoustic-description small,
+.bioacoustic-footer p,
+#mixerMeterDescription,
+.mixer-heading p,
+.mixer-footnote,
+.footnote,
+.drawer-intro,
+.status-right,
+#soundBankDescription,
+#soundBankIdentity,
+#micCaptureHelp,
+.mic-capture-help,
+.mic-capture-title small,
+#bioacousticMechanism,
+#bioacousticObjectNote {
+  display: none !important;
+}
+.mixer-limiter-state {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Tablet and portrait: each control family owns a full row. */
+@media (max-width: 900px) {
+  .transport {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .transport .tempo-wrap { grid-column: span 3; }
+  .transport .meter-wrap { grid-column: span 3; }
+  .transport .loop-wrap { grid-column: 1 / -1; }
+  .transport .swing-wrap { grid-column: span 3; }
+  .transport .master-wrap { grid-column: span 3; }
+  .transport .transport-buttons { grid-column: 1 / -1; }
+  .transport .file-buttons { grid-column: 1 / -1; }
+  .parameter-grid,
+  .source-parameter-grid,
+  .djeridung-grid,
+  .drum-editor-parameter-grid,
+  .bioacoustic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .drum-kit-mix-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .app-shell {
+    padding-inline: 9px;
+  }
+  .masthead {
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .masthead-tools {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .language-select-wrap,
+  .palette-select-wrap {
+    flex: 1 1 112px;
+    min-width: 0;
+    max-width: 175px;
+  }
+  .workspace-nav { gap: 4px; padding: 4px; }
+  .workspace-tab {
+    min-height: 44px;
+    padding: 7px 4px;
+    font-size: 9px;
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+  .transport {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 9px 8px;
+    padding: 10px;
+  }
+  .transport .tempo-wrap,
+  .transport .meter-wrap,
+  .transport .swing-wrap,
+  .transport .master-wrap { grid-column: span 3; }
+  .transport .loop-wrap,
+  .transport .transport-buttons,
+  .transport .file-buttons { grid-column: 1 / -1; }
+  .transport .transport-buttons,
+  .transport .file-buttons { gap: 6px; }
+  .transport .transport-buttons > .btn { flex: 1 1 72px; }
+  .transport .file-buttons > .btn { flex: 1 1 58px; }
+  .loop-control {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    gap: 6px 8px;
+  }
+  .loop-control select { grid-column: 1 / -1; }
+  .loop-control .beats-in-loop-label { grid-column: 1; }
+  .loop-control #beatsInLoop { grid-column: 2; }
+  .sound-bank-toolbar > label,
+  .sound-bank-description,
+  .sound-bank-actions { flex: 1 1 100%; }
+  .sound-bank-actions { justify-content: flex-start; }
+  .drum-kit-mix-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matrix-heading-tools,
+  .inspector-head,
+  .source-parameter-heading { justify-content: flex-start; }
+  .track-actions,
+  .track-management { justify-content: flex-start; }
+  .track-actions > * { flex: 1 1 120px; }
+  .fx-module-controls,
+  .fx-control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .brand-name { font-size: 17px; letter-spacing: .06em; }
+  .workspace-tab { font-size: 8px; }
+  .quick-help-toggle > span[data-i18n] { display: none; }
+  .quick-help-toggle { width: 40px; min-height: 40px; padding-inline: 0; justify-content: center; }
+  .parameter-grid,
+  .source-parameter-grid,
+  .djeridung-grid,
+  .drum-editor-parameter-grid,
+  .bioacoustic-grid,
+  .drum-kit-mix-controls,
+  .fx-module-controls,
+  .fx-control-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .track-actions > * { flex: 1 1 100%; }
+  .transport .transport-buttons > .btn,
+  .transport .file-buttons > .btn { min-height: 42px; }
+}
+
+/* Landscape mobile: spend width, not height; never crop controls. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-shell {
+    padding-top: calc(7px + var(--safe-top));
+    padding-bottom: calc(10px + var(--safe-bottom));
+  }
+  .masthead { gap: 6px 12px; margin-bottom: 7px; }
+  .masthead-tools { gap: 5px; }
+  .workspace-nav { margin-bottom: 8px; }
+  .workspace-tab { min-height: 40px; }
+  .transport {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .transport .tempo-wrap { grid-column: span 2; }
+  .transport .meter-wrap { grid-column: span 2; }
+  .transport .loop-wrap { grid-column: span 3; }
+  .transport .swing-wrap { grid-column: span 2; }
+  .transport .master-wrap { grid-column: span 3; }
+  .transport .transport-buttons,
+  .transport .file-buttons { grid-column: span 6; gap: 5px; }
+  .transport .transport-buttons > .btn,
+  .transport .file-buttons > .btn { min-height: 40px; }
+  .loop-control { grid-template-columns: minmax(0, 1fr) 58px; }
+  .panel { margin-bottom: 8px; }
+  .matrix-panel,
+  .inspector { padding: 10px; }
+  .parameter-grid,
+  .source-parameter-grid,
+  .djeridung-grid,
+  .drum-editor-parameter-grid,
+  .bioacoustic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-tab,
+  .btn,
+  .mixer-meter-track i {
+    transition: none !important;
+  }
 }

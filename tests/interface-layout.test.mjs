@@ -79,21 +79,19 @@ test('permanent help copy is removed from the default view without removing func
 });
 
 
-test('global transport uses compact wrapping instead of implicit grid columns', () => {
-  const compactBlock = css.slice(css.lastIndexOf('/* Compact transport:'));
-  assert.match(compactBlock, /\.transport\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/s, 'transport must use a wrapping flex layout');
-  assert.match(compactBlock, /\.transport \.transport-buttons,[\s\S]*display:\s*flex;[\s\S]*flex-wrap:\s*wrap/, 'action groups must remain compact wrapping rows');
-  assert.match(compactBlock, /flex:\s*1\s+1\s+290px/, 'action groups must share rows on wider screens');
-  assert.match(compactBlock, /#libraryBtn/, 'recordings must have a compact dedicated button size');
-  assert.match(compactBlock, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*80px\)\s+54px/, 'loop and exact-beats controls must fit one row');
-  assert.match(compactBlock, /\.transport \.loop-wrap\s*\{[^}]*min-width:\s*240px/s, 'loop selector must retain enough room for its options');
-  assert.match(compactBlock, /\.transport \.tempo-wrap[\s\S]*flex:/);
-  assert.match(compactBlock, /#beatsInLoop/);
+test('global transport uses the final explicit responsive composition', () => {
+  const responsiveBlock = css.slice(css.lastIndexOf('/* Responsive composition v25'));
+  assert.match(responsiveBlock, /\.transport\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(12,\s*minmax\(0,\s*1fr\)\)/s);
+  assert.match(responsiveBlock, /\.transport \.tempo-wrap\s*\{[^}]*grid-column:\s*span 2/s);
+  assert.match(responsiveBlock, /\.transport \.transport-buttons[\s\S]*grid-column:\s*1\s*\/\s*-1/);
+  assert.match(responsiveBlock, /#libraryBtn/);
+  assert.match(responsiveBlock, /\.loop-control\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+58px/s);
+  assert.match(responsiveBlock, /#beatsInLoop/);
 });
 
 
 test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
-  assert.match(html, /href="styles\.css\?v=26"/);
-  assert.match(sw, /insectarium-iphone-v26/);
-  assert.match(sw, /styles\.css\?v=26/);
+  assert.match(html, /href="styles\.css\?v=27"/);
+  assert.match(sw, /insectarium-iphone-v27/);
+  assert.match(sw, /styles\.css\?v=27/);
 });
