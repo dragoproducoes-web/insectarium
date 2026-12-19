@@ -65,3 +65,9 @@ test('includes Djeridung and palette modules in syntax verification', async () =
   assert.match(packageJson.scripts.check, /src\/djeridung-ui\.js/);
   assert.match(packageJson.scripts.check, /src\/palette\.js/);
 });
+
+
+test('pre-caches the continuous granular scheduler in a fresh PWA cache version', () => {
+  assert.match(serviceWorker,/insectarium-iphone-v22/);
+  assert.match(serviceWorker,/\.\/src\/granular-layer\.js/);
+});
