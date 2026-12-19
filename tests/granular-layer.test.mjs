@@ -56,6 +56,7 @@ test('live granular updates reuse the scheduler and change density, level and ha
   assert.equal(context.nodes.length,nodeCount,'updating controls must not recreate the output graph');
   assert.equal(layer.settings.density,40);
   assert.equal(layer.settings.level,0.7);
+  assert.equal(layer.outputGain.gain.value,0.7,'layer level updates the shared output fader immediately');
   assert.equal(layer.settings.harmonicDrive,0.8);
   timer.tick();
   assert.ok(context.nodes.length>=nodeCount);
