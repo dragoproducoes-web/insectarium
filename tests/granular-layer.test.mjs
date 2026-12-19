@@ -11,7 +11,7 @@ class Param {
   cancelScheduledValues(time) { this.events.push(['cancel', time]); }
 }
 class Node {
-  constructor(kind) { this.kind=kind; this.connections=[]; this.gain=new Param(1); this.playbackRate=new Param(1); this.started=[]; this.stopped=[]; this.disconnected=false; this.loop=false; }
+  constructor(kind) { this.kind=kind; this.connections=[]; this.gain=new Param(1); this.frequency=new Param(350); this.pan=new Param(0); this.playbackRate=new Param(1); this.started=[]; this.stopped=[]; this.disconnected=false; this.loop=false; }
   connect(node) { this.connections.push(node); return node; }
   disconnect() { this.disconnected=true; this.connections=[]; }
   start(...args) { this.started.push(args); }
