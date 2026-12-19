@@ -27,6 +27,7 @@ test('the manual is reachable only from the Quick Help surface', () => {
   const masthead = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.doesNotMatch(masthead, /id="manualLink"/);
   assert.doesNotMatch(masthead, /brand-subtitle|version-chip/);
+  assert.match(app, /quickHelpController\?\.setEnabled\(false\); manualDialog\?\.showModal\?\.\(\)/);
 });
 
 test('workspace switching has its own visibility class and preserves module hidden state', () => {
