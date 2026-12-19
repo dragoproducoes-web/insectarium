@@ -74,8 +74,8 @@ test('FX strip persists a normalized, duplicate-free module order', () => {
   assert.deepEqual(defaults.order, ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay']);
   const custom = normalizeFxStrip({ order: ['delay', 'eq', 'eq', 'unknown'] });
   assert.deepEqual(custom.order, ['delay', 'distortion', 'compressor', 'chorus', 'reverb', 'eq']);
-  const restored = normalizeSession({ masterFx: { order: ['reverb', 'distortion', 'delay', 'chorus', 'compressor', 'eq'] } });
-  assert.deepEqual(restored.masterFx.order, ['reverb', 'delay', 'compressor', 'eq', 'distortion', 'chorus']);
+  const restored = normalizeSession({ masterFx: { order: ['reverb', 'delay', 'compressor', 'eq'] } });
+  assert.deepEqual(restored.masterFx.order, ['reverb', 'distortion', 'delay', 'chorus', 'compressor', 'eq']);
 });
 
 
