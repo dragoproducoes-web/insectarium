@@ -206,7 +206,7 @@ export class DjeridungGenerator {
     if (!this.isPlaying || !this.graph || this.graph.stopping) return false;
     const graph = this.graph; this.isPlaying = false; graph.stopping = true;
     const time = this.context.currentTime || 0; const currentLevel = this.#envelopeLevel(graph, time);
-    const fadeOut = this.settings.fadeOut; const stopAt = time + fadeOut;
+    const fadeOut = graph.fadeOut; const stopAt = time + fadeOut;
     graph.outputGain.gain.cancelScheduledValues?.(time); graph.outputGain.gain.setValueAtTime?.(currentLevel, time);
     if (fadeOut === 0) graph.outputGain.gain.setValueAtTime?.(0, time);
     else graph.outputGain.gain.linearRampToValueAtTime?.(0, stopAt);
