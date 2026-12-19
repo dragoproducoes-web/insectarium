@@ -1251,3 +1251,53 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
   white-space: nowrap;
 }
 .bioacoustic-description { min-width: 0; }
+
+
+/* Compact transport: avoid narrow implicit grid tracks and keep action controls flowing. */
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+.transport .tempo-wrap { flex: 0 0 78px; }
+.transport .meter-wrap { flex: 0 1 132px; }
+.transport .loop-wrap {
+  flex: 1 1 150px;
+  min-width: 130px;
+}
+.transport .swing-wrap,
+.transport .master-wrap {
+  flex: 1 1 150px;
+  min-width: 135px;
+  max-width: 260px;
+}
+.transport .transport-buttons,
+.transport .file-buttons {
+  display: contents;
+  grid-column: auto;
+  width: auto;
+  padding: 0;
+}
+.transport .btn {
+  flex: 0 1 auto;
+  min-height: 36px;
+}
+.loop-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 4px 6px;
+}
+.loop-control select {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.loop-control .beats-in-loop-label {
+  grid-column: 1;
+  align-self: center;
+}
+.loop-control #beatsInLoop {
+  grid-column: 2;
+  width: 100%;
+}
