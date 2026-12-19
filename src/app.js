@@ -1466,6 +1466,7 @@ async function startContinuousGranularLayer() {
   try {
     await unlock;
     await ensureSourcesDecoded();
+    audio.setSession(session);
     audio.startGranularLayer(track);
     $('#granularLayerStatus').textContent = 'CONTINUOUS LAYER · RUNNING';
     $('#startGranularLayerBtn').disabled = true;
