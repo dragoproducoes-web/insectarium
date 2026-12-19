@@ -36,11 +36,13 @@ test('FX controls display musical units instead of raw normalized values', () =>
   assert.equal(formatFxValue(true, 'toggle'), 'SYNC');
 });
 
-test('mixer uses responsive channel strips and explicit sample-peak disclosure', () => {
+test('mixer keeps a concise limiter status and moves sample-peak details to Quick Help', () => {
   assert.match(styles, /\.fx-module-grid/);
   assert.match(styles, /@media\(max-width:480px\)/);
-  assert.match(html, /Sample peak \/ RMS/);
-  assert.match(html, /Não é medidor true-peak ITU/);
+  assert.match(html, /class="mixer-limiter-state">LIMITER <span id="mixerLimiterMode">/);
+  assert.match(html, /data-help-id="mixerMeter"/);
+  assert.doesNotMatch(html, /Sample peak \/ RMS/);
+  assert.doesNotMatch(html, /Não é medidor true-peak ITU/);
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
