@@ -1260,8 +1260,8 @@ function bindHelpAndLanguageControls() {
 function bindWorkspaceNavigation() {
   const navigation = $('#workspaceNav');
   if (!navigation) return;
-  const buttons = $('[data-workspace-tab]');
-  const panels = $('[data-workspace]');
+  const buttons = Array.from(document.querySelectorAll('[data-workspace-tab]'));
+  const panels = Array.from(document.querySelectorAll('[data-workspace]'));
   const activate = workspace => {
     const next = panels.some(panel => panel.dataset.workspace === workspace) ? workspace : 'sequence';
     for (const button of buttons) {
@@ -1281,7 +1281,6 @@ function bindWorkspaceNavigation() {
   });
   activate(navigation.dataset.activeWorkspace || 'sequence');
 }
-
 function bindControls() {
   bindWorkspaceNavigation();
   bindHelpAndLanguageControls();
