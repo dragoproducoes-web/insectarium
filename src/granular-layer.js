@@ -111,6 +111,7 @@ export class ContinuousGranularLayer {
     if (!this.running || !this.context || !this.buffer) return;
     const now = Number(this.context.currentTime) || 0;
     const horizon = now + 0.12;
+    if (this.nextGrainTime < now - 0.12) this.nextGrainTime = now + 0.01;
     const density = this.settings.density;
     const hop = 1 / density;
     let scheduled = 0;
@@ -132,7 +133,7 @@ export class ContinuousGranularLayer {
     const position = random();
     const spread = this.settings.randomness * this.settings.positionSpread;
     const offset = Math.max(0, Math.min(maxOffset, position * maxOffset * spread + (1 - spread) * maxOffset * ((startAt * 0.137) % 1)));
-    const jitter = (random() * 2 - 1) * this.settings.pitchJitter;
+    const jitter = (random() * 2 - 1) * this.settings.pitchJitter * this.settings.randomness;
     const rate = 2 ** (jitter / 12);
     const densityCompensation = Math.sqrt(Math.max(1, this.settings.density / 10));
     const level = this.settings.level / densityCompensation;
