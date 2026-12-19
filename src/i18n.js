@@ -15,6 +15,7 @@ export const LANGUAGE_OPTIONS = Object.freeze([
 
 const PT = Object.freeze({
   'header.quickHelp': 'AJUDA RÁPIDA', 'header.language': 'IDIOMA', 'header.manual': 'MANUAL',
+  'workspace.sequence': 'SEQUENCIADOR', 'workspace.sound': 'LABORATÓRIO DE SOM', 'workspace.mixer': 'MIXER',
     'header.palette': "PALETA",
     'palette.bioluminescent': "COPA BIOLUMINESCENTE",
     'palette.neon': "NOITE NEON",
@@ -74,6 +75,7 @@ const TRANSLATIONS = Object.freeze({
   pt: PT,
   en: Object.freeze({
     'header.quickHelp':'QUICK HELP','header.language':'LANGUAGE','header.manual':'MANUAL',
+    'workspace.sequence': 'SEQUENCER', 'workspace.sound': 'SOUND LAB', 'workspace.mixer': 'MIXER',
     'header.palette': "PALETTE",
     'palette.bioluminescent': "BIOLUMINESCENT CANOPY",
     'palette.neon': "NEON NIGHT",
@@ -124,6 +126,7 @@ const TRANSLATIONS = Object.freeze({
   }),
   es: Object.freeze({
     'header.quickHelp':'AYUDA RÁPIDA','header.language':'IDIOMA','header.manual':'MANUAL',
+    'workspace.sequence': 'SECUENCIADOR', 'workspace.sound': 'LABORATORIO DE SONIDO', 'workspace.mixer': 'MEZCLADOR',
     'header.palette': "PALETA",
     'palette.bioluminescent': "COPA BIOLUMINISCENTE",
     'palette.neon': "NOCHE NEÓN",
@@ -174,6 +177,7 @@ const TRANSLATIONS = Object.freeze({
   }),
   zh: Object.freeze({
     'header.quickHelp':'快速帮助','header.language':'语言','header.manual':'使用手册',
+    'workspace.sequence': '音序器', 'workspace.sound': '声音实验室', 'workspace.mixer': '混音器',
     'header.palette': "配色",
     'palette.bioluminescent': "生物荧光树冠",
     'palette.neon': "霓虹之夜",
@@ -224,6 +228,7 @@ const TRANSLATIONS = Object.freeze({
   }),
   ja: Object.freeze({
     'header.quickHelp':'クイックヘルプ','header.language':'言語','header.manual':'マニュアル',
+    'workspace.sequence': 'シーケンサー', 'workspace.sound': 'サウンドラボ', 'workspace.mixer': 'ミキサー',
     'header.palette': "パレット",
     'palette.bioluminescent': "生物発光の樹冠",
     'palette.neon': "ネオンナイト",
@@ -274,6 +279,7 @@ const TRANSLATIONS = Object.freeze({
   }),
   fr: Object.freeze({
     'header.quickHelp':'AIDE RAPIDE','header.language':'LANGUE','header.manual':'MANUEL',
+    'workspace.sequence': 'SÉQUENCEUR', 'workspace.sound': 'LABORATOIRE SONORE', 'workspace.mixer': 'MIXEUR',
     'header.palette': "PALETTE",
     'palette.bioluminescent': "CANOPÉE BIOLUMINESCENTE",
     'palette.neon': "NUIT NÉON",
@@ -324,6 +330,7 @@ const TRANSLATIONS = Object.freeze({
   }),
   it: Object.freeze({
     'header.quickHelp':'AIUTO RAPIDO','header.language':'LINGUA','header.manual':'MANUALE',
+    'workspace.sequence': 'SEQUENCER', 'workspace.sound': 'LABORATORIO AUDIO', 'workspace.mixer': 'MIXER',
     'header.palette': "PALETTA",
     'palette.bioluminescent': "CHIOMA BIOLUMINESCENTE",
     'palette.neon': "NOTTE NEON",
