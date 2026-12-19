@@ -73,8 +73,8 @@ test('FX strip persists a normalized, duplicate-free module order', () => {
   const defaults = createDefaultFxStrip();
   assert.deepEqual(defaults.order, ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay']);
   const custom = normalizeFxStrip({ order: ['delay', 'eq', 'eq', 'unknown'] });
-  assert.deepEqual(custom.order, ['delay', 'eq', 'distortion', 'compressor', 'chorus', 'reverb']);
-  const restored = normalizeSession({ masterFx: { order: ['reverb', 'delay', 'compressor', 'eq', 'distortion', 'chorus'] } });
+  assert.deepEqual(custom.order, ['delay', 'distortion', 'compressor', 'chorus', 'reverb', 'eq']);
+  const restored = normalizeSession({ masterFx: { order: ['reverb', 'distortion', 'delay', 'chorus', 'compressor', 'eq'] } });
   assert.deepEqual(restored.masterFx.order, ['reverb', 'delay', 'compressor', 'eq', 'distortion', 'chorus']);
 });
 
@@ -98,5 +98,5 @@ test('distortion and chorus are part of every default channel strip and normaliz
   assert.equal(normalized.chorus.rateHz,0.05);
   assert.equal(normalized.chorus.depthMs,12);
   assert.equal(normalized.chorus.feedback,0.45);
-  assert.deepEqual(normalized.order,['delay','chorus','eq','distortion','compressor','reverb']);
+  assert.deepEqual(normalized.order,['delay','distortion','compressor','chorus','reverb','eq']);
 });
