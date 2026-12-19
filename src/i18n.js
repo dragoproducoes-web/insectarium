@@ -145,7 +145,7 @@ const TRANSLATIONS = Object.freeze({
     'djeridung.fadeIn': "FUNDIDO DE ENTRADA",
     'djeridung.fadeOut': "FUNDIDO DE SALIDA",
     'djeridung.partial3': "3ER PARCIAL",
-    'djeridung.partial4': "4º PARCIAL",
+    'djeridung.partial4': "CUARTO PARCIAL",
     'djeridung.partial5': "5º PARCIAL",
     'djeridung.breath': "SOPLO / RUIDO",
     'djeridung.breathCutoff': "FILTRO DEL SOPLO",
