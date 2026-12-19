@@ -34,6 +34,8 @@ test('workspace switching has its own visibility class and preserves module hidd
   assert.match(app, /classList\.toggle\(['"]workspace-inactive['"]/);
   assert.match(app, /bindWorkspaceNavigation\(\)/);
   assert.match(app, /dataset\.workspace/);
+  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace-tab\]'\)\)\)/);
+  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace\]'\)\)\)/);
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
