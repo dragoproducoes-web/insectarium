@@ -202,3 +202,14 @@ test('translates every extended Djeridung control in all seven languages', () =>
     }
   }
 });
+
+
+test('changing fade settings while playing affects the next start, not the active fade-out', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({ fadeIn: 0, fadeOut: 1 });
+  generator.update({ fadeOut: 5 });
+  generator.stop();
+  const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
+  assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && event[2] === 11));
+});
