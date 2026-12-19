@@ -345,7 +345,7 @@ export class InsectariumAudio {
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
     if (this.granularLayer?.isRunning) {
       const activeTrack = tracks.find(track => String(track.id) === this.granularLayerTrackId);
-      if (!activeTrack || activeTrack.muted || activeTrack.sourceId !== this.granularLayerSourceId) this.stopGranularLayer();
+      if (!activeTrack || activeTrack.muted || String(activeTrack.sourceId || '') !== this.granularLayerSourceId) this.stopGranularLayer();
       else this.updateGranularLayer(activeTrack);
     }
     this.#updateLimiter();
