@@ -213,3 +213,15 @@ test('changing fade settings while playing affects the next start, not the activ
   const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
   assert.ok(output.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && event[2] === 11));
 });
+
+
+test('supports zero-duration fades and idempotent STOP', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({ fadeIn: 0, fadeOut: 0 });
+  const output = context.gains.find(node => node.connections.some(target => target === generator.destination));
+  assert.ok(output.gain.events.some(event => event[0] === 'set' && event[1] === 0.18 && event[2] === 10));
+  assert.equal(generator.stop(), true);
+  assert.equal(generator.stop(), false);
+  assert.ok(output.gain.events.some(event => event[0] === 'set' && event[1] === 0 && event[2] === 10));
+});
