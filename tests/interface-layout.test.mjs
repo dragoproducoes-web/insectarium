@@ -85,6 +85,7 @@ test('global transport uses compact wrapping instead of implicit grid columns', 
   assert.match(compactBlock, /flex:\s*1\s+1\s+290px/, 'action groups must share rows on wider screens');
   assert.match(compactBlock, /#libraryBtn/, 'recordings must have a compact dedicated button size');
   assert.match(compactBlock, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*80px\)\s+54px/, 'loop and exact-beats controls must fit one row');
+  assert.match(compactBlock, /\.transport \.loop-wrap\s*\{[^}]*min-width:\s*240px/s, 'loop selector must retain enough room for its options');
   assert.match(compactBlock, /\.transport \.tempo-wrap[\s\S]*flex:/);
   assert.match(compactBlock, /#beatsInLoop/);
 });
