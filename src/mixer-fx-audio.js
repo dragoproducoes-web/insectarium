@@ -139,15 +139,12 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     const rightGain = makeNode(context, () => context.createGain(), 'chorus-wet-right', nodes);
     const leftFeedback = makeNode(context, () => context.createGain(), 'chorus-feedback-left', nodes);
     const rightFeedback = makeNode(context, () => context.createGain(), 'chorus-feedback-right', nodes);
-    const lfo = makeNode(context, () => context.createOscillator(), 'chorus-lfo-left', nodes);
     const leftDepth = makeNode(context, () => context.createGain(), 'chorus-depth-left', nodes);
     const rightDepth = makeNode(context, () => context.createGain(), 'chorus-depth-right', nodes);
     leftDelay.delayTime.value = 0.018;
     rightDelay.delayTime.value = 0.024;
     if (leftPan.pan) leftPan.pan.value = -0.72;
     if (rightPan.pan) rightPan.pan.value = 0.72;
-    lfo.frequency.value = 0.8;
-    lfo.connect(leftDepth); lfo.connect(rightDepth);
     leftDepth.connect(leftDelay.delayTime); rightDepth.connect(rightDelay.delayTime);
     stageInput.connect(dry); dry.connect(merge);
     stageInput.connect(leftDelay); leftDelay.connect(leftPan); leftPan.connect(leftGain); leftGain.connect(merge);
@@ -155,8 +152,7 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     leftDelay.connect(leftFeedback); leftFeedback.connect(leftDelay);
     rightDelay.connect(rightFeedback); rightFeedback.connect(rightDelay);
     merge.connect(stageOutput);
-    lfo.start();
-    stages.chorus = { input: stageInput, output: stageOutput, nodes: [dry, merge, leftDelay, rightDelay, leftPan, rightPan, leftGain, rightGain, leftFeedback, rightFeedback, lfo, leftDepth, rightDepth], dry, merge, leftDelay, rightDelay, leftGain, rightGain, leftFeedback, rightFeedback, lfo, leftDepth, rightDepth };
+    stages.chorus = { input: stageInput, output: stageOutput, nodes: [dry, merge, leftDelay, rightDelay, leftPan, rightPan, leftGain, rightGain, leftFeedback, rightFeedback, leftDepth, rightDepth], dry, merge, leftDelay, rightDelay, leftGain, rightGain, leftFeedback, rightFeedback, lfo: null, leftDepth, rightDepth };
   }
 
   // Reverb: dry insert path plus a wet convolution branch.
@@ -275,7 +271,15 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     smooth(stages.chorus.rightGain.gain, chorusWet, context);
     smooth(stages.chorus.leftFeedback.gain, chorusActive ? chorus.feedback : 0, context);
     smooth(stages.chorus.rightFeedback.gain, chorusActive ? chorus.feedback : 0, context);
-    smooth(stages.chorus.lfo.frequency, chorus.rateHz, context);
+    if (chorusActive && !stages.chorus.lfo) {
+      const lfo = makeNode(context, () => context.createOscillator(), 'chorus-lfo-left', nodes);
+      lfo.connect(stages.chorus.leftDepth); lfo.connect(stages.chorus.rightDepth);
+      lfo.frequency.value = chorus.rateHz;
+      lfo.start();
+      stages.chorus.lfo = lfo;
+      stages.chorus.nodes.push(lfo);
+    }
+    if (stages.chorus.lfo) smooth(stages.chorus.lfo.frequency, chorus.rateHz, context);
     smooth(stages.chorus.leftDepth.gain, chorusActive ? chorus.depthMs / 1000 : 0, context);
     smooth(stages.chorus.rightDepth.gain, chorusActive ? -chorus.depthMs / 1000 : 0, context);
 
