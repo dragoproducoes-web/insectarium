@@ -133,10 +133,17 @@ test('distortion and stereo chorus have real DSP paths, bypass defaults and live
   const chorusL=strip.nodes.find(node=>node.fxRole==='chorus-delay-left');
   const chorusR=strip.nodes.find(node=>node.fxRole==='chorus-delay-right');
   assert.ok(shaper?.curve?.length>0);
+  assert.equal(strip.nodes.find(node=>node.fxRole==='distortion-send').gain.value,1);
+  assert.equal(strip.nodes.find(node=>node.fxRole==='chorus-send').gain.value,1);
   assert.equal(shaper.oversample,'4x');
   assert.ok(chorusL && chorusR);
   assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-lfo-left'));
   assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-depth-right'));
+  const bypass=createFxStrip(new FakeContext(),createDefaultFxStrip());
+  assert.equal(bypass.nodes.find(node=>node.fxRole==='distortion-send').gain.value,0);
+  assert.equal(bypass.nodes.find(node=>node.fxRole==='chorus-send').gain.value,0);
+  assert.equal(bypass.nodes.some(node=>node.fxRole==='chorus-lfo-left'),false,'bypassed chorus must not run an LFO');
+  bypass.dispose();
   const count=context.nodes.length;
   strip.update({...config,distortion:{...config.distortion,drive:16},chorus:{...config.chorus,rateHz:1.2}});
   assert.equal(context.nodes.length,count,'live parameter changes reuse the graph');
