@@ -434,7 +434,7 @@
         <div class="mixer-meter-row"><b>L</b><div class="mixer-meter-track"><i id="mixerLeftMeter"></i></div><output id="mixerLeftPeak">−120 dBFS</output></div>
         <div class="mixer-meter-row"><b>R</b><div class="mixer-meter-track"><i id="mixerRightMeter"></i></div><output id="mixerRightPeak">−120 dBFS</output></div>
         <div class="mixer-meter-meta"><span>PEAK HOLD <output id="mixerPeakHold">−120 dBFS</output></span><span>RMS <output id="mixerRms">−120 dBFS</output></span><button class="btn btn-quiet" id="resetPeakHoldBtn" type="button" data-i18n="mixer.reset">RESET HOLD</button><button class="btn btn-quiet" id="speakerTestBtn" type="button" title="Emite um tom curto diretamente na saída do iPhone">TEST SPEAKER</button></div>
-        <small>Sample peak / RMS · dBFS. Não é medidor true-peak ITU. LIMITER: <span id="mixerLimiterMode">NOT INITIALIZED</span></small>
+        <small class="mixer-limiter-state">LIMITER <span id="mixerLimiterMode">NOT INITIALIZED</span></small>
       </div>
       <div class="signal-flow-map" id="signalFlowMap" aria-label="Live audio signal routing"></div>
       <div class="fx-module-grid" id="fxModuleGrid" aria-label="Channel strip effects"></div>
