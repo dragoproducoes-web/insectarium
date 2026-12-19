@@ -128,11 +128,11 @@ export class ContinuousGranularLayer {
     const source = this.context.createBufferSource();
     const gain = this.context.createGain();
     source.buffer = this.buffer;
+    const random = () => Math.max(0, Math.min(0.999999, Number(this.random()) || 0));
     const baseDuration = Math.min(this.buffer.duration, this.settings.grainMs / 1000);
     const durationVariation = 1 + (random() * 2 - 1) * 0.45 * this.settings.randomness;
     const duration = Math.min(this.buffer.duration, Math.max(0.012, baseDuration * durationVariation));
     const maxOffset = Math.max(0, this.buffer.duration - duration - 0.002);
-    const random = () => Math.max(0, Math.min(0.999999, Number(this.random()) || 0));
     const position = random();
     const spread = this.settings.randomness * this.settings.positionSpread;
     const offset = Math.max(0, Math.min(maxOffset, position * maxOffset * spread + (1 - spread) * maxOffset * ((startAt * 0.137) % 1)));
