@@ -57,4 +57,5 @@ test('pre-caches the audio lane and bank interface modules and includes them in 
   assert.match(serviceWorker, /\.\/src\/bioacoustic-audio\.js/);
   assert.match(serviceWorker, /\.\/src\/granular-layer\.js/);
   assert.match(packageJson.scripts.check, /src\/bioacoustic-audio\.js/);
+  assert.match(packageJson.scripts.check, /src\/granular-layer\.js/);
 });
