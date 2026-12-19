@@ -70,7 +70,7 @@ const audio = new InsectariumAudio({
     const status = $('#granularLayerStatus');
     if (start) start.disabled = running;
     if (stop) stop.disabled = !running;
-    if (status) status.textContent = running ? 'CONTINUOUS LAYER · RUNNING' : 'CONTINUOUS LAYER · STOPPED';
+    if (status) status.textContent = running ? i18n.t('granular.layerRunning') : i18n.t('granular.layerStopped');
   },
   onWarning: message => {
     showToast(message);
@@ -1468,7 +1468,7 @@ async function startContinuousGranularLayer() {
     await ensureSourcesDecoded();
     audio.setSession(session);
     audio.startGranularLayer(track);
-    $('#granularLayerStatus').textContent = 'CONTINUOUS LAYER · RUNNING';
+    $('#granularLayerStatus').textContent = i18n.t('granular.layerRunning');
     $('#startGranularLayerBtn').disabled = true;
     $('#stopGranularLayerBtn').disabled = false;
     showToast('CAMADA GRANULAR CONTÍNUA ATIVA · independente do PLAY/STOP do sequenciador.');
@@ -1479,7 +1479,7 @@ async function startContinuousGranularLayer() {
 
 function stopContinuousGranularLayer() {
   audio.stopGranularLayer();
-  $('#granularLayerStatus').textContent = 'CONTINUOUS LAYER · STOPPED';
+  $('#granularLayerStatus').textContent = i18n.t('granular.layerStopped');
   $('#startGranularLayerBtn').disabled = false;
   $('#stopGranularLayerBtn').disabled = true;
 }
