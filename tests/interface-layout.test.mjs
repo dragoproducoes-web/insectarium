@@ -81,7 +81,10 @@ test('permanent help copy is removed from the default view without removing func
 test('global transport uses compact wrapping instead of implicit grid columns', () => {
   const compactBlock = css.slice(css.lastIndexOf('/* Compact transport:'));
   assert.match(compactBlock, /\.transport\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/s, 'transport must use a wrapping flex layout');
-  assert.match(compactBlock, /\.transport \.transport-buttons,[\s\S]*display:\s*contents/, 'transport action groups must not create narrow grid columns');
+  assert.match(compactBlock, /\.transport \.transport-buttons,[\s\S]*display:\s*flex;[\s\S]*flex-wrap:\s*wrap/, 'action groups must remain compact wrapping rows');
+  assert.match(compactBlock, /flex:\s*1\s+1\s+290px/, 'action groups must share rows on wider screens');
+  assert.match(compactBlock, /#libraryBtn/, 'recordings must have a compact dedicated button size');
+  assert.match(compactBlock, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*80px\)\s+54px/, 'loop and exact-beats controls must fit one row');
   assert.match(compactBlock, /\.transport \.tempo-wrap[\s\S]*flex:/);
   assert.match(compactBlock, /#beatsInLoop/);
 });
