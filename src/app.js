@@ -1462,8 +1462,8 @@ async function startContinuousGranularLayer() {
   const track = selected();
   if (!track.sourceId) { showToast('Carregue um sample ou uma gravação nesta pista antes de iniciar a camada contínua.'); return; }
   // Keep the iOS/Safari audio unlock inside the trusted START tap, before any await.
-  const unlock = audio.primeFromGesture();
   try {
+    const unlock = audio.primeFromGesture();
     await unlock;
     await ensureSourcesDecoded();
     audio.setSession(session);
