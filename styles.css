@@ -1253,51 +1253,73 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bioacoustic-description { min-width: 0; }
 
 
-/* Compact transport: avoid narrow implicit grid tracks and keep action controls flowing. */
+/* Compact transport: deliberate control rows and compact action groups. */
 .transport {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px 12px;
+  gap: 8px 12px;
 }
 .transport .tempo-wrap { flex: 0 0 78px; }
-.transport .meter-wrap { flex: 0 1 132px; }
+.transport .meter-wrap { flex: 0 1 132px; min-width: 118px; }
 .transport .loop-wrap {
   flex: 1 1 150px;
   min-width: 130px;
+  max-width: 360px;
 }
 .transport .swing-wrap,
 .transport .master-wrap {
-  flex: 1 1 150px;
-  min-width: 135px;
+  flex: 1 1 125px;
+  min-width: 125px;
   max-width: 260px;
 }
 .transport .transport-buttons,
 .transport .file-buttons {
-  display: contents;
-  grid-column: auto;
+  display: flex;
+  flex: 1 1 290px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
   width: auto;
+  gap: 6px;
+  grid-column: auto;
   padding: 0;
 }
-.transport .btn {
-  flex: 0 1 auto;
+.transport .transport-buttons > .btn {
+  flex: 1 1 70px;
+  min-width: 0;
   min-height: 36px;
+}
+.transport .file-buttons > .btn {
+  flex: 1 1 46px;
+  min-width: 0;
+  min-height: 36px;
+  padding-inline: 6px;
+}
+.transport .file-buttons > #libraryBtn {
+  flex: 2 1 98px;
+  white-space: nowrap;
+  font-size: 8px;
+  padding-inline: 6px;
 }
 .loop-control {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 62px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 80px) 54px;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px 5px;
 }
 .loop-control select {
-  grid-column: 1 / -1;
+  grid-column: 1;
   width: 100%;
 }
 .loop-control .beats-in-loop-label {
-  grid-column: 1;
+  grid-column: 2;
   align-self: center;
+  font-size: 7px;
+  line-height: 1.1;
 }
 .loop-control #beatsInLoop {
-  grid-column: 2;
+  grid-column: 3;
   width: 100%;
 }
