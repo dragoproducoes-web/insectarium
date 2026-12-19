@@ -1225,3 +1225,28 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .workspace-tab { transition: none; }
 }
+
+/* Final copy cleanup: keep controls, live values and operational state; move explanations to Quick Help. */
+.eyebrow,
+.preset-title strong,
+.sound-bank-heading p,
+.drum-kit-heading p,
+.drum-editor-heading p,
+.rhythm-study-heading p,
+.bioacoustic-heading p,
+.mixer-heading p,
+.mic-capture-title small,
+#bioacousticMechanism,
+#bioacousticObjectNote {
+  display: none !important;
+}
+.mixer-limiter-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.bioacoustic-description { min-width: 0; }
