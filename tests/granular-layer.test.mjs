@@ -72,3 +72,17 @@ test('STOP is idempotent, clears the timer and cleans all active grain nodes', (
   layer.destroy();
   assert.ok(context.nodes.every(node=>node.disconnected));
 });
+
+
+test('a delayed timer tick skips missed grain windows instead of creating a burst', () => {
+  const context=new FakeContext(), timer=new FakeTimer(), layer=new ContinuousGranularLayer();
+  layer.start({ context, buffer, destination:new Node('destination'), settings:{ density:18, grainMs:70, randomness:0, pitchJitter:18 }, timer, random:()=>0.99 });
+  const before=context.nodes.filter(node=>node.kind==='buffer-source').length;
+  context.currentTime += 10;
+  timer.tick();
+  const after=context.nodes.filter(node=>node.kind==='buffer-source');
+  assert.ok(after.length-before<=4,'late scheduler recovery should only refill the look-ahead window');
+  assert.ok(after.slice(before).every(node=>node.started[0][0]>=context.currentTime));
+  assert.ok(after.every(node=>Math.abs(node.playbackRate.value-1)<1e-9),'zero randomness disables pitch randomization');
+  layer.destroy();
+});
