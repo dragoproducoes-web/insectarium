@@ -358,7 +358,7 @@ export class InsectariumAudio {
       pitchJitter: params.pitchJitter, positionSpread: params.positionSpread,
       randomness: params.grainRandomness, level: params.grainLayerLevel,
       harmonicDrive: params.grainHarmonics, toneHz: params.filterCutoff,
-      pan: params.pan,
+      pan: 0,
     };
   }
 
