@@ -34,8 +34,8 @@ test('workspace switching has its own visibility class and preserves module hidd
   assert.match(app, /classList\.toggle\(['"]workspace-inactive['"]/);
   assert.match(app, /bindWorkspaceNavigation\(\)/);
   assert.match(app, /dataset\.workspace/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace-tab\]'\)\)\)/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace\]'\)\)\)/);
+  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace-tab\]'\)\)/);
+  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace\]'\)\)/);
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
@@ -72,5 +72,6 @@ test('permanent help copy is removed from the default view without removing func
   ]) {
     assert.ok(css.includes(selector), `missing concise-view rule for ${selector}`);
   }
-  assert.match(css, /#quickHelpDescription/);
+  assert.match(html, /id="quickHelpDescription"/);
+  assert.match(css, /\.quick-help-content p/);
 });
