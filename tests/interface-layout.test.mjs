@@ -39,11 +39,11 @@ test('workspace switching has its own visibility class and preserves module hidd
 test('each workspace panel can be inspected through Quick Help', () => {
   for (const id of [
     'workspaceSequence', 'workspaceSound', 'workspaceMixer',
-    'presetPanel', 'drumKitPanel', 'matrixPanel', 'trackInspector',
-    'djeridungPanel', 'drumEditorPanel', 'rhythmStudyPanel',
+    'presetPanel', 'soundBankPanel', 'drumKitPanel', 'matrixPanel', 'trackInspector',
+    'sourceParameterPanel', 'kitPieceEditor', 'djeridungPanel', 'drumEditorPanel', 'rhythmStudyPanel',
     'bioacousticPanel', 'mixerPanel'
   ]) {
-    assert.match(help, new RegExp(`\\b${id}: \\[\\'`), `missing contextual help: ${id}`);
+    assert.match(help, new RegExp(`\\b${id}: \\[(?:'|\\\")`), `missing contextual help: ${id}`);
   }
 });
 
