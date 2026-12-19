@@ -3,6 +3,7 @@ import { midiNoteToFrequency } from './music-theory.js';
 import { DrumAudioEngine } from './drum-audio.js';
 import { BioacousticAudioEngine } from './bioacoustic-audio.js';
 import { DjeridungGenerator } from './djeridung.js';
+import { ContinuousGranularLayer } from './granular-layer.js';
 import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
@@ -28,6 +29,9 @@ export class InsectariumAudio {
     this.trackBuses = new Map();
     this.activeTrackVoices = new Map();
     this.currentTrackVoiceScope = null;
+    this.granularLayer = null;
+    this.granularLayerTrackId = null;
+    this.granularLayerSourceId = null;
     this.outputBus = null;
     this.mediaStreamDestination = null;
     this.mediaOutputElement = null;
@@ -339,8 +343,60 @@ export class InsectariumAudio {
     }
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
+    if (this.granularLayer?.isRunning) {
+      const activeTrack = tracks.find(track => String(track.id) === this.granularLayerTrackId);
+      if (!activeTrack || activeTrack.muted || activeTrack.sourceId !== this.granularLayerSourceId) this.stopGranularLayer();
+      else this.updateGranularLayer(activeTrack);
+    }
     this.#updateLimiter();
   }
+
+  #granularLayerSettings(track) {
+    const params = track?.params || {};
+    return {
+      density: params.grainDensity, grainMs: params.grainMs,
+      pitchJitter: params.pitchJitter, positionSpread: params.positionSpread,
+      randomness: params.grainRandomness, level: params.grainLayerLevel,
+      harmonicDrive: params.grainHarmonics, toneHz: params.filterCutoff,
+      pan: params.pan,
+    };
+  }
+
+  startGranularLayer(track) {
+    if (!this.ctx) throw new Error('Inicialize o áudio antes de iniciar a camada granular.');
+    if (!track?.id || track.muted) throw new Error('A pista selecionada está muda ou indisponível.');
+    const buffer = this.sourceBuffers.get(String(track.sourceId || ''));
+    if (!buffer) throw new Error('Carregue uma gravação ou sample na pista GRANULAR antes de iniciar a camada contínua.');
+    const bus = this.trackBuses.get(String(track.id));
+    if (!bus) throw new Error('O canal da pista ainda não está pronto. Toque em PLAY ou tente novamente.');
+    this.stopGranularLayer();
+    this.granularLayer = new ContinuousGranularLayer();
+    this.granularLayerTrackId = String(track.id);
+    this.granularLayerSourceId = String(track.sourceId);
+    this.granularLayer.start({
+      context: this.ctx, buffer, destination: bus.input,
+      settings: this.#granularLayerSettings(track),
+    });
+    this.onState('CONTINUOUS GRANULAR LAYER · PLAYING');
+    return true;
+  }
+
+  updateGranularLayer(track) {
+    if (!this.granularLayer?.isRunning || String(track?.id) !== this.granularLayerTrackId) return false;
+    return this.granularLayer.update(this.#granularLayerSettings(track));
+  }
+
+  stopGranularLayer() {
+    if (!this.granularLayer) return false;
+    const wasRunning = this.granularLayer.stop(0.12);
+    this.granularLayer.destroy();
+    this.granularLayer = null;
+    this.granularLayerTrackId = null;
+    this.granularLayerSourceId = null;
+    if (wasRunning) this.onState(this.playing ? 'SEQUENCER PLAYING' : 'ENGINE READY');
+    return wasRunning;
+  }
+
   #registerVoiceSource(source, scope) {
     if (!source || !scope) return;
     scope.pendingSources += 1;
@@ -533,6 +589,7 @@ export class InsectariumAudio {
   }
 
   removeSourceBuffer(id) {
+    if (String(id) === this.granularLayerSourceId) this.stopGranularLayer();
     this.sourceBuffers.delete(id);
   }
 
@@ -844,6 +901,7 @@ export class InsectariumAudio {
 
   destroy() {
     this.stop();
+    this.stopGranularLayer();
     this.recording = false;
     for (const node of [
       this.captureNode, this.workletNode, this.masterGain, this.outputBus, this.limiterNode, this.limiterFallback,
