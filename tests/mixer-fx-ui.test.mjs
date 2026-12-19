@@ -44,8 +44,8 @@ test('mixer uses responsive channel strips and explicit sample-peak disclosure',
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v21/);
-  for (const asset of ['mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
+  assert.match(serviceWorker, /insectarium-iphone-v22/);
+  for (const asset of ['granular-layer.js','mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
 });
 
 
@@ -56,4 +56,12 @@ test('mixer exposes drive/tone distortion and rate/depth chorus controls', () =>
   assert.ok(distortion.fields.some(field=>field[0]==='mix'));
   assert.ok(chorus.fields.some(field=>field[0]==='rateHz'));
   assert.ok(chorus.fields.some(field=>field[0]==='depthMs'));
+});
+
+
+test('granular lab exposes independent continuous-layer transport and live depth controls', () => {
+  for (const id of ['startGranularLayerBtn','stopGranularLayerBtn','granularLayerStatus','grainLayerLevel','grainRandomness','grainHarmonics']) {
+    assert.match(html,new RegExp('id="' + id + '"'));
+  }
+  assert.match(styles,/\.granular-layer-panel/);
 });
