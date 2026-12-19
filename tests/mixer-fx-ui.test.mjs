@@ -46,7 +46,7 @@ test('mixer keeps a concise limiter status and moves sample-peak details to Quic
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v27/);
+  assert.match(serviceWorker, /insectarium-iphone-v28/);
   for (const asset of ['granular-layer.js','mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
 });
 

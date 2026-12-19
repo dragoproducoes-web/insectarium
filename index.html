@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-palette="bioluminescent">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta id="themeColor" name="theme-color" content="#07131b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,10 +11,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=28">
   <title>INSECTARIUM — Bioacoustic Sequencer</title>
 </head>
 <body>
+  <div class="orientation-lock-notice" id="orientationLockNotice" role="status" aria-live="polite">
+    <span aria-hidden="true">↻</span>
+    <strong>GIRE O DISPOSITIVO</strong>
+  </div>
   <main class="app-shell">
     <header class="masthead">
       <div class="brand-block">
@@ -459,6 +463,21 @@
   <input id="drumKitPresetFile" class="visually-hidden" type="file" accept="application/json,.json">
   <audio id="libraryPlayer" class="visually-hidden" controls></audio>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const preventBrowserZoom = event => {
+        if (event.cancelable) event.preventDefault();
+      };
+
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
+        document.addEventListener(type, preventBrowserZoom, { passive: false });
+      });
+
+      document.addEventListener('touchmove', event => {
+        if (event.touches.length > 1) preventBrowserZoom(event);
+      }, { passive: false });
+    })();
+  </script>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>
