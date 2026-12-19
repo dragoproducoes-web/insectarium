@@ -1247,7 +1247,7 @@ function bindHelpAndLanguageControls() {
   toggle?.addEventListener('click', () => quickHelpController?.setEnabled(!quickHelpController.enabled));
   $('#quickHelpCloseBtn')?.addEventListener('click', () => quickHelpController?.setEnabled(false));
   const manualDialog = $('#manualDialog');
-  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); manualDialog?.showModal?.(); });
+  $('#manualLink')?.addEventListener('click', event => { event.preventDefault(); quickHelpController?.setEnabled(false); manualDialog?.showModal?.(); });
   $('#manualCloseBtn')?.addEventListener('click', () => manualDialog?.close?.());
   manualDialog?.addEventListener('click', event => { if (event.target === manualDialog) manualDialog.close(); });
 
