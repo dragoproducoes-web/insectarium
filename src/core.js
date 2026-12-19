@@ -24,13 +24,15 @@ const DEFAULT_PARAMS = {
   harmonics: 12, harmonicTilt: 1, harmonicProfile: 'Natural',
   fmRatio: 1.41, fmIndex: 5, filterCutoff: 2600, filterResonance: 0.35,
   noiseColor: 0.5, grainMs: 55, grainDensity: 18, pitchJitter: 0, positionSpread: 1,
+  grainLayerLevel: 0.35, grainRandomness: 0.8, grainHarmonics: 0.15,
 };
 
 const TRACK_LIMITS = {
   frequency: [30, 12000], decay: [0.05, 2.5], attackMs: [0.1, 100], velocity: [0, 1], pan: [-1, 1],
   harmonics: [1, 32], harmonicTilt: [0, 3.5], fmRatio: [0.1, 8], fmIndex: [0, 24],
   filterCutoff: [100, 18000], filterResonance: [0, 1], noiseColor: [0, 1],
-  grainMs: [10, 180], grainDensity: [1, 60], pitchJitter: [0, 12], positionSpread: [0, 1],
+  grainMs: [10, 500], grainDensity: [1, 80], pitchJitter: [0, 24], positionSpread: [0, 1],
+  grainLayerLevel: [0, 1], grainRandomness: [0, 1], grainHarmonics: [0, 1],
 };
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(Number(value)) ? Number(value) : min));
