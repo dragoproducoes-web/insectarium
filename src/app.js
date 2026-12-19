@@ -78,6 +78,12 @@ const audio = new InsectariumAudio({
   },
 });
 
+document.addEventListener('insectarium:languagechange', () => {
+  const running = Boolean(audio.granularLayer?.isRunning);
+  const status = $('#granularLayerStatus');
+  if (status) status.textContent = i18n.t(running ? 'granular.layerRunning' : 'granular.layerStopped');
+});
+
 const djeridungUI = createDjeridungControls({
   root: document,
   audio,
