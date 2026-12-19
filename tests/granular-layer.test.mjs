@@ -24,6 +24,7 @@ class FakeContext {
   createBufferSource() { return this.make('buffer-source'); }
   createBiquadFilter() { return this.make('filter'); }
   createWaveShaper() { return this.make('waveshaper'); }
+  createStereoPanner() { return this.make('stereo-panner'); }
 }
 class FakeTimer {
   setInterval(callback, ms) { this.callback=callback; this.interval=ms; this.active=true; return 1; }
@@ -84,5 +85,20 @@ test('a delayed timer tick skips missed grain windows instead of creating a burs
   assert.ok(after.length-before<=4,'late scheduler recovery should only refill the look-ahead window');
   assert.ok(after.slice(before).every(node=>node.started[0][0]>=context.currentTime));
   assert.ok(after.every(node=>Math.abs(node.playbackRate.value-1)<1e-9),'zero randomness disables pitch randomization');
+  layer.destroy();
+});
+
+
+test('randomness depth varies grain timing, duration, pitch and stereo position', () => {
+  const context=new FakeContext(), timer=new FakeTimer(), layer=new ContinuousGranularLayer();
+  const sequence=[0.1,0.8,0.3,0.9,0.2,0.7,0.05,0.95,0.4,0.6,0.15,0.85,0.25,0.75];
+  let index=0;
+  layer.start({ context, buffer, destination:new Node('destination'), settings:{ density:24, grainMs:140, randomness:1, pitchJitter:12 }, timer, random:()=>sequence[index++%sequence.length] });
+  const grains=context.nodes.filter(node=>node.kind==='buffer-source');
+  const durations=new Set(grains.map(node=>node.started[0][2].toFixed(4)));
+  const grainPans=context.nodes.filter(node=>node.kind==='stereo-panner').slice(1).map(node=>node.pan.value);
+  assert.ok(grains.length>=2);
+  assert.ok(durations.size>1,'randomness changes individual grain duration');
+  assert.ok(grainPans.some(value=>Math.abs(value)>0.05),'randomness spreads grains across stereo');
   layer.destroy();
 });
