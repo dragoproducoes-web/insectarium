@@ -97,9 +97,14 @@ test('randomness depth varies grain timing, duration, pitch and stereo position'
   layer.start({ context, buffer, destination:new Node('destination'), settings:{ density:24, grainMs:140, randomness:1, pitchJitter:12 }, timer, random:()=>sequence[index++%sequence.length] });
   const grains=context.nodes.filter(node=>node.kind==='buffer-source');
   const durations=new Set(grains.map(node=>node.started[0][2].toFixed(4)));
+  const pitches=new Set(grains.map(node=>node.playbackRate.value.toFixed(4)));
+  const starts=grains.map(node=>node.started[0][0]);
+  const intervals=new Set(starts.slice(1).map((time,i)=>(time-starts[i]).toFixed(4)));
   const grainPans=context.nodes.filter(node=>node.kind==='stereo-panner').slice(1).map(node=>node.pan.value);
   assert.ok(grains.length>=2);
   assert.ok(durations.size>1,'randomness changes individual grain duration');
+  assert.ok(pitches.size>1,'randomness changes individual grain pitch');
+  assert.ok(intervals.size>1,'randomness changes inter-grain timing');
   assert.ok(grainPans.some(value=>Math.abs(value)>0.05),'randomness spreads grains across stereo');
   layer.destroy();
 });
