@@ -877,18 +877,7 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
 }
 @media(max-width:360px) { .djeridung-grid { grid-template-columns:1fr; } }
 
-/* Dedicated transport and file-action rows: never share a row at any breakpoint. */
-.transport .transport-buttons,
-.transport .file-buttons {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.transport .file-buttons { padding-top: 2px; border-top: 1px solid rgba(93,119,96,.2); }
-
-/* Keep transport and file operations on separate full-width rows at every breakpoint. */
+/* Dedicated transport and file-action rows: keep them separate at every breakpoint. */
 .transport .transport-buttons,
 .transport .file-buttons {
   grid-column: 1 / -1;
