@@ -136,7 +136,7 @@ test('distortion and stereo chorus have real DSP paths, bypass defaults and live
   assert.equal(shaper.oversample,'4x');
   assert.ok(chorusL && chorusR);
   assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-lfo-left'));
-  assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-lfo-right'));
+  assert.ok(strip.nodes.some(node=>node.fxRole==='chorus-depth-right'));
   const count=context.nodes.length;
   strip.update({...config,distortion:{...config.distortion,drive:16},chorus:{...config.chorus,rateHz:1.2}});
   assert.equal(context.nodes.length,count,'live parameter changes reuse the graph');
