@@ -4,7 +4,7 @@ const clamp = (value, min, max, fallback) => {
 };
 const enabled = value => value === true;
 
-const FX_ORDER = Object.freeze(['eq', 'compressor', 'reverb', 'delay']);
+const FX_ORDER = Object.freeze(['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay']);
 
 function normalizeFxOrder(value) {
   const requested = Array.isArray(value) ? value : FX_ORDER;
@@ -26,7 +26,9 @@ export function createDefaultFxStrip() {
       highMidFreq: 4000, highMidGainDb: 0, highMidQ: 1,
       highShelfHz: 10000, highShelfDb: 0, lowpassHz: 20000,
     },
+    distortion: { enabled: false, mix: 0, drive: 1, toneHz: 12000, oversample: '4x' },
     compressor: { enabled: false, thresholdDb: -18, ratio: 3, attackMs: 10, releaseMs: 120, kneeDb: 6, makeupDb: 0 },
+    chorus: { enabled: false, mix: 0, rateHz: 0.8, depthMs: 4, feedback: 0.08 },
     reverb: { enabled: false, mix: 0, decaySeconds: 1.8, preDelayMs: 20, damping: 0.5 },
     delay: { enabled: false, mix: 0, timeMs: 280, feedback: 0.25, toneHz: 6500, sync: false, division: '1/8' },
     limiter: { enabled: false, ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
@@ -37,7 +39,7 @@ export function normalizeFxStrip(input) {
   const defaults = createDefaultFxStrip();
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const part = key => source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) ? source[key] : {};
-  const eq = part('eq'); const compressor = part('compressor'); const reverb = part('reverb'); const delay = part('delay'); const limiter = part('limiter');
+  const eq = part('eq'); const distortion = part('distortion'); const compressor = part('compressor'); const chorus = part('chorus'); const reverb = part('reverb'); const delay = part('delay'); const limiter = part('limiter');
   const division = ['1/2', '1/4', '1/8', '1/16', '1/8D', '1/8T', '1/16T'].includes(delay.division) ? delay.division : defaults.delay.division;
   return {
     order: normalizeFxOrder(source.order),
@@ -59,6 +61,12 @@ export function normalizeFxStrip(input) {
       highShelfDb: clamp(eq.highShelfDb, -18, 18, 0),
       lowpassHz: clamp(eq.lowpassHz, 1000, 20000, defaults.eq.lowpassHz),
     },
+    distortion: {
+      enabled: enabled(distortion.enabled), mix: clamp(distortion.mix, 0, 1, 0),
+      drive: clamp(distortion.drive, 1, 24, defaults.distortion.drive),
+      toneHz: clamp(distortion.toneHz, 100, 18000, defaults.distortion.toneHz),
+      oversample: ['2x', '4x'].includes(distortion.oversample) ? distortion.oversample : defaults.distortion.oversample,
+    },
     compressor: {
       enabled: enabled(compressor.enabled),
       thresholdDb: clamp(compressor.thresholdDb, -60, 0, defaults.compressor.thresholdDb),
@@ -67,6 +75,12 @@ export function normalizeFxStrip(input) {
       releaseMs: clamp(compressor.releaseMs, 5, 2000, defaults.compressor.releaseMs),
       kneeDb: clamp(compressor.kneeDb, 0, 40, defaults.compressor.kneeDb),
       makeupDb: clamp(compressor.makeupDb, -12, 24, defaults.compressor.makeupDb),
+    },
+    chorus: {
+      enabled: enabled(chorus.enabled), mix: clamp(chorus.mix, 0, 1, 0),
+      rateHz: clamp(chorus.rateHz, 0.05, 5, defaults.chorus.rateHz),
+      depthMs: clamp(chorus.depthMs, 0, 12, defaults.chorus.depthMs),
+      feedback: clamp(chorus.feedback, 0, 0.45, defaults.chorus.feedback),
     },
     reverb: {
       enabled: enabled(reverb.enabled), mix: clamp(reverb.mix, 0, 1, 0),
