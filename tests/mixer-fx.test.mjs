@@ -71,10 +71,10 @@ test('legacy v1-v3 sessions preserve tracks and kits while adding flat FX defaul
 
 test('FX strip persists a normalized, duplicate-free module order', () => {
   const defaults = createDefaultFxStrip();
-  assert.deepEqual(defaults.order, ['eq', 'compressor', 'reverb', 'delay']);
+  assert.deepEqual(defaults.order, ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay']);
   const custom = normalizeFxStrip({ order: ['delay', 'eq', 'eq', 'unknown'] });
-  assert.deepEqual(custom.order, ['delay', 'eq', 'compressor', 'reverb']);
-  const restored = normalizeSession({ masterFx: { order: ['reverb', 'delay', 'compressor', 'eq'] } });
+  assert.deepEqual(custom.order, ['delay', 'eq', 'distortion', 'compressor', 'chorus', 'reverb']);
+  const restored = normalizeSession({ masterFx: { order: ['reverb', 'delay', 'compressor', 'eq', 'distortion', 'chorus'] } });
   assert.deepEqual(restored.masterFx.order, ['reverb', 'delay', 'compressor', 'eq']);
 });
 
