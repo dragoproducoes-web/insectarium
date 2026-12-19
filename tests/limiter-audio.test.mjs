@@ -22,6 +22,7 @@ class FakeContext {
   createDynamicsCompressor() { return new FakeNode(); }
   createDelay() { return new FakeNode(); }
   createConvolver() { return new FakeNode(); }
+  createWaveShaper() { return new FakeNode(); }
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { getChannelData: index => data[index], length, sampleRate }; }
   createChannelSplitter() { return new FakeNode(); }
   createAnalyser() { const value = this.analyserCount++ === 0 ? 0.5 : 0.25; return new FakeAnalyser(value); }

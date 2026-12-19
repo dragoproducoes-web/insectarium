@@ -890,3 +890,27 @@ body.quick-help-active button,body.quick-help-active input,body.quick-help-activ
   padding-top: 8px;
   border-top: 1px solid rgba(93, 119, 96, .2);
 }
+
+
+/* Continuous granular bed controls remain separate from one-shot audition and render actions. */
+.granular-layer-panel {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin:14px 0;
+  padding:12px 14px;
+  border:1px solid rgba(120,200,176,.3);
+  border-radius:12px;
+  background:rgba(15,29,23,.72);
+}
+.granular-layer-info { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.granular-layer-info output { color:var(--text-muted,#aab9ad); font:11px ui-monospace,monospace; letter-spacing:.04em; }
+.granular-layer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.granular-layer-actions button { min-height:38px; }
+.granular-layer-actions button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:560px) {
+  .granular-layer-panel { align-items:stretch; flex-direction:column; }
+  .granular-layer-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .granular-layer-actions button { width:100%; min-width:0; padding-inline:8px; font-size:11px; }
+}

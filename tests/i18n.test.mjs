@@ -48,3 +48,13 @@ test('translates the new clear and manual dialog controls in all seven locales',
     assert.ok(translate('manual.close', language));
   }
 });
+
+
+test('translates continuous granular transport and depth controls in all seven locales', () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    for (const key of ['granular.layerStart','granular.layerStop','granular.layerTitle','granular.layerRunning','granular.layerStopped','param.grainLayerLevel','param.grainRandomness','param.grainHarmonics']) {
+      const value=translate(key,language);
+      assert.ok(value && value!==key, language + ' must translate ' + key);
+    }
+  }
+});

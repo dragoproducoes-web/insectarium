@@ -17,6 +17,8 @@ class FakeContext {
   createDynamicsCompressor() { return this.make(); }
   createDelay() { return this.make(); }
   createConvolver() { return this.make(); }
+  createWaveShaper() { return this.make(); }
+  createBufferSource() { const node=this.make(); node.playbackRate=param(1); node.start=()=>{}; node.stop=()=>{}; return node; }
   createBuffer(channels, length, sampleRate) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { getChannelData: index => data[index], length, sampleRate }; }
   createStereoPanner() { const node = new FakeNode(); node.pan = param(0); return node; }
   createOscillator() { const node = this.make(); node.frequency = param(440); node.start = () => {}; node.stop = () => {}; return node; }
@@ -145,5 +147,47 @@ test('active synth oscillator pitch and filter cutoff respond while the note is 
   assert.equal(oscillator.frequency.value, 220);
   assert.equal(filter.frequency.value, 7200);
   assert.equal(filter.Q.value, 7.2);
+  audio.destroy();
+});
+
+
+test('continuous granular layer routes through its track channel and survives sequencer STOP', () => {
+  const audio=new InsectariumAudio();
+  audio.ctx=new FakeContext();
+  audio.masterGain=new FakeNode();
+  audio.masterFxInput=new FakeNode();
+  const session=createDefaultSession();
+  const track=session.tracks[0];
+  track.sourceId='field-recording';
+  audio.sourceBuffers.set('field-recording',{duration:3,numberOfChannels:2});
+  audio.setSession(session);
+  assert.equal(audio.startGranularLayer(track),true);
+  const layer=audio.granularLayer;
+  assert.equal(layer.destination,audio.trackBuses.get(track.id).input);
+  audio.stop();
+  assert.equal(layer.isRunning,true,'sequencer transport stop must not stop the independent granular bed');
+  audio.stopGranularLayer();
+  assert.equal(audio.granularLayer,null);
+  audio.destroy();
+});
+
+test('muting or deleting the owning track stops its continuous granular layer safely', () => {
+  const audio=new InsectariumAudio();
+  audio.ctx=new FakeContext(); audio.masterGain=new FakeNode(); audio.masterFxInput=new FakeNode();
+  const session=createDefaultSession();
+  const track=session.tracks[0];
+  track.sourceId='field-recording';
+  audio.sourceBuffers.set('field-recording',{duration:3,numberOfChannels:2});
+  audio.setSession(session);
+  audio.startGranularLayer(track);
+  track.muted=true;
+  audio.setSession(session);
+  assert.equal(audio.granularLayer,null);
+  track.muted=false;
+  audio.setSession(session);
+  audio.startGranularLayer(track);
+  session.tracks=session.tracks.filter(item=>item.id!==track.id);
+  audio.setSession(session);
+  assert.equal(audio.granularLayer,null);
   audio.destroy();
 });

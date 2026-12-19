@@ -62,11 +62,26 @@ const drumPreview = new DrumPreview({ onState: state => {
 
 const audio = new InsectariumAudio({
   onStep: step => { playingStep = step; paintPlayhead(); },
-  onState: state => setStatus(state),
+  onState: state => {
+    setStatus(state);
+    const running = Boolean(audio.granularLayer?.isRunning);
+    const start = $('#startGranularLayerBtn');
+    const stop = $('#stopGranularLayerBtn');
+    const status = $('#granularLayerStatus');
+    if (start) start.disabled = running;
+    if (stop) stop.disabled = !running;
+    if (status) status.textContent = running ? i18n.t('granular.layerRunning') : i18n.t('granular.layerStopped');
+  },
   onWarning: message => {
     showToast(message);
     if (!audio.recording && audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
   },
+});
+
+document.addEventListener('insectarium:languagechange', () => {
+  const running = Boolean(audio.granularLayer?.isRunning);
+  const status = $('#granularLayerStatus');
+  if (status) status.textContent = i18n.t(running ? 'granular.layerRunning' : 'granular.layerStopped');
 });
 
 const djeridungUI = createDjeridungControls({
@@ -96,6 +111,9 @@ const PARAMETERS = {
   grainDensity: { format: v => `${Math.round(v)} /s` },
   pitchJitter: { format: v => `${Number(v).toFixed(1)} st` },
   positionSpread: { format: v => Number(v).toFixed(2) },
+  grainLayerLevel: { format: v => `${Math.round(v * 100)}%` },
+  grainRandomness: { format: v => `${Math.round(v * 100)}%` },
+  grainHarmonics: { format: v => `${Math.round(v * 100)}%` },
 };
 
 function selected() { return session.tracks[selectedTrack]; }
@@ -771,7 +789,7 @@ function renderSignalFlowMap() {
   if (!host) return;
   host.replaceChildren();
   const target = mixerTarget();
-  const order = Array.isArray(target?.order) ? target.order : ['eq', 'compressor', 'reverb', 'delay'];
+  const order = Array.isArray(target?.order) ? target.order : ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'];
   const channel = selectedMixerChannel;
   const isMaster = channel === 'master';
   const isDrum = channel === 'drum';
@@ -821,8 +839,8 @@ function renderSignalFlowMap() {
   }
   chain.append(makeArrow());
   if (!isMaster) {
-    const masterConfig = session.masterFx || { order: ['eq', 'compressor', 'reverb', 'delay'] };
-    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'compressor', 'reverb', 'delay'];
+    const masterConfig = session.masterFx || { order: ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'] };
+    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'];
     chain.append(makeArrow());
     chain.append(makeNode('MASTER SUM', 'soma após o channel strip selecionado', 'signal-destination'));
     for (const key of masterOrder) {
@@ -872,7 +890,7 @@ function renderMixerPanel() {
   select.value = selectedMixerChannel;
   const target = mixerTarget();
   const grid = $('#fxModuleGrid'); grid.replaceChildren();
-  const visibleModuleOrder = [...(target.order || ['eq', 'compressor', 'reverb', 'delay'])];
+  const visibleModuleOrder = [...(target.order || ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'])];
   if (selectedMixerChannel === 'master') visibleModuleOrder.push('limiter');
   for (const key of visibleModuleOrder) {
     const module = FX_MODULES.find(item => item.key === key);
@@ -900,7 +918,8 @@ function renderMixerPanel() {
         input = document.createElement('input'); input.type = 'checkbox'; input.checked = target[module.key][key];
       } else if (format === 'select') {
         input = document.createElement('select');
-        for (const value of ['1/1','1/2','1/4','1/8','1/16','1/8D','1/8T','1/16T']) input.append(new Option(value, value));
+        const choices = key === 'oversample' ? ['2x','4x'] : ['1/1','1/2','1/4','1/8','1/16','1/8D','1/8T','1/16T'];
+        for (const value of choices) input.append(new Option(value, value));
         input.value = target[module.key][key];
       } else {
         input = document.createElement('input'); input.type = 'range';
@@ -945,7 +964,7 @@ function bindMixerControls() {
     const button = event.target.closest('[data-signal-move]');
     if (!button || button.disabled) return;
     const target = mixerTarget();
-    const order = [...(target?.order || ['eq', 'compressor', 'reverb', 'delay'])];
+    const order = [...(target?.order || ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'])];
     const from = order.indexOf(button.dataset.signalMove);
     const to = from + Number(button.dataset.direction);
     if (from < 0 || to < 0 || to >= order.length) return;
@@ -1353,10 +1372,12 @@ function bindControls() {
   $('#micDiscardTakeBtn').addEventListener('click', discardPendingMicrophoneCapture);
   $('#auditionBtn').addEventListener('click', auditionSelected);
   $('#granularAuditionBtn').addEventListener('click', auditionSelected);
+  $('#startGranularLayerBtn').addEventListener('click', startContinuousGranularLayer);
+  $('#stopGranularLayerBtn').addEventListener('click', stopContinuousGranularLayer);
   $('#renderBtn').addEventListener('click', renderAmbience);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      audio.stop(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
+      audio.stop(); stopContinuousGranularLayer(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
       if (audio.recording || audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
       if (isMicRecording) stopMicrophoneCapture().catch(error => showToast(error.message));
       setStatus('APP PAUSED · RETURN TO CONTINUE');
@@ -1442,6 +1463,33 @@ async function auditionSelected() {
     showToast(`AUDITION · ${selected().name} / ${selected().engine}`);
   } catch (error) { showToast(`Não foi possível ouvir a pista: ${error.message}`); }
 }
+
+async function startContinuousGranularLayer() {
+  const track = selected();
+  if (!track.sourceId) { showToast('Carregue um sample ou uma gravação nesta pista antes de iniciar a camada contínua.'); return; }
+  // Keep the iOS/Safari audio unlock inside the trusted START tap, before any await.
+  try {
+    const unlock = audio.primeFromGesture();
+    await unlock;
+    await ensureSourcesDecoded();
+    audio.setSession(session);
+    audio.startGranularLayer(track);
+    $('#granularLayerStatus').textContent = i18n.t('granular.layerRunning');
+    $('#startGranularLayerBtn').disabled = true;
+    $('#stopGranularLayerBtn').disabled = false;
+    showToast('CAMADA GRANULAR CONTÍNUA ATIVA · independente do PLAY/STOP do sequenciador.');
+  } catch (error) {
+    showToast(`Não foi possível iniciar a camada granular: ${error.message}`);
+  }
+}
+
+function stopContinuousGranularLayer() {
+  audio.stopGranularLayer();
+  $('#granularLayerStatus').textContent = i18n.t('granular.layerStopped');
+  $('#startGranularLayerBtn').disabled = false;
+  $('#stopGranularLayerBtn').disabled = true;
+}
+
 
 async function importAudio(event) {
   const file = event.target.files?.[0];

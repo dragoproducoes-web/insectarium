@@ -252,3 +252,16 @@ test('legacy sessions are migrated to one composition-wide pitch collection', ()
   }
   assert.deepEqual(legacy.tracks.map(track => track.steps.map(Boolean).slice(0,2)), [[true,false],[false,true]]);
 });
+
+
+test('granular layer intensity, randomness and harmonic controls persist with safe ranges', () => {
+  const session=createDefaultSession();
+  const track=session.tracks[0];
+  assert.equal(track.params.grainLayerLevel,0.35);
+  assert.equal(track.params.grainRandomness,0.8);
+  assert.equal(track.params.grainHarmonics,0.15);
+  const restored=normalizeSession({tracks:[{id:'grain',params:{grainLayerLevel:3,grainRandomness:-1,grainHarmonics:0.6},steps:[true]}]});
+  assert.equal(restored.tracks[0].params.grainLayerLevel,1);
+  assert.equal(restored.tracks[0].params.grainRandomness,0);
+  assert.equal(restored.tracks[0].params.grainHarmonics,0.6);
+});
