@@ -8,7 +8,7 @@ const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8')
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('mixer exposes EQ, compressor, reverb, delay, master limiter and stereo meter regions', () => {
-  assert.deepEqual(FX_MODULES.map(module => module.key), ['eq', 'compressor', 'reverb', 'delay', 'limiter']);
+  assert.deepEqual(FX_MODULES.map(module => module.key), ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay', 'limiter']);
   const delay = FX_MODULES.find(module => module.key === 'delay');
   assert.ok(delay.fields.some(field => field[0] === 'sync'));
   assert.ok(delay.fields.some(field => field[0] === 'division'));
@@ -46,4 +46,14 @@ test('mixer uses responsive channel strips and explicit sample-peak disclosure',
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
   assert.match(serviceWorker, /insectarium-iphone-v21/);
   for (const asset of ['mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
+});
+
+
+test('mixer exposes drive/tone distortion and rate/depth chorus controls', () => {
+  const distortion=FX_MODULES.find(module=>module.key==='distortion');
+  const chorus=FX_MODULES.find(module=>module.key==='chorus');
+  assert.ok(distortion.fields.some(field=>field[0]==='drive'));
+  assert.ok(distortion.fields.some(field=>field[0]==='mix'));
+  assert.ok(chorus.fields.some(field=>field[0]==='rateHz'));
+  assert.ok(chorus.fields.some(field=>field[0]==='depthMs'));
 });
