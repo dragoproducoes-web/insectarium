@@ -99,15 +99,16 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-distortion-output', nodes);
     const dry = makeNode(context, () => context.createGain(), 'distortion-dry', nodes);
     const wet = makeNode(context, () => context.createGain(), 'distortion-wet', nodes);
+    const send = makeNode(context, () => context.createGain(), 'distortion-send', nodes);
     const merge = makeNode(context, () => context.createGain(), 'distortion-merge', nodes);
     const shaper = makeNode(context, () => context.createWaveShaper(), 'distortion-waveshaper', nodes);
     const tone = makeNode(context, () => context.createBiquadFilter(), 'distortion-tone', nodes);
     tone.type = 'lowpass';
     shaper.oversample = '4x';
     stageInput.connect(dry); dry.connect(merge);
-    stageInput.connect(shaper); shaper.connect(tone); tone.connect(wet); wet.connect(merge);
+    stageInput.connect(send); send.connect(shaper); shaper.connect(tone); tone.connect(wet); wet.connect(merge);
     merge.connect(stageOutput);
-    stages.distortion = { input: stageInput, output: stageOutput, nodes: [dry, wet, merge, shaper, tone], dry, wet, merge, shaper, tone };
+    stages.distortion = { input: stageInput, output: stageOutput, nodes: [dry, wet, send, merge, shaper, tone], dry, wet, send, merge, shaper, tone };
   }
 
   // Compressor: a genuine insert stage with a transparent bypass path.
@@ -130,6 +131,7 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     const stageInput = makeNode(context, () => context.createGain(), 'fx-stage-chorus-input', nodes);
     const stageOutput = makeNode(context, () => context.createGain(), 'fx-stage-chorus-output', nodes);
     const dry = makeNode(context, () => context.createGain(), 'chorus-dry', nodes);
+    const send = makeNode(context, () => context.createGain(), 'chorus-send', nodes);
     const merge = makeNode(context, () => context.createGain(), 'chorus-merge', nodes);
     const leftDelay = makeNode(context, () => context.createDelay(0.06), 'chorus-delay-left', nodes);
     const rightDelay = makeNode(context, () => context.createDelay(0.06), 'chorus-delay-right', nodes);
@@ -147,12 +149,13 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     if (rightPan.pan) rightPan.pan.value = 0.72;
     leftDepth.connect(leftDelay.delayTime); rightDepth.connect(rightDelay.delayTime);
     stageInput.connect(dry); dry.connect(merge);
-    stageInput.connect(leftDelay); leftDelay.connect(leftPan); leftPan.connect(leftGain); leftGain.connect(merge);
-    stageInput.connect(rightDelay); rightDelay.connect(rightPan); rightPan.connect(rightGain); rightGain.connect(merge);
+    stageInput.connect(send); send.connect(leftDelay); send.connect(rightDelay);
+    leftDelay.connect(leftPan); leftPan.connect(leftGain); leftGain.connect(merge);
+    rightDelay.connect(rightPan); rightPan.connect(rightGain); rightGain.connect(merge);
     leftDelay.connect(leftFeedback); leftFeedback.connect(leftDelay);
     rightDelay.connect(rightFeedback); rightFeedback.connect(rightDelay);
     merge.connect(stageOutput);
-    stages.chorus = { input: stageInput, output: stageOutput, nodes: [dry, merge, leftDelay, rightDelay, leftPan, rightPan, leftGain, rightGain, leftFeedback, rightFeedback, leftDepth, rightDepth], dry, merge, leftDelay, rightDelay, leftGain, rightGain, leftFeedback, rightFeedback, lfo: null, leftDepth, rightDepth };
+    stages.chorus = { input: stageInput, output: stageOutput, nodes: [dry, send, merge, leftDelay, rightDelay, leftPan, rightPan, leftGain, rightGain, leftFeedback, rightFeedback, leftDepth, rightDepth], dry, send, merge, leftDelay, rightDelay, leftGain, rightGain, leftFeedback, rightFeedback, lfo: null, leftDepth, rightDepth };
   }
 
   // Reverb: dry insert path plus a wet convolution branch.
@@ -246,6 +249,7 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
 
     const distortion = current.distortion;
     const distortionActive = distortion.enabled && distortion.mix > 0;
+    smooth(stages.distortion.send.gain, distortionActive ? 1 : 0, context);
     smooth(stages.distortion.dry.gain, distortionActive ? Math.cos(distortion.mix * Math.PI / 2) : 1, context);
     smooth(stages.distortion.wet.gain, distortionActive ? Math.sin(distortion.mix * Math.PI / 2) : 0, context);
     stages.distortion.shaper.curve = distortionActive ? createDistortionCurve(distortion.drive) : null;
@@ -266,6 +270,7 @@ export function createFxStrip(context, config = createDefaultFxStrip(), destinat
     const chorus = current.chorus;
     const chorusActive = chorus.enabled && chorus.mix > 0 && chorus.depthMs > 0;
     const chorusWet = chorusActive ? Math.sin(chorus.mix * Math.PI / 2) / Math.SQRT2 : 0;
+    smooth(stages.chorus.send.gain, chorusActive ? 1 : 0, context);
     smooth(stages.chorus.dry.gain, chorusActive ? Math.cos(chorus.mix * Math.PI / 2) : 1, context);
     smooth(stages.chorus.leftGain.gain, chorusWet, context);
     smooth(stages.chorus.rightGain.gain, chorusWet, context);
