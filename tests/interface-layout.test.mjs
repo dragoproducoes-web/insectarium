@@ -8,6 +8,7 @@ const css = read('../styles.css');
 const app = read('../src/app.js');
 const help = read('../src/quick-help.js');
 const i18n = read('../src/i18n.js');
+const sw = read('../sw.js');
 
 test('the interface has three explicit workspaces and a persistent transport', () => {
   assert.match(html, /id="workspaceNav"/);
@@ -88,4 +89,11 @@ test('global transport uses compact wrapping instead of implicit grid columns', 
   assert.match(compactBlock, /\.transport \.loop-wrap\s*\{[^}]*min-width:\s*240px/s, 'loop selector must retain enough room for its options');
   assert.match(compactBlock, /\.transport \.tempo-wrap[\s\S]*flex:/);
   assert.match(compactBlock, /#beatsInLoop/);
+});
+
+
+test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
+  assert.match(html, /href="styles\.css\?v=26"/);
+  assert.match(sw, /insectarium-iphone-v26/);
+  assert.match(sw, /styles\.css\?v=26/);
 });
