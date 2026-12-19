@@ -62,7 +62,16 @@ const drumPreview = new DrumPreview({ onState: state => {
 
 const audio = new InsectariumAudio({
   onStep: step => { playingStep = step; paintPlayhead(); },
-  onState: state => setStatus(state),
+  onState: state => {
+    setStatus(state);
+    const running = Boolean(audio.granularLayer?.isRunning);
+    const start = $('#startGranularLayerBtn');
+    const stop = $('#stopGranularLayerBtn');
+    const status = $('#granularLayerStatus');
+    if (start) start.disabled = running;
+    if (stop) stop.disabled = !running;
+    if (status) status.textContent = running ? 'CONTINUOUS LAYER · RUNNING' : 'CONTINUOUS LAYER · STOPPED';
+  },
   onWarning: message => {
     showToast(message);
     if (!audio.recording && audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
