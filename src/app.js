@@ -774,7 +774,7 @@ function renderSignalFlowMap() {
   if (!host) return;
   host.replaceChildren();
   const target = mixerTarget();
-  const order = Array.isArray(target?.order) ? target.order : ['eq', 'compressor', 'reverb', 'delay'];
+  const order = Array.isArray(target?.order) ? target.order : ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'];
   const channel = selectedMixerChannel;
   const isMaster = channel === 'master';
   const isDrum = channel === 'drum';
@@ -824,8 +824,8 @@ function renderSignalFlowMap() {
   }
   chain.append(makeArrow());
   if (!isMaster) {
-    const masterConfig = session.masterFx || { order: ['eq', 'compressor', 'reverb', 'delay'] };
-    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'compressor', 'reverb', 'delay'];
+    const masterConfig = session.masterFx || { order: ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'] };
+    const masterOrder = Array.isArray(masterConfig.order) ? masterConfig.order : ['eq', 'distortion', 'compressor', 'chorus', 'reverb', 'delay'];
     chain.append(makeArrow());
     chain.append(makeNode('MASTER SUM', 'soma após o channel strip selecionado', 'signal-destination'));
     for (const key of masterOrder) {
@@ -1362,7 +1362,7 @@ function bindControls() {
   $('#renderBtn').addEventListener('click', renderAmbience);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      audio.stop(); audio.stopGranularLayer(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
+      audio.stop(); stopContinuousGranularLayer(); audio.stopDjeridung(); djeridungUI.setStatus(false); cancelDrumPreview(); bioacousticPreview.stop(); playingStep = -1; paintPlayhead();
       if (audio.recording || audio.recordedFrames > 0) finishRecording().catch(error => showToast(error.message));
       if (isMicRecording) stopMicrophoneCapture().catch(error => showToast(error.message));
       setStatus('APP PAUSED · RETURN TO CONTINUE');
