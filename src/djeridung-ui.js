@@ -10,6 +10,18 @@ const CONTROL_FORMATS = Object.freeze({
   djeridungVibratoRate: value => Number(value).toFixed(2) + ' Hz',
   djeridungVibratoDepth: value => Number(value).toFixed(1) + ' cents',
   djeridungPan: value => Number(value).toFixed(2),
+  djeridungFadeIn: value => Number(value).toFixed(1) + ' s',
+  djeridungFadeOut: value => Number(value).toFixed(1) + ' s',
+  djeridungPartial3Level: value => Math.round(value * 100) + '%',
+  djeridungPartial4Level: value => Math.round(value * 100) + '%',
+  djeridungPartial5Level: value => Math.round(value * 100) + '%',
+  djeridungBreathLevel: value => Math.round(value * 100) + '%',
+  djeridungBreathCutoff: value => Math.round(value) + ' Hz',
+  djeridungBodyLevel: value => Math.round(value * 100) + '%',
+  djeridungFormant1Frequency: value => Math.round(value) + ' Hz',
+  djeridungFormant1Q: value => Number(value).toFixed(1),
+  djeridungFormant2Frequency: value => Math.round(value) + ' Hz',
+  djeridungFormant2Q: value => Number(value).toFixed(1),
 });
 
 export function createDjeridungControls({
@@ -38,6 +50,18 @@ export function createDjeridungControls({
       vibratoRate: Number(element('djeridungVibratoRate')?.value),
       vibratoDepth: Number(element('djeridungVibratoDepth')?.value),
       pan: Number(element('djeridungPan')?.value),
+      fadeIn: Number(element('djeridungFadeIn')?.value),
+      fadeOut: Number(element('djeridungFadeOut')?.value),
+      partial3Level: Number(element('djeridungPartial3Level')?.value),
+      partial4Level: Number(element('djeridungPartial4Level')?.value),
+      partial5Level: Number(element('djeridungPartial5Level')?.value),
+      breathLevel: Number(element('djeridungBreathLevel')?.value),
+      breathCutoff: Number(element('djeridungBreathCutoff')?.value),
+      bodyLevel: Number(element('djeridungBodyLevel')?.value),
+      formant1Frequency: Number(element('djeridungFormant1Frequency')?.value),
+      formant1Q: Number(element('djeridungFormant1Q')?.value),
+      formant2Frequency: Number(element('djeridungFormant2Frequency')?.value),
+      formant2Q: Number(element('djeridungFormant2Q')?.value),
     };
     if (element('djeridungFollowTheory')?.checked) {
       const session = getSession();
@@ -101,6 +125,12 @@ export function createDjeridungControls({
       djeridungCutoff: settings.cutoff, djeridungResonance: settings.resonance,
       djeridungVibratoRate: settings.vibratoRate, djeridungVibratoDepth: settings.vibratoDepth,
       djeridungPan: settings.pan,
+      djeridungFadeIn: settings.fadeIn, djeridungFadeOut: settings.fadeOut,
+      djeridungPartial3Level: settings.partial3Level, djeridungPartial4Level: settings.partial4Level,
+      djeridungPartial5Level: settings.partial5Level, djeridungBreathLevel: settings.breathLevel,
+      djeridungBreathCutoff: settings.breathCutoff, djeridungBodyLevel: settings.bodyLevel,
+      djeridungFormant1Frequency: settings.formant1Frequency, djeridungFormant1Q: settings.formant1Q,
+      djeridungFormant2Frequency: settings.formant2Frequency, djeridungFormant2Q: settings.formant2Q,
     };
     for (const [id, value] of Object.entries(values)) element(id).value = String(value);
     updateReadouts();
@@ -120,6 +150,16 @@ export function createDjeridungControls({
     element('djeridungVibratoRate').value = String(between(0.05, 2.2));
     element('djeridungVibratoDepth').value = String(between(0, 15));
     element('djeridungPan').value = String(between(-0.65, 0.65));
+    element('djeridungPartial3Level').value = String(between(0, 0.35));
+    element('djeridungPartial4Level').value = String(between(0, 0.25));
+    element('djeridungPartial5Level').value = String(between(0, 0.2));
+    element('djeridungBreathLevel').value = String(between(0, 0.22));
+    element('djeridungBreathCutoff').value = String(Math.round(between(1800, 9500, 0)));
+    element('djeridungBodyLevel').value = String(between(0, 0.3));
+    element('djeridungFormant1Frequency').value = String(Math.round(between(180, 900, 0)));
+    element('djeridungFormant1Q').value = String(between(1, 9));
+    element('djeridungFormant2Frequency').value = String(Math.round(between(900, 4200, 0)));
+    element('djeridungFormant2Q').value = String(between(1, 12));
     update();
   }
 

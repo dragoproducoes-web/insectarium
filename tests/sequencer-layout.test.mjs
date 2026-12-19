@@ -26,3 +26,14 @@ test('transport exposes an independent loop bars selector', () => {
   assert.match(html, /LOOP/);
   assert.match(css, /\.loop-wrap/);
 });
+
+test('file actions occupy a dedicated full-width row, separate from transport controls', () => {
+  assert.match(css, /\.file-buttons\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
+  assert.match(css, /\.transport-buttons\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
+  const dedicatedRows = css.slice(css.lastIndexOf('/* Dedicated transport'));
+  assert.ok(dedicatedRows.includes('.transport .file-buttons'));
+  assert.ok(dedicatedRows.includes('.transport .transport-buttons'));
+  assert.ok(dedicatedRows.includes('grid-column: 1 / -1'));
+  const actions = html.match(/<div class="file-buttons">([\s\S]*?)<\/div>/)?.[1] || '';
+  for (const id of ['saveBtn','clearSequencerBtn','loadBtn','libraryBtn']) assert.match(actions, new RegExp('id="' + id + '"'));
+});
