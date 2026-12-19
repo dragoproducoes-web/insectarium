@@ -58,6 +58,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["Estudos rítmicos", "Consulte ciclos documentados e carregue um padrão para o sequenciador de bateria."],
     bioacousticPanel: ["Objetos bioacústicos", "Explore objetos sonoros procedurais, ajuste seus parâmetros, ouça e exporte WAV."],
     mixerPanel: ["Mixer e efeitos", "Selecione uma pista, drum bus ou master para ajustar níveis, processamento e ordem dos efeitos."],
+    mixerMeter: ["Medidor do master", "Mostra pico de amostra e RMS em dBFS. Não é medição true-peak conforme ITU."],
   },
   en: {
     playBtn: ['Play', 'Starts the sequencer. Lit steps in every track and in the drum kit are played at the selected tempo.'],
@@ -118,6 +119,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["Rhythm Studies", "Explore documented cycles and load a pattern into the drum sequencer."],
     bioacousticPanel: ["Bioacoustic Objects", "Explore procedural sound objects, adjust parameters, audition and export WAV."],
     mixerPanel: ["Mixer and Effects", "Select a track, drum bus or master to adjust levels, processing and effect order."],
+    mixerMeter: ["Master Meter", "Displays sample peak and RMS in dBFS. It is not an ITU true-peak meter."],
   },
   es: {
     playBtn: ['Reproducir', 'Inicia el secuenciador. Se reproducen los pasos encendidos de cada pista y del kit al tempo elegido.'],
@@ -150,6 +152,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["Estudios rítmicos", "Explora ciclos documentados y carga un patrón en el secuenciador de batería."],
     bioacousticPanel: ["Objetos bioacústicos", "Explora objetos sonoros procedurales, ajusta parámetros, escucha y exporta WAV."],
     mixerPanel: ["Mezclador y efectos", "Selecciona una pista, drum bus o master para ajustar niveles, procesamiento y orden de efectos."],
+    mixerMeter: ["Medidor master", "Muestra pico de muestra y RMS en dBFS. No mide true-peak según ITU."],
   },
   zh: {
     playBtn: ['播放', '启动音序器。所有音轨和鼓组中已点亮的步骤都会按当前速度播放。'], stopBtn: ['停止', '停止播放并结束仍在发声的音色，不会删除步骤。'], recBtn: ['录制输出', '录制主输出。如果音序器已停止，录音时会同时开始播放。'], bpm: ['速度（BPM）', '设置每分钟拍数。数字越大，序列播放越快。'], beatsPerBar: ['拍号分子', '设置每小节包含多少拍。'], beatUnit: ['拍号分母', '设置哪种音符代表一拍：4 代表四分音符，8 代表八分音符。'], swing: ['摇摆', '交替延后部分细分节拍以产生摇摆感。设为零时节拍均匀。'], master: ['主音量', '控制所有音轨合并后的整体输出音量。'],
@@ -173,6 +176,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["节奏研究", "查看有文献依据的节奏周期，并将模式载入鼓组音序器。"],
     bioacousticPanel: ["生物声学对象", "探索程序合成的声音对象，调整参数、试听并导出 WAV。"],
     mixerPanel: ["混音与效果", "选择音轨、鼓总线或主通道，调整电平、处理和效果顺序。"],
+    mixerMeter: ["主电平表", "以 dBFS 显示采样峰值和 RMS，不是 ITU true-peak 真峰值表。"],
   },
   ja: {
     playBtn: ['再生', 'シーケンサーを開始します。各トラックとドラムキットの点灯ステップが設定テンポで再生されます。'], stopBtn: ['停止', '再生を停止し、鳴っている音を終了します。ステップは消去されません。'], recBtn: ['出力を録音', 'マスター出力を録音します。停止中なら録音と同時に再生を開始します。'], bpm: ['テンポ（BPM）', '1分あたりの拍数を設定します。数値が大きいほど速く再生されます。'], beatsPerBar: ['拍子の分子', '1小節に含まれる拍数を設定します。'], beatUnit: ['拍子の分母', '1拍を表す音符を設定します。4は四分音符、8は八分音符です。'], swing: ['スウィング', '交互の細分音符を遅らせ、揺れを作ります。0では均等です。'], master: ['マスターレベル', 'すべてのトラックを合算した後の全体出力レベルを調整します。'],
@@ -196,6 +200,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["リズム研究", "資料に基づく周期を確認し、パターンをドラムシーケンサーに読み込みます。"],
     bioacousticPanel: ["生物音響オブジェクト", "手続き的な音オブジェクトを調整、試聴し、WAVで書き出します。"],
     mixerPanel: ["ミキサーとエフェクト", "トラック、ドラムバス、マスターを選び、レベル、処理、エフェクト順を調整します。"],
+    mixerMeter: ["マスターメーター", "サンプルピークと RMS を dBFS で表示します。ITU true-peak メーターではありません。"],
   },
   fr: {
     playBtn: ['Lecture', 'Démarre le séquenceur. Les pas allumés de chaque piste et du kit sont joués au tempo choisi.'], stopBtn: ['Arrêter', 'Arrête la lecture et termine les sons encore actifs. Les pas ne sont pas effacés.'], recBtn: ['Enregistrer la sortie', 'Enregistre la sortie master. Si le séquenceur est arrêté, la lecture démarre avec l’enregistrement.'], bpm: ['Tempo (BPM)', 'Définit la vitesse en battements par minute. Une valeur plus élevée accélère la séquence.'], beatsPerBar: ['Numérateur de mesure', 'Définit le nombre de temps dans chaque mesure.'], beatUnit: ['Dénominateur de mesure', 'Définit la valeur de note qui représente un temps : 4 pour une noire, 8 pour une croche, etc.'], swing: ['Swing', 'Retarde certaines subdivisions en alternance pour créer un balancement. À zéro, elles sont régulières.'], master: ['Niveau master', 'Contrôle le niveau de sortie de toute la composition après la somme des pistes.'],
@@ -220,6 +225,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["Études rythmiques", "Explorez des cycles documentés et chargez un motif dans le séquenceur de batterie."],
     bioacousticPanel: ["Objets bioacoustiques", "Explorez des objets sonores procéduraux, réglez leurs paramètres, écoutez et exportez en WAV."],
     mixerPanel: ["Mixeur et effets", "Sélectionnez une piste, un bus batterie ou le master pour régler niveaux, traitement et ordre des effets."],
+    mixerMeter: ["Vu-mètre master", "Affiche le pic d’échantillon et le RMS en dBFS. Ce n’est pas un vu-mètre true-peak ITU."],
   },
   it: {
     playBtn: ['Riproduci', 'Avvia il sequencer. I passi attivi di ogni traccia e del kit vengono riprodotti al tempo selezionato.'], stopBtn: ['Stop', 'Ferma la riproduzione e chiude le voci ancora in esecuzione. I passi non vengono cancellati.'], recBtn: ['Registra uscita', 'Registra l’uscita master. Se il sequencer è fermo, la riproduzione parte insieme alla registrazione.'], bpm: ['Tempo (BPM)', 'Imposta la velocità in battiti al minuto. Un numero maggiore rende la sequenza più veloce.'], beatsPerBar: ['Numeratore del metro', 'Imposta quanti battiti sono contenuti in ogni battuta.'], beatUnit: ['Denominatore del metro', 'Imposta quale valore di nota rappresenta un battito: 4 per semiminima, 8 per croma e così via.'], swing: ['Swing', 'Ritarda suddivisioni alternate per creare un andamento oscillante. A zero le suddivisioni sono regolari.'], master: ['Livello master', 'Controlla il livello di uscita dell’intera composizione dopo la somma delle tracce.'],
@@ -244,6 +250,7 @@ const HELP = Object.freeze({
     rhythmStudyPanel: ["Studi ritmici", "Esplora cicli documentati e carica un pattern nel sequencer del drum kit."],
     bioacousticPanel: ["Oggetti bioacustici", "Esplora oggetti sonori procedurali, regola i parametri, ascolta ed esporta WAV."],
     mixerPanel: ["Mixer ed effetti", "Seleziona una traccia, drum bus o master per regolare livelli, processing e ordine degli effetti."],
+    mixerMeter: ["Meter master", "Mostra picco di campione e RMS in dBFS. Non è un meter true-peak ITU."],
   },
 });
 
