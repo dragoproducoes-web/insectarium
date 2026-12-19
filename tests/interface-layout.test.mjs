@@ -43,7 +43,7 @@ test('each workspace panel can be inspected through Quick Help', () => {
     'workspaceSequence', 'workspaceSound', 'workspaceMixer',
     'presetPanel', 'soundBankPanel', 'drumKitPanel', 'matrixPanel', 'trackInspector',
     'sourceParameterPanel', 'kitPieceEditor', 'djeridungPanel', 'drumEditorPanel', 'rhythmStudyPanel',
-    'bioacousticPanel', 'mixerPanel'
+    'bioacousticPanel', 'mixerPanel', 'mixerMeter'
   ]) {
     assert.match(help, new RegExp(`\\b${id}: \\[(?:'|\\\")`), `missing contextual help: ${id}`);
   }
