@@ -125,6 +125,6 @@ test('Bioluminescent Canopy is the default, with Neon Night and Forest Classic a
 });
 
 test('backgrounding stops Djeridung but ordinary sequencer stop remains independent', () => {
-  assert.match(app, /audio\.stop\(\); audio\.stopDjeridung\(\);/);
+  assert.match(app, /audio\.stop\(\); stopContinuousGranularLayer\(\); audio\.stopDjeridung\(\);/);
   assert.match(audio, /djeridungEngine\?\.destroy\(\)/);
 });
