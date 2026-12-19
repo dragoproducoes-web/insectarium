@@ -173,7 +173,7 @@ export class DjeridungGenerator {
     const next = normalizeDjeridungSettings({ ...this.settings, ...(input || {}) });
     if (this.isPlaying && this.graph && !this.graph.stopping) { this.settings = next; this.#applySettings(next); return true; }
     if (this.graph) this.#cleanupGraph(this.graph);
-    this.settings = next; const graph = this.#createGraph(); this.graph = graph; this.isPlaying = true;
+    this.settings = next; const graph = this.#createGraph(); graph.fadeOut = next.fadeOut; this.graph = graph; this.isPlaying = true;
     const time = graph.startedAt; const baseFrequency = midiNoteToFrequency(next.note);
     for (const voice of graph.voices) {
       voice.oscillator.type = voice.name === 'fundamental' ? next.waveform : 'sine';
