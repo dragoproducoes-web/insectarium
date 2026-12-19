@@ -70,7 +70,7 @@ export class ContinuousGranularLayer {
     this.filter.type = 'lowpass';
     this.shaper = typeof context.createWaveShaper === 'function' ? context.createWaveShaper() : null;
     this.panner = typeof context.createStereoPanner === 'function' ? context.createStereoPanner() : null;
-    this.outputGain.gain.value = 1;
+    this.outputGain.gain.value = this.settings.level;
     this.filter.frequency.value = this.settings.toneHz;
     if (this.panner) this.panner.pan.value = this.settings.pan;
     if (this.shaper) {
@@ -101,6 +101,7 @@ export class ContinuousGranularLayer {
       if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(value, now, 0.025);
       else param.value = value;
     };
+    set(this.outputGain?.gain, this.settings.level);
     set(this.filter?.frequency, this.settings.toneHz);
     set(this.panner?.pan, this.settings.pan);
     if (this.shaper) this.shaper.curve = this.settings.harmonicDrive > 0 ? makeDriveCurve(this.settings.harmonicDrive) : null;
@@ -139,7 +140,7 @@ export class ContinuousGranularLayer {
     const jitter = (random() * 2 - 1) * this.settings.pitchJitter * this.settings.randomness;
     const rate = 2 ** (jitter / 12);
     const densityCompensation = Math.sqrt(Math.max(1, this.settings.density / 10));
-    const level = this.settings.level / densityCompensation;
+    const level = 1 / densityCompensation;
     const attack = Math.min(0.012, duration * 0.2);
     const releaseStart = Math.max(startAt + attack, startAt + duration * 0.68);
     source.playbackRate.setValueAtTime(rate, startAt);
@@ -177,7 +178,8 @@ export class ContinuousGranularLayer {
     if (this.outputGain?.gain) {
       this.outputGain.gain.cancelScheduledValues?.(now);
       if (fade > 0 && this.outputGain.gain.linearRampToValueAtTime) {
-        this.outputGain.gain.setValueAtTime(this.outputGain.gain.value || 1, now);
+        const currentLevel = Number.isFinite(this.outputGain.gain.value) ? this.outputGain.gain.value : 1;
+        this.outputGain.gain.setValueAtTime(currentLevel, now);
         this.outputGain.gain.linearRampToValueAtTime(0, now + fade);
       } else this.outputGain.gain.setValueAtTime?.(0, now);
     }
