@@ -12,6 +12,8 @@ class Param {
 class Node {
   constructor(type) { this.type = type; this.connections = []; this.disconnected = false; this.gain = new Param(1); this.frequency = new Param(350); this.Q = new Param(1); this.delayTime = new Param(0); this.threshold = new Param(-24); this.ratio = new Param(12); this.attack = new Param(.003); this.release = new Param(.25); this.knee = new Param(30); this.reduction = 0; this.pan = new Param(0); }
   connect(node) { this.connections.push(node); return node; }
+  start() { this.started = true; }
+  stop() { this.stopped = true; }
   disconnect() { this.disconnected = true; this.connections = []; }
 }
 class FakeContext {
