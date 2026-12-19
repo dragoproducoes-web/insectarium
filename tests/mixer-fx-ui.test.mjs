@@ -64,4 +64,5 @@ test('granular lab exposes independent continuous-layer transport and live depth
     assert.match(html,new RegExp('id="' + id + '"'));
   }
   assert.match(styles,/\.granular-layer-panel/);
+  assert.match(html,/data-i18n="granular\.layerTitle"/);
 });
