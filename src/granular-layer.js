@@ -117,7 +117,8 @@ export class ContinuousGranularLayer {
     let scheduled = 0;
     while (this.nextGrainTime < horizon && scheduled < 24) {
       this.#scheduleGrain(this.nextGrainTime);
-      this.nextGrainTime += hop;
+      const intervalJitter = (Math.max(0, Math.min(0.999999, Number(this.random()) || 0)) * 2 - 1) * 0.35 * this.settings.randomness;
+      this.nextGrainTime += hop * (1 + intervalJitter);
       scheduled += 1;
     }
     if (this.nextGrainTime < now) this.nextGrainTime = now + hop;
@@ -127,7 +128,9 @@ export class ContinuousGranularLayer {
     const source = this.context.createBufferSource();
     const gain = this.context.createGain();
     source.buffer = this.buffer;
-    const duration = Math.min(this.buffer.duration, this.settings.grainMs / 1000);
+    const baseDuration = Math.min(this.buffer.duration, this.settings.grainMs / 1000);
+    const durationVariation = 1 + (random() * 2 - 1) * 0.45 * this.settings.randomness;
+    const duration = Math.min(this.buffer.duration, Math.max(0.012, baseDuration * durationVariation));
     const maxOffset = Math.max(0, this.buffer.duration - duration - 0.002);
     const random = () => Math.max(0, Math.min(0.999999, Number(this.random()) || 0));
     const position = random();
@@ -145,17 +148,22 @@ export class ContinuousGranularLayer {
     gain.gain.setValueAtTime(Math.max(0.0001, level), releaseStart);
     gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
     source.connect(gain);
-    gain.connect(this.filter);
-    const entry = { source, gain };
+    const grainPanner = typeof this.context.createStereoPanner === 'function' ? this.context.createStereoPanner() : null;
+    if (grainPanner) {
+      grainPanner.pan.setValueAtTime((random() * 2 - 1) * 0.45 * this.settings.randomness, startAt);
+      gain.connect(grainPanner);
+      grainPanner.connect(this.filter);
+    } else gain.connect(this.filter);
+    const entry = { source, gain, panner: grainPanner };
     this.activeSources.add(entry);
     source.onended = () => {
       this.activeSources.delete(entry);
-      try { source.disconnect(); gain.disconnect(); } catch { /* already disconnected */ }
+      try { source.disconnect(); gain.disconnect(); grainPanner?.disconnect(); } catch { /* already disconnected */ }
     };
     try { source.start(startAt, offset, duration); }
     catch {
       this.activeSources.delete(entry);
-      try { source.disconnect(); gain.disconnect(); } catch { /* invalid grain */ }
+      try { source.disconnect(); gain.disconnect(); grainPanner?.disconnect(); } catch { /* invalid grain */ }
     }
   }
 
@@ -184,8 +192,8 @@ export class ContinuousGranularLayer {
     if (this.destroyed) return;
     this.stop(0);
     this.destroyed = true;
-    for (const { source, gain } of this.activeSources) {
-      try { source.stop(); source.disconnect(); gain.disconnect(); } catch { /* already stopped */ }
+    for (const { source, gain, panner } of this.activeSources) {
+      try { source.stop(); source.disconnect(); gain.disconnect(); panner?.disconnect(); } catch { /* already stopped */ }
     }
     this.activeSources.clear();
     for (const node of this.nodes) {
