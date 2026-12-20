@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPianoRollNote, normalizePianoRollNotes, isPitchCapableTrack, snapMidiToScale } from '../src/piano-roll.js';
+import { createPianoRollNote, normalizePianoRollNotes, isPitchCapableTrack, snapMidiToScale, constrainPianoRollNotesToScale } from '../src/piano-roll.js';
 
 test('normalizes valid MIDI notes and preserves independent durations and velocities', () => {
   const notes = normalizePianoRollNotes([
@@ -48,4 +48,32 @@ test('scale snapping follows project root and individual mode without changing e
   assert.equal(snapMidiToScale(61, { mode: 'tonal', root: 0, scaleId: 'major' }), 60);
   assert.equal(snapMidiToScale(63, { mode: 'tonal', root: 2, scaleId: 'natural-minor' }), 62);
   assert.equal(snapMidiToScale(61, { mode: 'atonal', method: 'serial', collectionId: 'chromatic' }), 61);
+});
+
+
+test('changing the selected scale immediately constrains existing notes without changing event timing', () => {
+  const notes = [
+    { id: 'lydian-fourth', midi: 65, start: 3, duration: 4, velocity: 0.6 },
+    { id: 'phrygian-second', midi: 66, start: 7, duration: 2, velocity: 0.9 },
+  ];
+  const lydian = constrainPianoRollNotesToScale(notes.slice(0, 1), { mode: 'tonal', root: 0, scaleId: 'lydian' });
+  const phrygian = constrainPianoRollNotesToScale(notes.slice(1), { mode: 'tonal', root: 4, scaleId: 'phrygian' });
+  assert.notEqual(lydian[0].midi % 12, 5, 'F natural must not remain in C Lydian');
+  assert.notEqual(phrygian[0].midi % 12, 6, 'F sharp must not remain in E Phrygian');
+  assert.deepEqual(
+    [lydian[0].id, lydian[0].start, lydian[0].duration, lydian[0].velocity],
+    ['lydian-fourth', 3, 4, 0.6],
+  );
+  assert.deepEqual(
+    [phrygian[0].id, phrygian[0].start, phrygian[0].duration, phrygian[0].velocity],
+    ['phrygian-second', 7, 2, 0.9],
+  );
+});
+
+test('atonal modal collections constrain notes while serial mode remains chromatic', () => {
+  const note = [{ id: 'n', midi: 61, start: 0, duration: 1, velocity: 0.8 }];
+  const collection = constrainPianoRollNotesToScale(note, { mode: 'atonal', method: 'modal', collectionId: 'major' });
+  const serial = constrainPianoRollNotesToScale(note, { mode: 'atonal', method: 'serial', collectionId: 'major' });
+  assert.notEqual(collection[0].midi, 61);
+  assert.equal(serial[0].midi, 61);
 });
