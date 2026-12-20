@@ -16,6 +16,7 @@ import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studi
 import { createI18nController } from './i18n.js';
 import { QuickHelpController } from './quick-help.js';
 import { createPianoRollEditor } from './piano-roll-ui.js';
+import { constrainPianoRollNotesToScale } from './piano-roll.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -105,7 +106,7 @@ const pianoRollUI = createPianoRollEditor({
     if (typeof enabled === 'boolean') track.pianoRollEnabled = enabled;
     if (typeof snapToScale === 'boolean') track.pianoRollSnapToScale = snapToScale;
     if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
-    else if (Array.isArray(notes)) track.pianoRollNotes = notes;
+    if (Array.isArray(notes)) track.pianoRollNotes = notes;
     audio.setSession(session);
     queueSave();
     pianoRollUI.render();
@@ -299,6 +300,16 @@ function syncPitchSettingsFromUI() {
   pitch.transposition = Number($('#serialTransposition').value);
   if (pitch.method === 'serial' && pitch.serialRow.length !== 12) pitch.serialRow = createSerialRow();
   updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
+  for (const track of session.tracks) {
+    if (track.pitch?.theorySource !== 'individual' && track.pianoRollSnapToScale !== false) {
+      track.pianoRollNotes = constrainPianoRollNotesToScale(track.pianoRollNotes || [], pitch);
+    }
+  }
+  if (session.djeridungPitch?.theorySource !== 'individual' && session.djeridungPianoRollSnapToScale !== false) {
+    session.djeridungPianoRollNotes = constrainPianoRollNotesToScale(session.djeridungPianoRollNotes || [], pitch);
+  }
+  audio.setSession(session);
+  pianoRollUI.render(); djeridungPianoRollUI.render();
 }
 
 function generateSelectedPitchSequence() {
