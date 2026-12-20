@@ -76,6 +76,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     }
     const layout = document.createElement('div');
     layout.className = 'piano-roll-layout';
+    layout.style.setProperty('--piano-rows', String(high - low + 1));
     layout.append(keyboard, grid);
     host.append(layout);
 
