@@ -148,6 +148,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
   panel.querySelector(`#${prefix}TheorySource`).addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
   panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
   panel.querySelector(`#${prefix}Root`).addEventListener('change', event => onChange(null, { root: Number(event.target.value) }));
+  panel.querySelector(`#${prefix}SnapToScale`).addEventListener('change', event => onChange(null, null, undefined, event.target.checked));
   const scaleSelect = panel.querySelector(`#${prefix}Scale`);
   if (!scaleSelect.options.length) {
     for (const item of SCALE_CATALOG) {
