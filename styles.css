@@ -1967,3 +1967,5 @@ body {
 .piano-roll-note-item input[type=number]{width:100%;min-width:0}
 .piano-roll-note-item strong{font-size:.75rem}
 @media(max-width:700px){.piano-roll-panel{padding:9px}.piano-roll-toolbar{gap:8px}.piano-roll-toolbar label{font-size:.65rem}.piano-roll-toolbar select{max-width:130px}.piano-roll-note-item{grid-template-columns:40px 52px 52px minmax(60px,1fr) 28px;gap:5px}}
+
+.piano-roll-row.out-of-scale .piano-roll-cell{opacity:.42}.piano-roll-row.in-scale .piano-roll-cell{opacity:1}
