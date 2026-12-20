@@ -141,14 +141,14 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
   });
 
   const panel = root.querySelector(`#${prefix}Panel`);
-  panel.querySelector('#pianoRollEnabled').addEventListener('change', event => {
+  panel.querySelector(`#${prefix}Enabled`).addEventListener('change', event => {
     const track = getTrack?.(); if (!track) return;
     track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || [], null, event.target.checked);
   });
-  panel.querySelector('#pianoRollTheorySource').addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
-  panel.querySelector('#pianoRollScale').addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
-  panel.querySelector('#pianoRollRoot').addEventListener('change', event => onChange(null, { root: Number(event.target.value) }));
-  const scaleSelect = panel.querySelector('#pianoRollScale');
+  panel.querySelector(`#${prefix}TheorySource`).addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
+  panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
+  panel.querySelector(`#${prefix}Root`).addEventListener('change', event => onChange(null, { root: Number(event.target.value) }));
+  const scaleSelect = panel.querySelector(`#${prefix}Scale`);
   if (!scaleSelect.options.length) {
     for (const item of SCALE_CATALOG) {
       const option = document.createElement('option'); option.value = item.id; option.textContent = item.name;
