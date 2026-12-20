@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPianoRollNote, normalizePianoRollNotes, isPitchCapableTrack } from '../src/piano-roll.js';
+import { createPianoRollNote, normalizePianoRollNotes, isPitchCapableTrack, snapMidiToScale } from '../src/piano-roll.js';
 
 test('normalizes valid MIDI notes and preserves independent durations and velocities', () => {
   const notes = normalizePianoRollNotes([
@@ -42,4 +42,10 @@ test('only sources with declared pitch capability expose piano roll', () => {
   assert.equal(isPitchCapableTrack({ engine: 'TONE', source: { type: 'drum', parameters: {} } }), false);
   assert.equal(isPitchCapableTrack({ engine: 'TONE', source: { type: 'drum', parameters: { pitch: 1 } } }), true);
   assert.equal(isPitchCapableTrack({ source: { type: 'bioacoustic', parameters: { frequency: 440 } } }), true);
+});
+
+test('scale snapping follows project root and individual mode without changing existing notes', () => {
+  assert.equal(snapMidiToScale(61, { mode: 'tonal', root: 0, scaleId: 'major' }), 60);
+  assert.equal(snapMidiToScale(61, { mode: 'tonal', root: 2, scaleId: 'natural-minor' }), 62);
+  assert.equal(snapMidiToScale(61, { mode: 'atonal', method: 'serial', collectionId: 'chromatic' }), 61);
 });
