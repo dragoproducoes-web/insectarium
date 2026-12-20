@@ -3,6 +3,7 @@ export const HARMONIC_PROFILES = ['Natural', 'Odd', 'Even', 'Bell', 'Formant', '
 export const MAX_TRACKS = 32;
 export const BEAT_UNITS = [2, 4, 8, 16];
 import { getScale, generatePitchOffsets } from './music-theory.js';
+import { normalizePianoRollNotes } from './piano-roll.js';
 import { createDefaultDrumKit, normalizeDrumKit } from './drum-kit.js';
 import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
 import { DRUM_FACTORY_PRESETS, DRUM_VOICES, normalizeDrumParameters } from './drums.js';
@@ -135,6 +136,7 @@ function normalizePitchSettings(pitchInput = {}) {
     ? input.serialRow.map(Number) : [];
   return {
     mode: pitchMode,
+    theorySource: input.theorySource === 'individual' ? 'individual' : 'global',
     root: Math.round(clamp(input.root ?? 0, 0, 11)),
     scaleId,
     octaveLow: Math.round(clamp(input.octaveLow ?? 3, 1, 7)),
@@ -170,6 +172,8 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
       ? String(input.engine || input.params?.engine || base.engine).toUpperCase() : base.engine,
     params,
     pitch,
+    pianoRollEnabled: Boolean(input.pianoRollEnabled),
+    pianoRollNotes: normalizePianoRollNotes(input.pianoRollNotes, stepCount),
     steps: Array.from({ length: stepCount }, (_, step) => Boolean(stepValues[step])),
     stepPitches: Array.from({ length: stepCount }, (_, step) => {
       const value = Number(stepPitches[step]);
@@ -250,25 +254,21 @@ export function normalizeSession(input) {
     return normalized;
   });
   const globalPitch = normalizePitchSettings(source.globalPitch ?? tracks[0]?.pitch ?? {});
-  const scale = getScale(globalPitch.mode === 'tonal' ? globalPitch.scaleId : globalPitch.method === 'serial' ? 'chromatic' : globalPitch.collectionId);
-  const allowedPitchClasses = new Set(scale.intervals.map(interval => {
-    const pitchClass = Math.round(interval + (globalPitch.mode === 'tonal' ? globalPitch.root : 0));
-    return ((pitchClass % 12) + 12) % 12;
-  }));
-  const lowOctave = Math.max(0, Math.min(7, globalPitch.octaveLow));
-  const highOctave = Math.max(lowOctave, Math.min(8, globalPitch.octaveHigh));
-  const allowedMidiNotes = [];
-  for (let octave = lowOctave; octave <= highOctave; octave += 1) {
-    for (const pitchClass of allowedPitchClasses) allowedMidiNotes.push((octave + 1) * 12 + pitchClass);
-  }
   for (const track of tracks) {
     const hasPitchControl = track.source?.type !== 'drum' || Object.hasOwn(track.source?.parameters || {}, 'pitch');
     if (!hasPitchControl) continue;
-    const generated = generatePitchOffsets(globalPitch, stepsPerLoop, Math.random);
-    if (globalPitch.mode === 'atonal' && globalPitch.method === 'serial') {
+    const effectivePitch = track.pitch.theorySource === 'individual' ? track.pitch : globalPitch;
+    const generated = generatePitchOffsets(effectivePitch, stepsPerLoop, Math.random);
+    if (effectivePitch.mode === 'atonal' && effectivePitch.method === 'serial') {
       track.stepPitches = generated;
       continue;
     }
+    const trackScale = getScale(effectivePitch.mode === 'tonal' ? effectivePitch.scaleId : effectivePitch.method === 'serial' ? 'chromatic' : effectivePitch.collectionId);
+    const allowedPitchClasses = new Set(trackScale.intervals.map(interval => ((Math.round(interval + (effectivePitch.mode === 'tonal' ? effectivePitch.root : 0)) % 12) + 12) % 12));
+    const lowOctave = Math.max(0, Math.min(7, effectivePitch.octaveLow));
+    const highOctave = Math.max(lowOctave, Math.min(8, effectivePitch.octaveHigh));
+    const allowedMidiNotes = [];
+    for (let octave = lowOctave; octave <= highOctave; octave += 1) for (const pitchClass of allowedPitchClasses) allowedMidiNotes.push((octave + 1) * 12 + pitchClass);
     track.stepPitches = Array.from({ length: stepsPerLoop }, (_, index) => {
       const current = track.stepPitches[index];
       if (!Number.isFinite(current)) return generated[index];
