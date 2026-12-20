@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPianoRollNote, normalizePianoRollNotes, isPitchCapableTrack } from '../src/piano-roll.js';
+
+test('normalizes valid MIDI notes and preserves independent durations and velocities', () => {
+  const notes = normalizePianoRollNotes([
+    { id: 'a', midi: 60, start: 0, duration: 4, velocity: 0.4 },
+    { id: 'b', midi: 64, start: 2, duration: 7, velocity: 1 },
+  ], 16);
+  assert.deepEqual(notes.map(({ id, midi, start, duration, velocity }) => ({ id, midi, start, duration, velocity })), [
+    { id: 'a', midi: 60, start: 0, duration: 4, velocity: 0.4 },
+    { id: 'b', midi: 64, start: 2, duration: 7, velocity: 1 },
+  ]);
+});
+
+test('rejects malformed notes and duplicate IDs without rejecting overlaps', () => {
+  const notes = normalizePianoRollNotes([
+    { id: 'same', midi: 60, start: 0, duration: 4 },
+    { id: 'same', midi: 64, start: 0, duration: 4 },
+    { id: 'bad-midi', midi: 128, start: 0, duration: 1 },
+    { id: 'bad-start', midi: 60, start: 16, duration: 1 },
+    { id: 'bad-duration', midi: 60, start: 0, duration: 17 },
+    null,
+  ], 16);
+  assert.deepEqual(notes.map(note => note.id), ['same']);
+});
+
+test('clamps note velocity and MIDI at note creation', () => {
+  assert.deepEqual(createPianoRollNote({ id: 'x', midi: 200, start: 0, duration: 1, velocity: 3 }), {
+    id: 'x', midi: 127, start: 0, duration: 1, velocity: 1,
+  });
+});
+
+test('empty and legacy note data normalize to an empty list', () => {
+  assert.deepEqual(normalizePianoRollNotes(undefined, 16), []);
+  assert.deepEqual(normalizePianoRollNotes('legacy', 16), []);
+});
+
+test('only sources with declared pitch capability expose piano roll', () => {
+  assert.equal(isPitchCapableTrack({ engine: 'TONE', source: { type: 'synth' } }), true);
+  assert.equal(isPitchCapableTrack({ engine: 'NOISE', source: { type: 'synth' } }), false);
+  assert.equal(isPitchCapableTrack({ engine: 'TONE', source: { type: 'drum', parameters: {} } }), false);
+  assert.equal(isPitchCapableTrack({ engine: 'TONE', source: { type: 'drum', parameters: { pitch: 1 } } }), true);
+  assert.equal(isPitchCapableTrack({ source: { type: 'bioacoustic', parameters: { frequency: 440 } } }), true);
+});
