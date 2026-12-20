@@ -676,6 +676,84 @@ function clearSequencer() {
   showToast(i18n.t('transport.cleared'));
 }
 
+async function resetAll() {
+  if (isRecording || audio.recording || audio.recordedFrames > 0 || isMicRecording || pendingMicCapture) {
+    showToast(i18n.t('transport.resetAllBusy'));
+    return false;
+  }
+  if (!confirm(i18n.t('transport.resetAllConfirm'))) return false;
+
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  stopMixerMeter();
+  audio.stop();
+  stopContinuousGranularLayer();
+  audio.stopDjeridung();
+  cancelDrumPreview();
+  bioacousticPreview.stop();
+
+  liveRandomizers.clear();
+  restartLiveRandomizerTimer();
+
+  session = createDefaultSession();
+  selectedTrack = 0;
+  selectedMixerChannel = `track:${session.tracks[0].id}`;
+  selectedDrumKitSlotId = 'kick';
+  selectedSoundBankId = 'biopunkprei';
+  selectedSoundPatchId = 'biopunkprei-chitin-pulse';
+  soundBankMacroValues = {};
+  activeSoundBankTarget = null;
+  selectedRhythmStudyId = RHYTHM_STUDIES[0].id;
+  drumEditorState = createDrumEditorState();
+  bioacousticState = { id: 'cricket-rail', parameters: createBioacousticParameters('cricket-rail') };
+  playingStep = -1;
+
+  $('#playBtn').classList.remove('is-playing');
+  $('#liveRate').value = '500';
+  $('#presetKindSelect').value = 'instrument';
+  $('#presetNameInput').value = '';
+  $('#savedPresetSelect').value = '';
+  $('#applyPresetBtn').disabled = true;
+  $('#duplicatePresetBtn').disabled = true;
+  $('#exportPresetBtn').disabled = true;
+  $('#drumPresetSelect').value = '';
+  $('#drumPresetName').value = 'Untitled Kick';
+  $('#drumLoadPresetBtn').disabled = true;
+  $('#drumKitPresetSelect').value = '';
+  $('#bioacousticDuration').value = '1.25';
+  $('#bioacousticDurationValue').textContent = '1.25 s';
+  $('#micRecordBtn').disabled = false;
+  $('#micStopBtn').disabled = true;
+  $('#micCancelBtn').disabled = true;
+  $('#micReviewActions').classList.add('hidden');
+  $('#micCaptureStatus').textContent = 'MICROPHONE READY';
+
+  audio.setSession(session);
+  djeridungUI.reset();
+  syncSessionControls();
+  setTab('voice');
+  await refreshDrumBrowser();
+  renderBioacousticLab();
+  renderSoundBankBrowser();
+  renderRhythmStudy();
+  updatePresetHelp();
+  renderMatrix();
+  renderDrumKitMatrix();
+  syncDrumKitMixer();
+  updateInspector();
+  updateLiveButtonStates();
+  paintPlayhead();
+  setStatus('ENGINE READY / 44.1 kHz · STEREO');
+
+  try {
+    await store.saveSession(session);
+    showToast(i18n.t('transport.resetAllDone'));
+  } catch (error) {
+    showToast(`${i18n.t('transport.resetAllSaveError')}: ${error.message}`);
+  }
+  return true;
+}
+
 function syncLoopBarsControl() {
   const select = $('#loopBars');
   if (!select) return;
@@ -1413,6 +1491,7 @@ function bindControls() {
   $('#recBtn').addEventListener('click', toggleRecording);
   $('#saveBtn').addEventListener('click', exportPattern);
   $('#clearSequencerBtn').addEventListener('click', clearSequencer);
+  $('#resetAllBtn').addEventListener('click', () => { resetAll().catch(error => showToast(`RESET ALL: ${error.message}`)); });
   $('#loadBtn').addEventListener('click', () => $('#patternFile').click());
   $('#patternFile').addEventListener('change', importPattern);
   $('#savePresetBtn').addEventListener('click', saveCurrentPreset);

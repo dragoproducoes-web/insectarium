@@ -163,6 +163,14 @@ export function createDjeridungControls({
     update();
   }
 
+  function reset() {
+    audio?.stopDjeridung?.();
+    element('djeridungFollowTheory').checked = false;
+    settings = normalizeDjeridungSettings(DJERIDUNG_DEFAULTS);
+    render();
+    return update();
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
@@ -201,6 +209,7 @@ export function createDjeridungControls({
     bind,
     render,
     randomize,
+    reset,
     setStatus,
     syncTheory() {
       if (!element('djeridungFollowTheory')?.checked) return settings;
