@@ -47,3 +47,44 @@ export function formatFxValue(value, format) {
   if (format === 'toggle') return value ? 'SYNC' : 'FREE';
   return String(value);
 }
+
+/**
+ * Resolve the mixer selector without conflating bus selection with the
+ * sequencer's currently active track.
+ */
+export function resolveMixerChannelSelection(channel, tracks) {
+  const value = String(channel ?? '');
+  if (value === 'drum' || value === 'master') {
+    return { kind: 'bus', channel: value };
+  }
+  const trackIndex = Array.isArray(tracks)
+    ? tracks.findIndex(track => `track:${track.id}` === value)
+    : -1;
+  if (trackIndex >= 0) {
+    return { kind: 'track', channel: value, trackIndex };
+  }
+  return { kind: 'invalid', channel: value };
+}
+
+/**
+ * Bind the mixer channel selector to the shared track-selection flow.
+ * Bus selection only changes the mixer target; it never selects a sequencer row.
+ */
+export function bindMixerChannelSelector(selectElement, getTracks, handlers = {}) {
+  if (!selectElement || typeof selectElement.addEventListener !== 'function' || typeof getTracks !== 'function') {
+    return () => {};
+  }
+  const callbacks = handlers && typeof handlers === 'object' ? handlers : {};
+  const handleChange = () => {
+    const selection = resolveMixerChannelSelection(selectElement.value, getTracks());
+    if (selection.kind === 'track') {
+      callbacks.onTrackSelect?.(selection.trackIndex, selection.channel);
+    } else if (selection.kind === 'bus') {
+      callbacks.onBusSelect?.(selection.channel);
+    } else {
+      callbacks.onInvalid?.(selection.channel);
+    }
+  };
+  selectElement.addEventListener('change', handleChange);
+  return () => selectElement.removeEventListener?.('change', handleChange);
+}

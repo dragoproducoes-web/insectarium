@@ -60,8 +60,8 @@ test('only two-dimensional matrices retain local horizontal scrolling', () => {
   assert.match(responsive, /\.app-shell\s*\{[^}]*overflow-x:\s*clip/s);
 });
 
-test('the v30 shell cache forces installed clients to fetch the updated interface', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v30/);
+test('the v31 shell cache forces installed clients to fetch the updated interface', () => {
+  assert.match(serviceWorker, /insectarium-iphone-v31/);
   assert.match(serviceWorker, /\.\/styles\.css/);
 });
 
