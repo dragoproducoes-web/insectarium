@@ -1,0 +1,139 @@
+import { SCALE_CATALOG, PITCH_CLASS_NAMES } from './music-theory.js';
+import { createPianoRollNote, isPitchCapableTrack } from './piano-roll.js';
+
+export function createPianoRollEditor({ root = document, getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
+  const host = root.querySelector('#pianoRollEditor');
+  if (!host) return { render() {} };
+
+  function render() {
+    const track = getTrack?.();
+    if (!track || !isPitchCapableTrack(track)) {
+      host.replaceChildren();
+      host.closest('#pianoRollPanel')?.classList.add('hidden');
+      return;
+    }
+    host.closest('#pianoRollPanel')?.classList.remove('hidden');
+    const count = Math.max(1, getStepCount?.() || 16);
+    const pitch = track.pitch?.theorySource === 'individual' ? track.pitch : getGlobalPitch?.() || track.pitch;
+    const notes = track.pianoRollNotes || [];
+    const panel = host.closest('#pianoRollPanel');
+    const enabled = panel.querySelector('#pianoRollEnabled');
+    const theory = panel.querySelector('#pianoRollTheorySource');
+    const scale = panel.querySelector('#pianoRollScale');
+    const rootNote = panel.querySelector('#pianoRollRoot');
+    enabled.checked = Boolean(track.pianoRollEnabled);
+    theory.value = track.pitch?.theorySource === 'individual' ? 'individual' : 'global';
+    scale.value = pitch.scaleId || 'major';
+    rootNote.value = String(pitch.root ?? 0);
+    scale.disabled = theory.value === 'global';
+    rootNote.disabled = theory.value === 'global';
+
+    host.replaceChildren();
+    const keyboard = document.createElement('div');
+    keyboard.className = 'piano-roll-keyboard';
+    const grid = document.createElement('div');
+    grid.className = 'piano-roll-grid';
+    grid.style.setProperty('--piano-steps', String(count));
+    const low = Math.max(24, Math.min(84, (pitch.octaveLow ?? 3) * 12));
+    const high = Math.min(108, Math.max(low + 12, ((pitch.octaveHigh ?? 5) + 1) * 12 - 1));
+    const black = new Set([1,3,6,8,10]);
+    for (let midi = high; midi >= low; midi -= 1) {
+      const row = document.createElement('div');
+      row.className = 'piano-roll-row';
+      row.dataset.midi = String(midi);
+      const key = document.createElement('span');
+      key.className = `piano-roll-key${black.has(midi % 12) ? ' black-key' : ''}`;
+      key.textContent = midi % 12 === 0 ? `C${Math.floor(midi / 12) - 1}` : PITCH_CLASS_NAMES[midi % 12];
+      keyboard.append(key);
+      for (let step = 0; step < count; step += 1) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `piano-roll-cell${black.has(midi % 12) ? ' black-note-row' : ''}`;
+        cell.dataset.midi = String(midi);
+        cell.dataset.step = String(step);
+        cell.setAttribute('aria-label', `MIDI ${midi}, passo ${step + 1}: adicionar nota`);
+        row.append(cell);
+      }
+      for (const note of notes.filter(item => item.midi === midi)) {
+        const block = document.createElement('button');
+        block.type = 'button';
+        block.className = 'piano-roll-note';
+        block.style.gridColumn = `${note.start + 1} / span ${Math.min(note.duration, count)}`;
+        block.dataset.noteId = note.id;
+        block.title = `MIDI ${midi} · passo ${note.start + 1} · duração ${note.duration}`;
+        block.textContent = note.duration > 1 ? String(note.duration) : '•';
+        row.append(block);
+      }
+      grid.append(row);
+    }
+    host.append(keyboard, grid);
+
+    const noteList = document.createElement('div');
+    noteList.className = 'piano-roll-note-list';
+    for (const note of notes) {
+      const item = document.createElement('div');
+      item.className = 'piano-roll-note-item';
+      const label = document.createElement('strong');
+      label.textContent = `${PITCH_CLASS_NAMES[note.midi % 12]}${Math.floor(note.midi / 12) - 1}`;
+      const start = document.createElement('input');
+      start.type = 'number'; start.min = '0'; start.max = String(count - 1); start.value = String(note.start);
+      start.setAttribute('aria-label', 'Início da nota');
+      start.addEventListener('change', () => update(note.id, { start: Math.max(0, Math.min(count - 1, Number(start.value) || 0)) }));
+      const duration = document.createElement('input');
+      duration.type = 'number'; duration.min = '1'; duration.max = String(count); duration.value = String(note.duration);
+      duration.setAttribute('aria-label', 'Duração da nota em passos');
+      duration.addEventListener('change', () => update(note.id, { duration: Math.max(1, Math.min(count, Number(duration.value) || 1)) }));
+      const velocity = document.createElement('input');
+      velocity.type = 'range'; velocity.min = '0'; velocity.max = '1'; velocity.step = '0.01'; velocity.value = String(note.velocity);
+      velocity.setAttribute('aria-label', 'Velocity');
+      velocity.addEventListener('change', () => update(note.id, { velocity: Number(velocity.value) }));
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'btn btn-quiet'; remove.textContent = '×'; remove.title = 'Excluir nota';
+      remove.addEventListener('click', () => onChange(notes.filter(item => item.id !== note.id)));
+      item.append(label, start, duration, velocity, remove);
+      noteList.append(item);
+    }
+    host.append(noteList);
+  }
+
+  function update(id, patch) {
+    const track = getTrack?.();
+    if (!track) return;
+    onChange((track.pianoRollNotes || []).map(note => note.id === id ? { ...note, ...patch } : note));
+  }
+
+  host.addEventListener('click', event => {
+    const noteButton = event.target.closest('[data-note-id]');
+    if (noteButton) {
+      const track = getTrack?.();
+      const notes = track?.pianoRollNotes || [];
+      onChange(notes.filter(note => note.id !== noteButton.dataset.noteId));
+      return;
+    }
+    const cell = event.target.closest('[data-midi][data-step]');
+    if (!cell) return;
+    const track = getTrack?.();
+    if (!track) return;
+    const midi = Number(cell.dataset.midi), start = Number(cell.dataset.step);
+    const notes = track.pianoRollNotes || [];
+    if (notes.some(note => note.midi === midi && note.start === start)) return;
+    onChange([...notes, createPianoRollNote({ midi, start, duration: 1, velocity: 0.8 })]);
+  });
+
+  const panel = host.closest('#pianoRollPanel');
+  panel.querySelector('#pianoRollEnabled').addEventListener('change', event => {
+    const track = getTrack?.(); if (!track) return;
+    track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || []);
+  });
+  panel.querySelector('#pianoRollTheorySource').addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
+  panel.querySelector('#pianoRollScale').addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
+  panel.querySelector('#pianoRollRoot').addEventListener('change', event => onChange(null, { root: Number(event.target.value) }));
+  const scaleSelect = panel.querySelector('#pianoRollScale');
+  if (!scaleSelect.options.length) {
+    for (const item of SCALE_CATALOG) {
+      const option = document.createElement('option'); option.value = item.id; option.textContent = item.name;
+      scaleSelect.append(option);
+    }
+  }
+  return { render };
+}
