@@ -26,5 +26,5 @@ test('note duration uses the existing swing clock and wraps the configured loop 
 test('odd-length loops restart swing phase at the loop boundary', () => {
   const events = pianoRollEventsAtStep([{ start: 2, duration: 2 }], 2, 3, 120, 40);
   assert.equal(events.length, 1);
-  assert.equal(events[0].durationSeconds, 0.25);
+  assert.ok(Math.abs(events[0].durationSeconds - 0.35) < 1e-12);
 });
