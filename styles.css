@@ -51,6 +51,8 @@ input[type=range] { width:100%; accent-color:var(--lime); height:15px; margin:0;
 .btn-rec.is-recording { background:var(--coral); border-color:var(--coral); color:#201713; animation:pulse 1.3s ease-in-out infinite; }
 .btn-quiet { color:var(--muted); background:#1c2921; }
 .btn-library { background:#20352d; border-color:#426453; color:var(--teal); }
+.btn-reset-all { color:var(--coral); background:#33231f; border-color:#754039; }
+.btn-reset-all:hover { background:#482823; border-color:var(--coral); }
 .btn-library b { background:#315344; color:#e8f4e9; padding:2px 5px; border-radius:4px; margin-left:3px; font-size:8px; }
 @keyframes pulse { 50% { box-shadow:0 0 0 4px rgba(241,138,112,.12); } }
 .matrix-panel { padding:15px 15px 11px; margin-bottom:13px; }
