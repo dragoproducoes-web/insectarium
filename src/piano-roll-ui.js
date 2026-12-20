@@ -1,4 +1,4 @@
-import { SCALE_CATALOG, PITCH_CLASS_NAMES } from './music-theory.js';
+import { SCALE_CATALOG, PITCH_CLASS_NAMES, getScale } from './music-theory.js';
 import { createPianoRollNote, isPitchCapableTrack } from './piano-roll.js';
 
 export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
@@ -21,10 +21,12 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     const theory = panel.querySelector(`#${prefix}TheorySource`);
     const scale = panel.querySelector(`#${prefix}Scale`);
     const rootNote = panel.querySelector(`#${prefix}Root`);
+    const snap = panel.querySelector(`#${prefix}SnapToScale`);
     enabled.checked = Boolean(track.pianoRollEnabled);
     theory.value = track.pitch?.theorySource === 'individual' ? 'individual' : 'global';
     scale.value = pitch.scaleId || 'major';
     rootNote.value = String(pitch.root ?? 0);
+    snap.checked = track.pianoRollSnapToScale !== false;
     scale.disabled = theory.value === 'global';
     rootNote.disabled = theory.value === 'global';
 
@@ -41,6 +43,10 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
       const row = document.createElement('div');
       row.className = 'piano-roll-row';
       row.dataset.midi = String(midi);
+      const selectedScale = getScale(pitch.mode === 'atonal' && pitch.method !== 'serial' ? pitch.collectionId : pitch.scaleId);
+      const pitchClass = ((midi % 12) - (pitch.mode === 'tonal' ? (pitch.root || 0) : 0) + 12) % 12;
+      if (selectedScale.intervals.some(interval => Math.round(interval) === pitchClass)) row.classList.add('in-scale');
+      else row.classList.add('out-of-scale');
       const key = document.createElement('span');
       key.className = `piano-roll-key${black.has(midi % 12) ? ' black-key' : ''}`;
       key.textContent = midi % 12 === 0 ? `C${Math.floor(midi / 12) - 1}` : PITCH_CLASS_NAMES[midi % 12];
@@ -119,9 +125,18 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     if (!cell) return;
     const track = getTrack?.();
     if (!track) return;
-    const midi = Number(cell.dataset.midi), start = Number(cell.dataset.step);
+    let midi = Number(cell.dataset.midi);
+    const start = Number(cell.dataset.step);
     const notes = track.pianoRollNotes || [];
     if (notes.some(note => note.midi === midi && note.start === start)) return;
+    if (track.pianoRollSnapToScale !== false) {
+      const pitch = track.pitch?.theorySource === 'individual' ? track.pitch : getGlobalPitch?.() || track.pitch;
+      const scale = getScale(pitch.mode === 'atonal' && pitch.method !== 'serial' ? pitch.collectionId : pitch.mode === 'atonal' ? 'chromatic' : pitch.scaleId);
+      const root = pitch.mode === 'tonal' ? Number(pitch.root) || 0 : 0;
+      const allowed = new Set(scale.intervals.map(interval => ((Math.round(interval) + root) % 12 + 12) % 12));
+      midi = Array.from({ length: 128 }, (_, value) => value).filter(value => allowed.has(value % 12))
+        .reduce((best, value) => Math.abs(value - Number(cell.dataset.midi)) < Math.abs(best - Number(cell.dataset.midi)) ? value : best, 60);
+    }
     onChange([...notes, createPianoRollNote({ midi, start, duration: 1, velocity: 0.8 })]);
   });
 
