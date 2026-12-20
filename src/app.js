@@ -100,9 +100,10 @@ const pianoRollUI = createPianoRollEditor({
   getTrack: () => session.tracks[selectedTrack],
   getStepCount: () => session.stepsPerLoop,
   getGlobalPitch: () => session.globalPitch,
-  onChange: (notes, pitchPatch = null, enabled = undefined) => {
+  onChange: (notes, pitchPatch = null, enabled = undefined, snapToScale = undefined) => {
     const track = session.tracks[selectedTrack];
     if (typeof enabled === 'boolean') track.pianoRollEnabled = enabled;
+    if (typeof snapToScale === 'boolean') track.pianoRollSnapToScale = snapToScale;
     if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
     else if (Array.isArray(notes)) track.pianoRollNotes = notes;
     audio.setSession(session);
@@ -119,13 +120,15 @@ const djeridungPianoRollUI = createPianoRollEditor({
     pitch: session.djeridungPitch,
     pianoRollEnabled: session.djeridungPianoRollEnabled,
     pianoRollNotes: session.djeridungPianoRollNotes,
+    pianoRollSnapToScale: session.djeridungPianoRollSnapToScale,
   }),
   getStepCount: () => session.stepsPerLoop,
   getGlobalPitch: () => session.globalPitch,
-  onChange: (notes, pitchPatch = null, enabled = undefined) => {
+  onChange: (notes, pitchPatch = null, enabled = undefined, snapToScale = undefined) => {
     if (pitchPatch) session.djeridungPitch = { ...session.djeridungPitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
     if (Array.isArray(notes)) session.djeridungPianoRollNotes = notes;
     if (typeof enabled === 'boolean') session.djeridungPianoRollEnabled = enabled;
+    if (typeof snapToScale === 'boolean') session.djeridungPianoRollSnapToScale = snapToScale;
     audio.setSession(session);
     queueSave();
     djeridungPianoRollUI.render();
