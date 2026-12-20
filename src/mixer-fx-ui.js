@@ -65,3 +65,26 @@ export function resolveMixerChannelSelection(channel, tracks) {
   }
   return { kind: 'invalid', channel: value };
 }
+
+/**
+ * Bind the mixer channel selector to the shared track-selection flow.
+ * Bus selection only changes the mixer target; it never selects a sequencer row.
+ */
+export function bindMixerChannelSelector(selectElement, getTracks, handlers = {}) {
+  if (!selectElement || typeof selectElement.addEventListener !== 'function' || typeof getTracks !== 'function') {
+    return () => {};
+  }
+  const callbacks = handlers && typeof handlers === 'object' ? handlers : {};
+  const handleChange = () => {
+    const selection = resolveMixerChannelSelection(selectElement.value, getTracks());
+    if (selection.kind === 'track') {
+      callbacks.onTrackSelect?.(selection.trackIndex, selection.channel);
+    } else if (selection.kind === 'bus') {
+      callbacks.onBusSelect?.(selection.channel);
+    } else {
+      callbacks.onInvalid?.(selection.channel);
+    }
+  };
+  selectElement.addEventListener('change', handleChange);
+  return () => selectElement.removeEventListener?.('change', handleChange);
+}
