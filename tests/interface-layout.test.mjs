@@ -91,7 +91,7 @@ test('global transport uses the final explicit responsive composition', () => {
 
 
 test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
-  assert.match(html, /href="styles\.css\?v=29"/);
+  assert.match(html, /href="styles\.css\?v=30"/);
   assert.match(sw, /insectarium-iphone-v30/);
-  assert.match(sw, /styles\.css\?v=29/);
+  assert.match(sw, /styles\.css\?v=30/);
 });
