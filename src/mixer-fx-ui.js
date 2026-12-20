@@ -47,3 +47,21 @@ export function formatFxValue(value, format) {
   if (format === 'toggle') return value ? 'SYNC' : 'FREE';
   return String(value);
 }
+
+/**
+ * Resolve the mixer selector without conflating bus selection with the
+ * sequencer's currently active track.
+ */
+export function resolveMixerChannelSelection(channel, tracks) {
+  const value = String(channel ?? '');
+  if (value === 'drum' || value === 'master') {
+    return { kind: 'bus', channel: value };
+  }
+  const trackIndex = Array.isArray(tracks)
+    ? tracks.findIndex(track => `track:${track.id}` === value)
+    : -1;
+  if (trackIndex >= 0) {
+    return { kind: 'track', channel: value, trackIndex };
+  }
+  return { kind: 'invalid', channel: value };
+}
