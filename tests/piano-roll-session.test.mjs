@@ -47,3 +47,26 @@ test('global theory remains the default for existing tracks', () => {
   assert.equal(session.tracks[0].pitch.theorySource, 'global');
   assert.ok(session.tracks[0].stepPitches.every(note => note === null || [7,9,11,0,2,4,6].includes(note % 12)));
 });
+
+test('dedicated Djeridung piano roll settings and notes survive session round trips', () => {
+  const session = normalizeSession({
+    djeridungPianoRollEnabled: true,
+    djeridungPianoRollSnapToScale: false,
+    djeridungPianoRollNotes: [{ id: 'drone-a', midi: 43, start: 3, duration: 12, velocity: 0.65 }],
+    djeridungPitch: { mode: 'tonal', root: 2, scaleId: 'natural-minor', theorySource: 'individual' },
+  });
+  assert.equal(session.djeridungPianoRollEnabled, true);
+  assert.equal(session.djeridungPianoRollSnapToScale, false);
+  assert.deepEqual(session.djeridungPianoRollNotes.map(note => [note.midi, note.start, note.duration]), [[43,3,12]]);
+  assert.equal(session.djeridungPitch.theorySource, 'individual');
+  assert.equal(session.djeridungPitch.scaleId, 'natural-minor');
+});
+
+test('track piano roll snap defaults on but preserves an explicit chromatic override', () => {
+  const session = normalizeSession({ tracks: [
+    { id: 'default-snap', engine: 'TONE' },
+    { id: 'chromatic', engine: 'TONE', pianoRollSnapToScale: false },
+  ] });
+  assert.equal(session.tracks[0].pianoRollSnapToScale, true);
+  assert.equal(session.tracks[1].pianoRollSnapToScale, false);
+});
