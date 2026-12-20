@@ -732,7 +732,7 @@ async function resetAll() {
   djeridungUI.reset();
   syncSessionControls();
   setTab('voice');
-  renderDrumEditor();
+  await refreshDrumBrowser();
   renderBioacousticLab();
   renderSoundBankBrowser();
   renderRhythmStudy();
