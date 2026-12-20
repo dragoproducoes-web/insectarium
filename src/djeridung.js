@@ -94,6 +94,7 @@ export class DjeridungGenerator {
     this.settings = normalizeDjeridungSettings();
     this.graph = null;
     this.isPlaying = false;
+    this.scheduledVoices = new Set();
   }
 
   #createGraph() {
@@ -195,6 +196,85 @@ export class DjeridungGenerator {
     return true;
   }
 
+  scheduleNote(midi, startTime, endTime, velocity = 0.8, input = this.settings) {
+    if (!this.context || !this.destination) throw new Error('Djeridung precisa de um contexto de áudio ativo.');
+    const start = Number(startTime), end = Number(endTime), note = Math.max(0, Math.min(127, Math.round(Number(midi))));
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new RangeError('Duração da nota DJERIDUNG inválida.');
+    const settings = normalizeDjeridungSettings(input || {});
+    const level = Math.max(0, Math.min(1, Number(velocity) || 0));
+    const context = this.context;
+    const base = midiNoteToFrequency(note);
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(settings.cutoff, context.sampleRate * 0.45), start);
+    filter.Q.setValueAtTime(settings.resonance, start);
+    const envelope = context.createGain();
+    const panner = context.createStereoPanner?.() || null;
+    filter.connect(envelope);
+    if (panner) { envelope.connect(panner); panner.connect(this.destination); }
+    else envelope.connect(this.destination);
+    const attack = Math.min(0.08, Math.max(0.003, settings.fadeIn * 0.08));
+    const release = Math.min(0.12, Math.max(0.025, settings.fadeOut * 0.08));
+    const peak = Math.min(0.8, settings.level * level);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.linearRampToValueAtTime(Math.max(0.0001, peak), Math.min(end, start + attack));
+    envelope.gain.setValueAtTime(Math.max(0.0001, peak), Math.max(start + attack, end - release));
+    envelope.gain.linearRampToValueAtTime(0.0001, end);
+    if (panner) panner.pan.setValueAtTime(settings.pan, start);
+    const partials = [
+      [1, 1, settings.waveform], [0.5, settings.subLevel, 'sine'],
+      [1.5, settings.fifthLevel, 'sine'], [2, settings.octaveLevel, 'sine'],
+      [3, settings.partial3Level, 'sine'], [4, settings.partial4Level, 'sine'],
+      [5, settings.partial5Level, 'sine'],
+    ];
+    const oscillators = partials.map(([ratio, gainValue, waveform]) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = waveform;
+      oscillator.frequency.setValueAtTime(Math.min(base * ratio, context.sampleRate * 0.45), start);
+      gain.gain.setValueAtTime(gainValue, start);
+      oscillator.connect(gain); gain.connect(filter);
+      oscillator.start(start); oscillator.stop(end + 0.015);
+      return { oscillator, gain };
+    });
+    const vibrato = context.createOscillator();
+    const vibratoGain = context.createGain();
+    vibrato.type = 'sine';
+    vibrato.frequency.setValueAtTime(settings.vibratoRate, start);
+    vibratoGain.gain.setValueAtTime(settings.vibratoDepth, start);
+    vibrato.connect(vibratoGain);
+    for (const item of oscillators) vibratoGain.connect(item.oscillator.detune);
+    vibrato.start(start); vibrato.stop(end + 0.015);
+    const voice = { oscillators, vibrato, vibratoGain, filter, envelope, panner, active: true };
+    this.scheduledVoices.add(voice);
+    let remaining = oscillators.length + 1;
+    const finish = () => {
+      remaining -= 1;
+      if (remaining > 0 || !voice.active) return;
+      voice.active = false;
+      this.scheduledVoices.delete(voice);
+      for (const node of [...oscillators.flatMap(item => [item.oscillator, item.gain]), vibrato, vibratoGain, filter, envelope, panner]) {
+        try { node?.disconnect?.(); } catch { /* already disconnected */ }
+      }
+    };
+    for (const item of oscillators) item.oscillator.onended = finish;
+    vibrato.onended = finish;
+    return voice;
+  }
+
+  stopScheduledNotes(when = this.context?.currentTime ?? 0) {
+    const time = Math.max(0, Number(when) || 0);
+    for (const voice of [...this.scheduledVoices]) {
+      if (!voice.active) continue;
+      voice.envelope.gain.cancelScheduledValues?.(time);
+      voice.envelope.gain.setValueAtTime?.(Math.max(0.0001, voice.envelope.gain.value || 0.1), time);
+      voice.envelope.gain.linearRampToValueAtTime?.(0.0001, time + 0.02);
+      for (const source of [...voice.oscillators.map(item => item.oscillator), voice.vibrato]) {
+        try { source.stop(time + 0.025); } catch { /* already stopped */ }
+      }
+    }
+  }
+
   update(input = {}) {
     this.settings = normalizeDjeridungSettings({ ...this.settings, ...(input || {}) });
     if (!this.isPlaying || !this.graph || this.graph.stopping) return false;
@@ -231,6 +311,7 @@ export class DjeridungGenerator {
   }
 
   destroy() {
+    this.stopScheduledNotes();
     if (this.isPlaying) this.stop();
     if (this.graph) this.#cleanupGraph(this.graph);
     this.isPlaying = false;
