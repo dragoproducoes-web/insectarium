@@ -58,7 +58,9 @@ export function createPianoRollEditor({ root = document, getTrack, getStepCount,
         const block = document.createElement('button');
         block.type = 'button';
         block.className = 'piano-roll-note';
-        block.style.gridColumn = `${note.start + 1} / span ${Math.min(note.duration, count)}`;
+        block.style.left = `calc(100% / ${count} * ${note.start})`;
+        block.style.width = `calc(100% / ${count} * ${Math.min(note.duration, count)})`;
+        block.style.position = 'absolute';
         block.dataset.noteId = note.id;
         block.title = `MIDI ${midi} · passo ${note.start + 1} · duração ${note.duration}`;
         block.textContent = note.duration > 1 ? String(note.duration) : '•';
@@ -66,7 +68,10 @@ export function createPianoRollEditor({ root = document, getTrack, getStepCount,
       }
       grid.append(row);
     }
-    host.append(keyboard, grid);
+    const layout = document.createElement('div');
+    layout.className = 'piano-roll-layout';
+    layout.append(keyboard, grid);
+    host.append(layout);
 
     const noteList = document.createElement('div');
     noteList.className = 'piano-roll-note-list';
