@@ -1,3 +1,5 @@
+import { getScale } from './music-theory.js';
+
 const clamp = (value, minimum, maximum, fallback) => {
   const number = Number(value);
   return Math.max(minimum, Math.min(maximum, Number.isFinite(number) ? number : fallback));
@@ -40,4 +42,22 @@ export function isPitchCapableTrack(track) {
   if (source.type === 'drum') return Object.hasOwn(source.parameters || {}, 'pitch');
   if (source.type === 'bioacoustic') return Object.hasOwn(source.parameters || {}, 'frequency');
   return ['PULSE', 'TONE', 'FM', 'ADD', 'SUB', 'GRANULAR'].includes(String(track.engine || '').toUpperCase());
+}
+
+export function snapMidiToScale(midi, pitch = {}) {
+  const target = Math.max(0, Math.min(127, Math.round(Number(midi) || 0)));
+  const scaleId = pitch.mode === 'atonal'
+    ? (pitch.method === 'serial' ? 'chromatic' : pitch.collectionId)
+    : pitch.scaleId;
+  const selected = getScale(scaleId || 'major');
+  const root = pitch.mode === 'tonal' ? Math.round(Number(pitch.root) || 0) : 0;
+  const allowed = new Set(selected.intervals.map(interval => ((Math.round(interval) + root) % 12 + 12) % 12));
+  let best = target;
+  let distance = Infinity;
+  for (let candidate = 0; candidate <= 127; candidate += 1) {
+    if (!allowed.has(candidate % 12)) continue;
+    const nextDistance = Math.abs(candidate - target);
+    if (nextDistance < distance) { best = candidate; distance = nextDistance; }
+  }
+  return best;
 }
