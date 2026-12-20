@@ -1963,9 +1963,9 @@ body {
 .piano-roll-cell.black-note-row{background:rgba(0,0,0,.16)}
  .piano-roll-note{z-index:2;top:0;bottom:0;border:1px solid rgba(180,240,220,.7);border-radius:4px;background:rgba(50,170,130,.8);color:#071b17;font-size:10px;min-width:0;padding:0 3px;touch-action:manipulation}
 .piano-roll-note-list{display:grid;gap:5px;margin-top:12px}
-.piano-roll-note-item{display:grid;grid-template-columns:52px 64px 64px minmax(80px,1fr) 32px;align-items:center;gap:8px}
+.piano-roll-note-item{display:grid;grid-template-columns:42px 54px 54px 54px minmax(70px,1fr) 32px;align-items:center;gap:8px}
 .piano-roll-note-item input[type=number]{width:100%;min-width:0}
 .piano-roll-note-item strong{font-size:.75rem}
-@media(max-width:700px){.piano-roll-panel{padding:9px}.piano-roll-toolbar{gap:8px}.piano-roll-toolbar label{font-size:.65rem}.piano-roll-toolbar select{max-width:130px}.piano-roll-note-item{grid-template-columns:40px 52px 52px minmax(60px,1fr) 28px;gap:5px}}
+@media(max-width:700px){.piano-roll-panel{padding:9px}.piano-roll-toolbar{gap:8px}.piano-roll-toolbar label{font-size:.65rem}.piano-roll-toolbar select{max-width:130px}.piano-roll-note-item{grid-template-columns:36px 46px 46px 46px minmax(54px,1fr) 28px;gap:5px}}
 
 .piano-roll-row.out-of-scale .piano-roll-cell{opacity:.42}.piano-roll-row.in-scale .piano-roll-cell{opacity:1}
