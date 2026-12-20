@@ -241,8 +241,8 @@ test('schedules independent polyphonic Djeridung notes without replacing the sus
   assert.equal(first.oscillators.length, 7);
   assert.equal(second.oscillators.length, 7);
   assert.ok(first.oscillators.every(item => item.oscillator.started === 1));
-  assert.ok(first.oscillators.every(item => item.oscillator.stopped[0] === 10.815));
-  assert.ok(second.oscillators.every(item => item.oscillator.stopped[0] === 11.215));
+  assert.ok(first.oscillators.every(item => Math.abs(item.oscillator.stopped[0] - 10.815) < 1e-9));
+  assert.ok(second.oscillators.every(item => Math.abs(item.oscillator.stopped[0] - 11.215) < 1e-9));
 });
 
 test('stops scheduled Djeridung notes independently from the manual pedal', () => {
