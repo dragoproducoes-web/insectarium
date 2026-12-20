@@ -1,5 +1,5 @@
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, getScale } from './music-theory.js';
-import { createPianoRollNote, isPitchCapableTrack, snapMidiToScale } from './piano-roll.js';
+import { createPianoRollNote, isPitchCapableTrack, snapMidiToScale, constrainPianoRollNotesToScale } from './piano-roll.js';
 
 export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
   const host = root.querySelector(`#${prefix}Editor`);
@@ -112,6 +112,20 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     host.append(noteList);
   }
 
+  function effectivePitch(track, patch = {}) {
+    const next = { ...(track?.pitch || {}), ...patch };
+    return next.theorySource === 'individual' ? next : getGlobalPitch?.() || next;
+  }
+
+  function applyPitchPatch(patch) {
+    const track = getTrack?.();
+    if (!track) return;
+    const notes = track.pianoRollSnapToScale !== false
+      ? constrainPianoRollNotesToScale(track.pianoRollNotes || [], effectivePitch(track, patch))
+      : track.pianoRollNotes || [];
+    onChange(notes, patch);
+  }
+
   function update(id, patch) {
     const track = getTrack?.();
     if (!track) return;
@@ -146,10 +160,17 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     const track = getTrack?.(); if (!track) return;
     track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || [], null, event.target.checked);
   });
-  panel.querySelector(`#${prefix}TheorySource`).addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
-  panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
-  panel.querySelector(`#${prefix}Root`).addEventListener('change', event => onChange(null, { root: Number(event.target.value) }));
-  panel.querySelector(`#${prefix}SnapToScale`).addEventListener('change', event => onChange(null, null, undefined, event.target.checked));
+  panel.querySelector(`#${prefix}TheorySource`).addEventListener('change', event => applyPitchPatch({ theorySource: event.target.value }));
+  panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => applyPitchPatch({ scaleId: event.target.value }));
+  panel.querySelector(`#${prefix}Root`).addEventListener('change', event => applyPitchPatch({ root: Number(event.target.value) }));
+  panel.querySelector(`#${prefix}SnapToScale`).addEventListener('change', event => {
+    const track = getTrack?.();
+    const enabled = event.target.checked;
+    const notes = enabled && track
+      ? constrainPianoRollNotesToScale(track.pianoRollNotes || [], effectivePitch(track))
+      : track?.pianoRollNotes || [];
+    onChange(notes, null, undefined, enabled);
+  });
   const scaleSelect = panel.querySelector(`#${prefix}Scale`);
   if (!scaleSelect.options.length) {
     for (const item of SCALE_CATALOG) {
