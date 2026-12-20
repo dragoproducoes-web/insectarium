@@ -548,6 +548,7 @@ export class InsectariumAudio {
     this.currentStep = -1;
     this.drumEngine?.stopAll(this.ctx?.currentTime ?? 0);
     this.bioacousticEngine?.stopAll(this.ctx?.currentTime ?? 0);
+    this.djeridungEngine?.stopScheduledNotes(this.ctx?.currentTime ?? 0);
     this.onStep(-1);
     this.onState(this.recording ? 'REC · SEQUENCER STOPPED' : 'ENGINE READY');
   }
@@ -584,6 +585,15 @@ export class InsectariumAudio {
       if (!track.steps[step]) continue;
       const pitch = track.stepPitches?.[step];
       this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null, step);
+    }
+    if (this.session.djeridungPianoRollEnabled) {
+      if (!this.djeridungEngine && this.ctx) this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
+      for (const note of this.session.djeridungPianoRollNotes || []) {
+        if (note.start !== step) continue;
+        let duration = 0;
+        for (let offset = 0; offset < note.duration; offset += 1) duration += stepDurationSeconds(step + offset, this.session.bpm, this.session.swing);
+        this.djeridungEngine?.scheduleNote(note.midi, when, when + duration, note.velocity);
+      }
     }
     const drumHits = (this.drumKit?.slots || []).filter(slot => slot.steps[step]);
     // If both hi-hat articulations share a step, open is scheduled first so closed wins the choke.
