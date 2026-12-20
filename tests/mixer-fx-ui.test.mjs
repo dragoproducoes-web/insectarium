@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue, resolveMixerChannelSelection } from '../src/mixer-fx-ui.js';
+import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue, resolveMixerChannelSelection, bindMixerChannelSelector } from '../src/mixer-fx-ui.js';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -35,6 +35,52 @@ test('mixer channel selection resolves track IDs and keeps buses separate from t
   assert.deepEqual(resolveMixerChannelSelection('track:missing', tracks), {
     kind: 'invalid', channel: 'track:missing'
   });
+});
+
+
+test('mixer selector change activates tracks but keeps the active track when choosing a bus', () => {
+  const tracks = [{ id: 'alpha' }, { id: 'beta' }, { id: 'gamma' }];
+  const selector = new EventTarget();
+  const state = { activeTrackIndex: 0, mixerChannel: 'track:alpha' };
+  const busChoices = [];
+  let invalidChanges = 0;
+
+  bindMixerChannelSelector(selector, () => tracks, {
+    onTrackSelect: index => {
+      state.activeTrackIndex = index;
+      state.mixerChannel = `track:${tracks[index].id}`;
+    },
+    onBusSelect: channel => {
+      state.mixerChannel = channel;
+      busChoices.push(channel);
+    },
+    onInvalid: () => {
+      invalidChanges += 1;
+      state.mixerChannel = `track:${tracks[state.activeTrackIndex].id}`;
+    }
+  });
+
+  selector.value = 'track:beta';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(state.activeTrackIndex, 1);
+  assert.equal(state.mixerChannel, 'track:beta');
+
+  selector.value = 'drum';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(state.activeTrackIndex, 1);
+  assert.equal(state.mixerChannel, 'drum');
+
+  selector.value = 'master';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(state.activeTrackIndex, 1);
+  assert.equal(state.mixerChannel, 'master');
+  assert.deepEqual(busChoices, ['drum', 'master']);
+
+  selector.value = 'track:missing';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(state.activeTrackIndex, 1);
+  assert.equal(state.mixerChannel, 'track:beta');
+  assert.equal(invalidChanges, 1);
 });
 
 test('frequency slider mapping is logarithmic and round-trips the audible range', () => {
