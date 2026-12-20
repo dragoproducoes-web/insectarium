@@ -31,14 +31,14 @@ test('individual theory is not overwritten by the project global scale', () => {
     globalPitch: { mode: 'tonal', root: 0, scaleId: 'major', octaveLow: 3, octaveHigh: 5 },
     tracks: [{
       id: 'individual', engine: 'TONE',
-      pitch: { mode: 'tonal', root: 2, scaleId: 'minor', octaveLow: 3, octaveHigh: 5, theorySource: 'individual' },
+      pitch: { mode: 'tonal', root: 2, scaleId: 'natural-minor', octaveLow: 3, octaveHigh: 5, theorySource: 'individual' },
       stepPitches: [62],
     }],
   });
   const track = session.tracks[0];
   assert.equal(track.pitch.theorySource, 'individual');
   assert.equal(track.pitch.root, 2);
-  assert.equal(track.pitch.scaleId, 'minor');
+  assert.equal(track.pitch.scaleId, 'natural-minor');
   assert.equal(track.stepPitches[0] % 12, 2);
 });
 
