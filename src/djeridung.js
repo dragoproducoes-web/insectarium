@@ -213,12 +213,13 @@ export class DjeridungGenerator {
     filter.connect(envelope);
     if (panner) { envelope.connect(panner); panner.connect(this.destination); }
     else envelope.connect(this.destination);
-    const attack = Math.min(0.08, Math.max(0.003, settings.fadeIn * 0.08));
-    const release = Math.min(0.12, Math.max(0.025, settings.fadeOut * 0.08));
+    const noteDuration = end - start;
+    const attack = Math.min(noteDuration * 0.25, 0.08, Math.max(0.003, settings.fadeIn * 0.08));
+    const release = Math.min(noteDuration * 0.25, 0.12, Math.max(0.003, settings.fadeOut * 0.08));
     const peak = Math.min(0.8, settings.level * level);
     envelope.gain.setValueAtTime(0.0001, start);
     envelope.gain.linearRampToValueAtTime(Math.max(0.0001, peak), Math.min(end, start + attack));
-    envelope.gain.setValueAtTime(Math.max(0.0001, peak), Math.max(start + attack, end - release));
+    envelope.gain.setValueAtTime(Math.max(0.0001, peak), Math.min(end, Math.max(start + attack, end - release)));
     envelope.gain.linearRampToValueAtTime(0.0001, end);
     if (panner) panner.pan.setValueAtTime(settings.pan, start);
     const partials = [
