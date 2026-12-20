@@ -86,6 +86,10 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
       item.className = 'piano-roll-note-item';
       const label = document.createElement('strong');
       label.textContent = `${PITCH_CLASS_NAMES[note.midi % 12]}${Math.floor(note.midi / 12) - 1}`;
+      const midi = document.createElement('input');
+      midi.type = 'number'; midi.min = '0'; midi.max = '127'; midi.value = String(note.midi);
+      midi.setAttribute('aria-label', 'Altura MIDI');
+      midi.addEventListener('change', () => update(note.id, { midi: Math.max(0, Math.min(127, Number(midi.value) || 0)) }));
       const start = document.createElement('input');
       start.type = 'number'; start.min = '0'; start.max = String(count - 1); start.value = String(note.start);
       start.setAttribute('aria-label', 'Início da nota');
@@ -101,7 +105,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
       const remove = document.createElement('button');
       remove.type = 'button'; remove.className = 'btn btn-quiet'; remove.textContent = '×'; remove.title = 'Excluir nota';
       remove.addEventListener('click', () => onChange(notes.filter(item => item.id !== note.id)));
-      item.append(label, start, duration, velocity, remove);
+      item.append(label, midi, start, duration, velocity, remove);
       noteList.append(item);
     }
     host.append(noteList);
