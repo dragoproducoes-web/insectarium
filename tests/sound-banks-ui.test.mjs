@@ -53,7 +53,7 @@ test('teaches the basic workflow near the bank controls', () => {
 });
 
 test('pre-caches the audio lane and bank interface modules and includes them in syntax checks', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v29/);
+  assert.match(serviceWorker, /insectarium-iphone-v30/);
   assert.match(serviceWorker, /\.\/src\/bioacoustic-audio\.js/);
   assert.match(serviceWorker, /\.\/src\/granular-layer\.js/);
   assert.match(packageJson.scripts.check, /src\/bioacoustic-audio\.js/);
