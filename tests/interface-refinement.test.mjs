@@ -61,7 +61,7 @@ test('only two-dimensional matrices retain local horizontal scrolling', () => {
 });
 
 test('the v31 shell cache forces installed clients to fetch the updated interface', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v31/);
+  assert.match(serviceWorker, /insectarium-iphone-v32/);
   assert.match(serviceWorker, /\.\/styles\.css/);
 });
 
