@@ -100,13 +100,35 @@ const pianoRollUI = createPianoRollEditor({
   getTrack: () => session.tracks[selectedTrack],
   getStepCount: () => session.stepsPerLoop,
   getGlobalPitch: () => session.globalPitch,
-  onChange: (notes, pitchPatch = null) => {
+  onChange: (notes, pitchPatch = null, enabled = undefined) => {
     const track = session.tracks[selectedTrack];
+    if (typeof enabled === 'boolean') track.pianoRollEnabled = enabled;
     if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
     else if (Array.isArray(notes)) track.pianoRollNotes = notes;
     audio.setSession(session);
     queueSave();
     pianoRollUI.render();
+  },
+});
+
+const djeridungPianoRollUI = createPianoRollEditor({
+  root: document,
+  prefix: 'djeridungPianoRoll',
+  getTrack: () => ({
+    id: 'djeridung-piano-roll', engine: 'TONE', source: { type: 'synth' },
+    pitch: session.djeridungPitch,
+    pianoRollEnabled: session.djeridungPianoRollEnabled,
+    pianoRollNotes: session.djeridungPianoRollNotes,
+  }),
+  getStepCount: () => session.stepsPerLoop,
+  getGlobalPitch: () => session.globalPitch,
+  onChange: (notes, pitchPatch = null, enabled = undefined) => {
+    if (pitchPatch) session.djeridungPitch = { ...session.djeridungPitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    if (Array.isArray(notes)) session.djeridungPianoRollNotes = notes;
+    if (typeof enabled === 'boolean') session.djeridungPianoRollEnabled = enabled;
+    audio.setSession(session);
+    queueSave();
+    djeridungPianoRollUI.render();
   },
 });
 
@@ -784,6 +806,7 @@ function renderMatrix() {
     host.append(row);
   });
   pianoRollUI.render();
+  djeridungPianoRollUI.render();
   paintPlayhead();
 }
 function paintPlayhead() {
