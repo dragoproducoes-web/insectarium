@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('main transport exposes RESET ALL separately from CLEAR and LOAD', async () => {
+  const html = await read('../index.html');
+  assert.match(html, /id="resetAllBtn"/);
+  assert.match(html, /data-i18n="transport\.resetAll"/);
+  assert.match(html, /id="clearSequencerBtn"/);
+  assert.match(html, /id="loadBtn"/);
+  assert.match(html, /aria-label="Reset all/);
+});
+
+test('RESET ALL is guarded, confirmed, and restores the canonical factory session', async () => {
+  const app = await read('../src/app.js');
+  const core = await read('../src/core.js');
+  const start = app.indexOf('async function resetAll()');
+  assert.notEqual(start, -1, 'resetAll() must exist');
+  const end = app.indexOf('\nfunction ', start + 10);
+  const body = app.slice(start, end < 0 ? app.length : end);
+
+  assert.match(app, /createDefaultSession/);
+  assert.match(body, /isRecording|isMicRecording|pendingMicCapture/);
+  assert.match(body, /confirm\(/);
+  assert.match(body, /createDefaultSession\(\)/);
+  assert.match(body, /audio\.stop\(/);
+  assert.match(body, /stopContinuousGranularLayer\(/);
+  assert.match(body, /audio\.stopDjeridung\(/);
+  assert.match(body, /cancelDrumPreview\(/);
+  assert.match(body, /bioacousticPreview\.stop\(/);
+  assert.match(body, /liveRandomizers\.clear\(/);
+  assert.match(body, /clearTimeout\(saveTimer\)/);
+  assert.match(body, /store\.saveSession\(session\)/);
+  assert.match(body, /djeridungUI\.reset\(/);
+  assert.match(body, /createDrumEditorState\(/);
+  assert.match(body, /createBioacousticParameters\(/);
+  assert.match(core, /export function createDefaultSession\(/);
+  assert.doesNotMatch(body, /deletePreset|deleteSample|deleteRecording|\.clear\(\).*samples/);
+});
+
+test('the capture guard and confirmation happen before any destructive reset side effects', async () => {
+  const app = await read('../src/app.js');
+  const start = app.indexOf('async function resetAll()');
+  const end = app.indexOf('\nfunction ', start + 10);
+  const body = app.slice(start, end < 0 ? app.length : end);
+  const guard = body.search(/isRecording|isMicRecording|pendingMicCapture/);
+  const confirmation = body.indexOf('confirm(');
+  const stop = body.indexOf('audio.stop(');
+  assert.ok(guard >= 0 && confirmation > guard && stop > confirmation);
+});
+
+test('CLEAR retains its existing narrow step-clearing behavior', async () => {
+  const app = await read('../src/app.js');
+  const start = app.indexOf('function clearSequencer()');
+  const end = app.indexOf('\nfunction ', start + 10);
+  const body = app.slice(start, end < 0 ? app.length : end);
+  assert.notEqual(start, -1);
+  assert.match(body, /track\.steps = Array\(session\.stepsPerBar\)\.fill\(false\)/);
+  assert.match(body, /track\.stepPitches = Array\(session\.stepsPerBar\)\.fill\(null\)/);
+  assert.doesNotMatch(body, /createDefaultSession|session =/);
+});
+
+test('RESET ALL is localized and uses a fresh PWA cache version', async () => {
+  const i18n = await read('../src/i18n.js');
+  const serviceWorker = await read('../sw.js');
+  assert.match(i18n, /'transport\.resetAll':/);
+  assert.match(i18n, /'transport\.resetAllConfirm':/);
+  assert.match(i18n, /'transport\.resetAllBusy':/);
+  assert.match(serviceWorker, /insectarium-iphone-v32/);
+});
