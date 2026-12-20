@@ -569,7 +569,19 @@ export class InsectariumAudio {
 
   #scheduleStep(step, when) {
     for (const track of this.session.tracks) {
-      if (!track.steps[step] || track.muted) continue;
+      if (track.muted) continue;
+      if (track.pianoRollEnabled) {
+        for (const note of track.pianoRollNotes || []) {
+          if (note.start !== step) continue;
+          let duration = 0;
+          for (let offset = 0; offset < note.duration; offset += 1) {
+            duration += stepDurationSeconds(step + offset, this.session.bpm, this.session.swing);
+          }
+          this.#triggerTrack(track, when, note.velocity, note.midi, step, duration);
+        }
+        continue;
+      }
+      if (!track.steps[step]) continue;
       const pitch = track.stepPitches?.[step];
       this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null, step);
     }
@@ -602,7 +614,7 @@ export class InsectariumAudio {
     return gain;
   }
 
-  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null, stepIndex = null) {
+  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null, stepIndex = null, durationOverride = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
     const liveTrackBus = this.trackBuses.get(String(track.id));
@@ -620,7 +632,7 @@ export class InsectariumAudio {
       this.bioacousticEngine?.schedule({ id: track.id, stepIndex, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
-    const duration = Math.max(0.045, Math.min(2.5, params.decay));
+    const duration = Number.isFinite(durationOverride) ? Math.max(0.02, Math.min(30, durationOverride)) : Math.max(0.045, Math.min(2.5, params.decay));
     const level = Math.min(0.85, (liveTrackBus ? 1 : params.velocity * track.volume) * velocityMultiplier);
     const voiceGain = this.ctx.createGain();
     const envelope = this.ctx.createGain();
