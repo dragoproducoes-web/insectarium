@@ -10,7 +10,7 @@ import { DRUM_FACTORY_PRESETS, DRUM_PARAMETER_RANGES, DRUM_VOICES } from './drum
 import { assignDrumPieceToKitSlot, createDrumKitMatrixRows, DRUM_FACTORY_KITS, kitFromPreset } from './drum-kit.js';
 import { BIOACOUSTIC_OBJECTS, BIOACOUSTIC_PARAMETER_RANGES, createBioacousticParameters, renderBioacousticObject, BioacousticPreview } from './bioacoustics.js';
 import { SOUND_BANKS, getSoundBank, getBankPatch, getPatchMacroDefaults, applyPatchMacros } from './sound-banks.js';
-import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue, resolveMixerChannelSelection } from './mixer-fx-ui.js';
+import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue, bindMixerChannelSelector } from './mixer-fx-ui.js';
 import { MicrophoneCapture } from './mic-capture.js';
 import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studies.js';
 import { createI18nController } from './i18n.js';
@@ -1001,14 +1001,13 @@ function applyMixerControl(input) {
 }
 
 function bindMixerControls() {
-  $('#mixerChannelSelect').addEventListener('change', () => {
-    const selection = resolveMixerChannelSelection($('#mixerChannelSelect').value, session.tracks);
-    if (selection.kind === 'track') {
-      selectTrack(selection.trackIndex);
-      return;
-    }
-    if (selection.kind === 'bus') selectedMixerChannel = selection.channel;
-    renderMixerPanel();
+  bindMixerChannelSelector($('#mixerChannelSelect'), () => session.tracks, {
+    onTrackSelect: selectTrack,
+    onBusSelect: channel => {
+      selectedMixerChannel = channel;
+      renderMixerPanel();
+    },
+    onInvalid: () => renderMixerPanel(),
   });
   $('#fxModuleGrid').addEventListener('input', event => { if (event.target.matches('[data-fx-path]')) applyMixerControl(event.target); });
   $('#fxModuleGrid').addEventListener('change', event => { if (event.target.matches('[data-fx-enabled], [data-fx-path][type=checkbox], select[data-fx-path]')) applyMixerControl(event.target); });
