@@ -15,6 +15,7 @@ import { MicrophoneCapture } from './mic-capture.js';
 import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studies.js';
 import { createI18nController } from './i18n.js';
 import { QuickHelpController } from './quick-help.js';
+import { createPianoRollEditor } from './piano-roll-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -92,6 +93,21 @@ const djeridungUI = createDjeridungControls({
   midiNoteToFrequency,
   constrainFrequencyToGlobalPitch,
   showToast,
+});
+
+const pianoRollUI = createPianoRollEditor({
+  root: document,
+  getTrack: () => session.tracks[selectedTrack],
+  getStepCount: () => session.stepsPerLoop,
+  getGlobalPitch: () => session.globalPitch,
+  onChange: (notes, pitchPatch = null) => {
+    const track = session.tracks[selectedTrack];
+    if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    else if (Array.isArray(notes)) track.pianoRollNotes = notes;
+    audio.setSession(session);
+    queueSave();
+    pianoRollUI.render();
+  },
 });
 
 const PARAMETERS = {
@@ -767,6 +783,7 @@ function renderMatrix() {
     });
     host.append(row);
   });
+  pianoRollUI.render();
   paintPlayhead();
 }
 function paintPlayhead() {
