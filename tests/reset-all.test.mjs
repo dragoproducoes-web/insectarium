@@ -18,8 +18,9 @@ test('RESET ALL is guarded, confirmed, and restores the canonical factory sessio
   const core = await read('../src/core.js');
   const start = app.indexOf('async function resetAll()');
   assert.notEqual(start, -1, 'resetAll() must exist');
-  const end = app.indexOf('\nfunction ', start + 10);
-  const body = app.slice(start, end < 0 ? app.length : end);
+  const tail = app.slice(start + 10);
+  const nextFunction = tail.search(/\n(?:async )?function /);
+  const body = app.slice(start, nextFunction < 0 ? app.length : start + 10 + nextFunction);
 
   assert.match(app, /createDefaultSession/);
   assert.match(body, /isRecording|isMicRecording|pendingMicCapture/);
@@ -43,8 +44,9 @@ test('RESET ALL is guarded, confirmed, and restores the canonical factory sessio
 test('the capture guard and confirmation happen before any destructive reset side effects', async () => {
   const app = await read('../src/app.js');
   const start = app.indexOf('async function resetAll()');
-  const end = app.indexOf('\nfunction ', start + 10);
-  const body = app.slice(start, end < 0 ? app.length : end);
+  const tail = app.slice(start + 10);
+  const nextFunction = tail.search(/\n(?:async )?function /);
+  const body = app.slice(start, nextFunction < 0 ? app.length : start + 10 + nextFunction);
   const guard = body.search(/isRecording|isMicRecording|pendingMicCapture/);
   const confirmation = body.indexOf('confirm(');
   const stop = body.indexOf('audio.stop(');
@@ -54,8 +56,9 @@ test('the capture guard and confirmation happen before any destructive reset sid
 test('CLEAR retains its existing narrow step-clearing behavior', async () => {
   const app = await read('../src/app.js');
   const start = app.indexOf('function clearSequencer()');
-  const end = app.indexOf('\nfunction ', start + 10);
-  const body = app.slice(start, end < 0 ? app.length : end);
+  const tail = app.slice(start + 10);
+  const nextFunction = tail.search(/\n(?:async )?function /);
+  const body = app.slice(start, nextFunction < 0 ? app.length : start + 10 + nextFunction);
   assert.notEqual(start, -1);
   assert.match(body, /track\.steps = Array\(session\.stepsPerBar\)\.fill\(false\)/);
   assert.match(body, /track\.stepPitches = Array\(session\.stepsPerBar\)\.fill\(null\)/);
