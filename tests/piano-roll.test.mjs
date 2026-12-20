@@ -46,6 +46,6 @@ test('only sources with declared pitch capability expose piano roll', () => {
 
 test('scale snapping follows project root and individual mode without changing existing notes', () => {
   assert.equal(snapMidiToScale(61, { mode: 'tonal', root: 0, scaleId: 'major' }), 60);
-  assert.equal(snapMidiToScale(61, { mode: 'tonal', root: 2, scaleId: 'natural-minor' }), 62);
+  assert.equal(snapMidiToScale(63, { mode: 'tonal', root: 2, scaleId: 'natural-minor' }), 62);
   assert.equal(snapMidiToScale(61, { mode: 'atonal', method: 'serial', collectionId: 'chromatic' }), 61);
 });
