@@ -749,7 +749,7 @@ async function resetAll() {
     await store.saveSession(session);
     showToast(i18n.t('transport.resetAllDone'));
   } catch (error) {
-    showToast(`RESET ALL · NÃO FOI POSSÍVEL SALVAR A SESSÃO: ${error.message}`);
+    showToast(`${i18n.t('transport.resetAllSaveError')}: ${error.message}`);
   }
   return true;
 }
