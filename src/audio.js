@@ -7,6 +7,7 @@ import { ContinuousGranularLayer } from './granular-layer.js';
 import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
+import { pianoRollEventsAtStep } from './piano-roll-scheduler.js';
 
 const isAppleMobileAudioHost = () => /iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent || '') || (globalThis.navigator?.platform === 'MacIntel' && (globalThis.navigator?.maxTouchPoints || 0) > 1);
 
@@ -572,13 +573,9 @@ export class InsectariumAudio {
     for (const track of this.session.tracks) {
       if (track.muted) continue;
       if (track.pianoRollEnabled) {
-        for (const note of track.pianoRollNotes || []) {
-          if (note.start !== step) continue;
-          let duration = 0;
-          for (let offset = 0; offset < note.duration; offset += 1) {
-            duration += stepDurationSeconds(step + offset, this.session.bpm, this.session.swing);
-          }
-          this.#triggerTrack(track, when, note.velocity, note.midi, step, duration);
+        for (const event of pianoRollEventsAtStep(track.pianoRollNotes, step, this.session.stepsPerLoop, this.session.bpm, this.session.swing)) {
+          const { note, durationSeconds } = event;
+          this.#triggerTrack(track, when, note.velocity, note.midi, step, durationSeconds);
         }
         continue;
       }
@@ -588,11 +585,9 @@ export class InsectariumAudio {
     }
     if (this.session.djeridungPianoRollEnabled) {
       if (!this.djeridungEngine && this.ctx) this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
-      for (const note of this.session.djeridungPianoRollNotes || []) {
-        if (note.start !== step) continue;
-        let duration = 0;
-        for (let offset = 0; offset < note.duration; offset += 1) duration += stepDurationSeconds(step + offset, this.session.bpm, this.session.swing);
-        this.djeridungEngine?.scheduleNote(note.midi, when, when + duration, note.velocity);
+      for (const event of pianoRollEventsAtStep(this.session.djeridungPianoRollNotes, step, this.session.stepsPerLoop, this.session.bpm, this.session.swing)) {
+        const { note, durationSeconds } = event;
+        this.djeridungEngine?.scheduleNote(note.midi, when, when + durationSeconds, note.velocity);
       }
     }
     const drumHits = (this.drumKit?.slots || []).filter(slot => slot.steps[step]);
