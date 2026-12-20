@@ -677,7 +677,7 @@ function clearSequencer() {
 }
 
 async function resetAll() {
-  if (isRecording || audio.recording || isMicRecording || pendingMicCapture) {
+  if (isRecording || audio.recording || audio.recordedFrames > 0 || isMicRecording || pendingMicCapture) {
     showToast(i18n.t('transport.resetAllBusy'));
     return false;
   }
@@ -722,6 +722,11 @@ async function resetAll() {
   $('#drumKitPresetSelect').value = '';
   $('#bioacousticDuration').value = '1.25';
   $('#bioacousticDurationValue').textContent = '1.25 s';
+  $('#micRecordBtn').disabled = false;
+  $('#micStopBtn').disabled = true;
+  $('#micCancelBtn').disabled = true;
+  $('#micReviewActions').classList.add('hidden');
+  $('#micCaptureStatus').textContent = 'MICROPHONE READY';
 
   audio.setSession(session);
   djeridungUI.reset();
