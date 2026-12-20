@@ -1,26 +1,26 @@
 import { SCALE_CATALOG, PITCH_CLASS_NAMES } from './music-theory.js';
 import { createPianoRollNote, isPitchCapableTrack } from './piano-roll.js';
 
-export function createPianoRollEditor({ root = document, getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
-  const host = root.querySelector('#pianoRollEditor');
+export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
+  const host = root.querySelector(`#${prefix}Editor`);
   if (!host) return { render() {} };
 
   function render() {
     const track = getTrack?.();
     if (!track || !isPitchCapableTrack(track)) {
       host.replaceChildren();
-      host.closest('#pianoRollPanel')?.classList.add('hidden');
+      root.querySelector(`#${prefix}Panel`)?.classList.add('hidden');
       return;
     }
-    host.closest('#pianoRollPanel')?.classList.remove('hidden');
+    root.querySelector(`#${prefix}Panel`)?.classList.remove('hidden');
     const count = Math.max(1, getStepCount?.() || 16);
     const pitch = track.pitch?.theorySource === 'individual' ? track.pitch : getGlobalPitch?.() || track.pitch;
     const notes = track.pianoRollNotes || [];
-    const panel = host.closest('#pianoRollPanel');
-    const enabled = panel.querySelector('#pianoRollEnabled');
-    const theory = panel.querySelector('#pianoRollTheorySource');
-    const scale = panel.querySelector('#pianoRollScale');
-    const rootNote = panel.querySelector('#pianoRollRoot');
+    const panel = root.querySelector(`#${prefix}Panel`);
+    const enabled = panel.querySelector(`#${prefix}Enabled`);
+    const theory = panel.querySelector(`#${prefix}TheorySource`);
+    const scale = panel.querySelector(`#${prefix}Scale`);
+    const rootNote = panel.querySelector(`#${prefix}Root`);
     enabled.checked = Boolean(track.pianoRollEnabled);
     theory.value = track.pitch?.theorySource === 'individual' ? 'individual' : 'global';
     scale.value = pitch.scaleId || 'major';
@@ -125,10 +125,10 @@ export function createPianoRollEditor({ root = document, getTrack, getStepCount,
     onChange([...notes, createPianoRollNote({ midi, start, duration: 1, velocity: 0.8 })]);
   });
 
-  const panel = host.closest('#pianoRollPanel');
+  const panel = root.querySelector(`#${prefix}Panel`);
   panel.querySelector('#pianoRollEnabled').addEventListener('change', event => {
     const track = getTrack?.(); if (!track) return;
-    track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || []);
+    track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || [], null, event.target.checked);
   });
   panel.querySelector('#pianoRollTheorySource').addEventListener('change', event => onChange(null, { theorySource: event.target.value }));
   panel.querySelector('#pianoRollScale').addEventListener('change', event => onChange(null, { scaleId: event.target.value }));
