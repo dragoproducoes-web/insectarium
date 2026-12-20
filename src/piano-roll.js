@@ -1,0 +1,43 @@
+const clamp = (value, minimum, maximum, fallback) => {
+  const number = Number(value);
+  return Math.max(minimum, Math.min(maximum, Number.isFinite(number) ? number : fallback));
+};
+
+export function createPianoRollNote({ id, midi, start, duration, velocity = 0.8 } = {}) {
+  return {
+    id: String(id || globalThis.crypto?.randomUUID?.() || `note-${Date.now()}-${Math.random().toString(16).slice(2)}`),
+    midi: Math.round(clamp(midi, 0, 127, 60)),
+    start: Math.max(0, Math.trunc(Number(start) || 0)),
+    duration: Math.max(1, Math.trunc(Number(duration) || 1)),
+    velocity: clamp(velocity, 0, 1, 0.8),
+  };
+}
+
+export function normalizePianoRollNotes(notes, stepCount = 16) {
+  const count = Math.max(1, Math.min(128, Math.trunc(Number(stepCount) || 16)));
+  if (!Array.isArray(notes)) return [];
+  const ids = new Set();
+  const result = [];
+  for (const candidate of notes) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const midi = Number(candidate.midi);
+    const start = Number(candidate.start);
+    const duration = Number(candidate.duration);
+    if (!Number.isInteger(midi) || midi < 0 || midi > 127
+      || !Number.isInteger(start) || start < 0 || start >= count
+      || !Number.isInteger(duration) || duration < 1 || duration > count) continue;
+    const note = createPianoRollNote(candidate);
+    if (ids.has(note.id)) continue;
+    ids.add(note.id);
+    result.push(note);
+  }
+  return result;
+}
+
+export function isPitchCapableTrack(track) {
+  if (!track || typeof track !== 'object') return false;
+  const source = track.source || { type: 'synth' };
+  if (source.type === 'drum') return Object.hasOwn(source.parameters || {}, 'pitch');
+  if (source.type === 'bioacoustic') return Object.hasOwn(source.parameters || {}, 'frequency');
+  return ['PULSE', 'TONE', 'FM', 'ADD', 'SUB', 'GRANULAR'].includes(String(track.engine || '').toUpperCase());
+}
