@@ -23,7 +23,7 @@ test('shared editor scopes every control lookup to its instance prefix', async (
 
 test('offline app shell precaches the new piano roll modules and uses a fresh cache version', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /insectarium-iphone-v29/);
+  assert.match(sw, /insectarium-iphone-v30/);
   for (const path of ['piano-roll.js', 'piano-roll-ui.js', 'piano-roll-scheduler.js']) assert.ok(sw.includes(path));
   assert.match(sw, /styles\.css\?v=29/);
 });
