@@ -61,3 +61,12 @@ export function snapMidiToScale(midi, pitch = {}) {
   }
   return best;
 }
+
+
+export function constrainPianoRollNotesToScale(notes, pitch = {}) {
+  if (!Array.isArray(notes)) return [];
+  return notes.map(note => ({
+    ...note,
+    midi: snapMidiToScale(note.midi, pitch),
+  }));
+}
