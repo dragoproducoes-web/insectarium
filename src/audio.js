@@ -628,12 +628,14 @@ export class InsectariumAudio {
     if (source.type === 'drum') {
       const drumParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote) && Object.hasOwn(drumParameters, 'pitch')) drumParameters.pitch = midiNoteToFrequency(midiNote);
+      if (Number.isFinite(durationOverride) && Object.hasOwn(drumParameters, 'decay')) drumParameters.decay = Math.max(0.04, Math.min(2.5, durationOverride));
       this.drumEngine?.schedule({ id: track.id, trackId: track.id, stepIndex, voice: source.voice, parameters: drumParameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
       const bioParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote)) bioParameters.frequency = midiNoteToFrequency(midiNote);
+      if (Number.isFinite(durationOverride)) bioParameters.decay = Math.max(0.04, Math.min(2.5, durationOverride / 1.2));
       this.bioacousticEngine?.schedule({ id: track.id, stepIndex, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
