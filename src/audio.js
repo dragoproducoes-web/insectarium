@@ -7,6 +7,7 @@ import { ContinuousGranularLayer } from './granular-layer.js';
 import { createDefaultFxStrip } from './mixer-fx.js';
 import { createFxStrip } from './mixer-fx-audio.js';
 import { analyzePeak, advancePeakHold } from './peak-meter.js';
+import { pianoRollEventsAtStep } from './piano-roll-scheduler.js';
 
 const isAppleMobileAudioHost = () => /iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent || '') || (globalThis.navigator?.platform === 'MacIntel' && (globalThis.navigator?.maxTouchPoints || 0) > 1);
 
@@ -548,6 +549,7 @@ export class InsectariumAudio {
     this.currentStep = -1;
     this.drumEngine?.stopAll(this.ctx?.currentTime ?? 0);
     this.bioacousticEngine?.stopAll(this.ctx?.currentTime ?? 0);
+    this.djeridungEngine?.stopScheduledNotes(this.ctx?.currentTime ?? 0);
     this.onStep(-1);
     this.onState(this.recording ? 'REC · SEQUENCER STOPPED' : 'ENGINE READY');
   }
@@ -569,9 +571,24 @@ export class InsectariumAudio {
 
   #scheduleStep(step, when) {
     for (const track of this.session.tracks) {
-      if (!track.steps[step] || track.muted) continue;
+      if (track.muted) continue;
+      if (track.pianoRollEnabled) {
+        for (const event of pianoRollEventsAtStep(track.pianoRollNotes, step, this.session.stepsPerLoop, this.session.bpm, this.session.swing)) {
+          const { note, durationSeconds } = event;
+          this.#triggerTrack(track, when, note.velocity, note.midi, step, durationSeconds);
+        }
+        continue;
+      }
+      if (!track.steps[step]) continue;
       const pitch = track.stepPitches?.[step];
       this.#triggerTrack(track, when, 1, Number.isFinite(pitch) ? pitch : null, step);
+    }
+    if (this.session.djeridungPianoRollEnabled) {
+      if (!this.djeridungEngine && this.ctx) this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
+      for (const event of pianoRollEventsAtStep(this.session.djeridungPianoRollNotes, step, this.session.stepsPerLoop, this.session.bpm, this.session.swing)) {
+        const { note, durationSeconds } = event;
+        this.djeridungEngine?.scheduleNote(note.midi, when, when + durationSeconds, note.velocity);
+      }
     }
     const drumHits = (this.drumKit?.slots || []).filter(slot => slot.steps[step]);
     // If both hi-hat articulations share a step, open is scheduled first so closed wins the choke.
@@ -602,7 +619,7 @@ export class InsectariumAudio {
     return gain;
   }
 
-  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null, stepIndex = null) {
+  #triggerTrack(track, when, velocityMultiplier = 1, midiNote = null, stepIndex = null, durationOverride = null) {
     const params = track.params;
     const source = track.source || { type: 'synth', bankId: null };
     const liveTrackBus = this.trackBuses.get(String(track.id));
@@ -611,16 +628,18 @@ export class InsectariumAudio {
     if (source.type === 'drum') {
       const drumParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote) && Object.hasOwn(drumParameters, 'pitch')) drumParameters.pitch = midiNoteToFrequency(midiNote);
+      if (Number.isFinite(durationOverride) && Object.hasOwn(drumParameters, 'decay')) drumParameters.decay = Math.max(0.04, Math.min(2.5, durationOverride));
       this.drumEngine?.schedule({ id: track.id, trackId: track.id, stepIndex, voice: source.voice, parameters: drumParameters, steps: [], level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan, chokeGroup: null }, when, sourceDestination);
       return;
     }
     if (source.type === 'bioacoustic') {
       const bioParameters = { ...(source.parameters || {}) };
       if (Number.isFinite(midiNote)) bioParameters.frequency = midiNoteToFrequency(midiNote);
+      if (Number.isFinite(durationOverride)) bioParameters.decay = Math.max(0.04, Math.min(2.5, durationOverride / 1.2));
       this.bioacousticEngine?.schedule({ id: track.id, stepIndex, objectId: source.objectId, parameters: bioParameters, level: liveTrackBus ? 1 : fallbackTrackLevel, pan: liveTrackBus ? 0 : params.pan }, when, sourceDestination);
       return;
     }
-    const duration = Math.max(0.045, Math.min(2.5, params.decay));
+    const duration = Number.isFinite(durationOverride) ? Math.max(0.02, Math.min(30, durationOverride)) : Math.max(0.045, Math.min(2.5, params.decay));
     const level = Math.min(0.85, (liveTrackBus ? 1 : params.velocity * track.volume) * velocityMultiplier);
     const voiceGain = this.ctx.createGain();
     const envelope = this.ctx.createGain();

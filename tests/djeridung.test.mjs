@@ -225,3 +225,35 @@ test('supports zero-duration fades and idempotent STOP', () => {
   assert.equal(generator.stop(), false);
   assert.ok(output.gain.events.some(event => event[0] === 'set' && event[1] === 0 && event[2] === 10));
 });
+
+
+test('schedules independent polyphonic Djeridung notes without replacing the sustained pedal', () => {
+  const context = new FakeContext();
+  const destination = new FakeNode();
+  const generator = new DjeridungGenerator({ context, destination });
+  generator.start({ note: 36 });
+  const pedalGraph = generator.graph;
+  const first = generator.scheduleNote(48, 10.1, 10.8, 0.6);
+  const second = generator.scheduleNote(55, 10.3, 11.2, 0.9);
+  assert.equal(generator.graph, pedalGraph, 'scheduled notes must not replace the manual pedal graph');
+  assert.equal(generator.isPlaying, true);
+  assert.equal(generator.scheduledVoices.size, 2);
+  assert.equal(first.oscillators.length, 7);
+  assert.equal(second.oscillators.length, 7);
+  assert.ok(first.oscillators.every(item => item.oscillator.started === 1));
+  assert.ok(first.oscillators.every(item => Math.abs(item.oscillator.stopped[0] - 10.815) < 1e-9));
+  assert.ok(second.oscillators.every(item => Math.abs(item.oscillator.stopped[0] - 11.215) < 1e-9));
+});
+
+test('stops scheduled Djeridung notes independently from the manual pedal', () => {
+  const context = new FakeContext();
+  const generator = new DjeridungGenerator({ context, destination: new FakeNode() });
+  generator.start({ note: 36 });
+  const pedalGraph = generator.graph;
+  const scheduled = generator.scheduleNote(60, 10.2, 11, 0.8);
+  generator.stopScheduledNotes(10.4);
+  assert.equal(generator.graph, pedalGraph);
+  assert.equal(generator.isPlaying, true);
+  assert.ok(scheduled.oscillators.every(item => item.oscillator.stopped.at(-1) === 10.425));
+  assert.ok(scheduled.envelope.gain.events.some(event => event[0] === 'ramp' && event[1] === 0.0001));
+});

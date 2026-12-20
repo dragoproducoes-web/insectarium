@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
   <title>INSECTARIUM — Bioacoustic Sequencer</title>
 </head>
 <body>
@@ -201,6 +201,16 @@
         <label id="trackSourceVoiceField" for="trackSourceVoice" class="hidden" data-i18n="track.voice">VOICE / OBJECT<select id="trackSourceVoice"></select></label>
         <p id="trackSourceHelp" role="status">SYNTH · frequência, envelope, espectro e granular da pista selecionada.</p>
       </div>
+      <div class="piano-roll-panel" id="pianoRollPanel" aria-label="Piano roll">
+        <div class="piano-roll-toolbar">
+          <label><input id="pianoRollEnabled" type="checkbox"> PIANO ROLL ON</label>
+          <label><input id="pianoRollSnapToScale" type="checkbox" checked> SCALE SNAP</label>
+          <label>THEORY<select id="pianoRollTheorySource"><option value="global">FOLLOW PROJECT</option><option value="individual">INDIVIDUAL</option></select></label>
+          <label>ROOT<select id="pianoRollRoot"><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>
+          <label>SCALE<select id="pianoRollScale"></select></label>
+        </div>
+        <div id="pianoRollEditor"></div>
+      </div>
       <nav class="tabs" role="tablist" aria-label="Voice and composition theory controls">
         <button class="tab active" data-synth-only data-tab="voice" role="tab" aria-selected="true" data-i18n="tabs.voice">VOICE / ENVELOPE</button>
         <button class="tab" data-synth-only data-tab="spectrum" role="tab" aria-selected="false" data-i18n="tabs.spectrum">SPECTRUM / MODULATION</button>
@@ -361,6 +371,16 @@
         <button class="btn btn-quiet" id="djeridungRandomizeBtn" type="button" data-i18n="djeridung.randomize">⚄ RANDOMIZE TIMBRE</button>
         <button class="btn btn-play" id="djeridungStartBtn" type="button" data-i18n="djeridung.start">▶ START PEDAL</button>
         <button class="btn btn-stop" id="djeridungStopBtn" type="button" disabled data-i18n="djeridung.stop">■ STOP PEDAL</button>
+      </div>
+      <div class="piano-roll-panel" id="djeridungPianoRollPanel" aria-label="DJERIDUNG piano roll">
+        <div class="piano-roll-toolbar">
+          <label><input id="djeridungPianoRollEnabled" type="checkbox"> PIANO ROLL ON</label>
+          <label><input id="djeridungPianoRollSnapToScale" type="checkbox" checked> SCALE SNAP</label>
+          <label>THEORY<select id="djeridungPianoRollTheorySource"><option value="global">FOLLOW PROJECT</option><option value="individual">INDIVIDUAL</option></select></label>
+          <label>ROOT<select id="djeridungPianoRollRoot"><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>
+          <label>SCALE<select id="djeridungPianoRollScale"></select></label>
+        </div>
+        <div id="djeridungPianoRollEditor"></div>
       </div>
     </section>
 

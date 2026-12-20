@@ -15,6 +15,7 @@ import { MicrophoneCapture } from './mic-capture.js';
 import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studies.js';
 import { createI18nController } from './i18n.js';
 import { QuickHelpController } from './quick-help.js';
+import { createPianoRollEditor } from './piano-roll-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -92,6 +93,46 @@ const djeridungUI = createDjeridungControls({
   midiNoteToFrequency,
   constrainFrequencyToGlobalPitch,
   showToast,
+});
+
+const pianoRollUI = createPianoRollEditor({
+  root: document,
+  getTrack: () => session.tracks[selectedTrack],
+  getStepCount: () => session.stepsPerLoop,
+  getGlobalPitch: () => session.globalPitch,
+  onChange: (notes, pitchPatch = null, enabled = undefined, snapToScale = undefined) => {
+    const track = session.tracks[selectedTrack];
+    if (typeof enabled === 'boolean') track.pianoRollEnabled = enabled;
+    if (typeof snapToScale === 'boolean') track.pianoRollSnapToScale = snapToScale;
+    if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    else if (Array.isArray(notes)) track.pianoRollNotes = notes;
+    audio.setSession(session);
+    queueSave();
+    pianoRollUI.render();
+  },
+});
+
+const djeridungPianoRollUI = createPianoRollEditor({
+  root: document,
+  prefix: 'djeridungPianoRoll',
+  getTrack: () => ({
+    id: 'djeridung-piano-roll', engine: 'TONE', source: { type: 'synth' },
+    pitch: session.djeridungPitch,
+    pianoRollEnabled: session.djeridungPianoRollEnabled,
+    pianoRollNotes: session.djeridungPianoRollNotes,
+    pianoRollSnapToScale: session.djeridungPianoRollSnapToScale,
+  }),
+  getStepCount: () => session.stepsPerLoop,
+  getGlobalPitch: () => session.globalPitch,
+  onChange: (notes, pitchPatch = null, enabled = undefined, snapToScale = undefined) => {
+    if (pitchPatch) session.djeridungPitch = { ...session.djeridungPitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    if (Array.isArray(notes)) session.djeridungPianoRollNotes = notes;
+    if (typeof enabled === 'boolean') session.djeridungPianoRollEnabled = enabled;
+    if (typeof snapToScale === 'boolean') session.djeridungPianoRollSnapToScale = snapToScale;
+    audio.setSession(session);
+    queueSave();
+    djeridungPianoRollUI.render();
+  },
 });
 
 const PARAMETERS = {
@@ -767,6 +808,8 @@ function renderMatrix() {
     });
     host.append(row);
   });
+  pianoRollUI.render();
+  djeridungPianoRollUI.render();
   paintPlayhead();
 }
 function paintPlayhead() {
