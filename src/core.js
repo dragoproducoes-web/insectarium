@@ -173,6 +173,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
     params,
     pitch,
     pianoRollEnabled: Boolean(input.pianoRollEnabled),
+    pianoRollSnapToScale: input.pianoRollSnapToScale !== false,
     pianoRollNotes: normalizePianoRollNotes(input.pianoRollNotes, stepCount),
     steps: Array.from({ length: stepCount }, (_, step) => Boolean(stepValues[step])),
     stepPitches: Array.from({ length: stepCount }, (_, step) => {
@@ -223,6 +224,7 @@ export function createDefaultSession() {
     stepsPerBar,
     tracks,
     djeridungPianoRollEnabled: false,
+    djeridungPianoRollSnapToScale: true,
     djeridungPianoRollNotes: [],
     djeridungPitch: { ...globalPitch },
     drumKit: createDefaultDrumKit(stepsPerBar),
@@ -293,6 +295,7 @@ export function normalizeSession(input) {
     stepsPerBar,
     tracks,
     djeridungPianoRollEnabled: Boolean(source.djeridungPianoRollEnabled),
+    djeridungPianoRollSnapToScale: source.djeridungPianoRollSnapToScale !== false,
     djeridungPianoRollNotes: normalizePianoRollNotes(source.djeridungPianoRollNotes, stepsPerLoop),
     djeridungPitch: normalizePitchSettings(source.djeridungPitch ?? globalPitch),
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
