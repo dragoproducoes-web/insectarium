@@ -40,6 +40,7 @@ test('RESET ALL is guarded, confirmed, and restores the canonical factory sessio
   assert.match(body, /store\.saveSession\(session\)/);
   assert.match(body, /djeridungUI\.reset\(/);
   assert.match(body, /createDrumEditorState\(/);
+  assert.match(body, /await refreshDrumBrowser\(\)/);
   assert.match(body, /createBioacousticParameters\(/);
   assert.match(core, /export function createDefaultSession\(/);
   assert.doesNotMatch(body, /deletePreset|deleteSample|deleteRecording|\.clear\(\).*samples/);
