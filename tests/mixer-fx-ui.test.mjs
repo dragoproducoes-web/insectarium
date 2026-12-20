@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue } from '../src/mixer-fx-ui.js';
+import { FX_MODULES, frequencyToSlider, sliderToFrequency, formatFxValue, resolveMixerChannelSelection } from '../src/mixer-fx-ui.js';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -19,6 +19,22 @@ test('mixer exposes EQ, compressor, reverb, delay, master limiter and stereo met
   assert.match(html, /id="mixerRightMeter"/);
   assert.match(html, /id="mixerPeakHold"/);
   assert.match(html, /id="mixerLimiterMode"/);
+});
+
+test('mixer channel selection resolves track IDs and keeps buses separate from the active track', () => {
+  const tracks = [{ id: 'alpha' }, { id: 'beta' }, { id: 'gamma' }];
+  assert.deepEqual(resolveMixerChannelSelection('track:beta', tracks), {
+    kind: 'track', channel: 'track:beta', trackIndex: 1
+  });
+  assert.deepEqual(resolveMixerChannelSelection('drum', tracks), {
+    kind: 'bus', channel: 'drum'
+  });
+  assert.deepEqual(resolveMixerChannelSelection('master', tracks), {
+    kind: 'bus', channel: 'master'
+  });
+  assert.deepEqual(resolveMixerChannelSelection('track:missing', tracks), {
+    kind: 'invalid', channel: 'track:missing'
+  });
 });
 
 test('frequency slider mapping is logarithmic and round-trips the audible range', () => {
@@ -46,7 +62,7 @@ test('mixer keeps a concise limiter status and moves sample-peak details to Quic
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v30/);
+  assert.match(serviceWorker, /insectarium-iphone-v31/);
   for (const asset of ['granular-layer.js','mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
 });
 
