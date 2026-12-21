@@ -60,9 +60,9 @@ test('only two-dimensional matrices retain local horizontal scrolling', () => {
   assert.match(responsive, /\.app-shell\s*\{[^}]*overflow-x:\s*clip/s);
 });
 
-test('the v33 shell cache forces installed clients to fetch the updated interface', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v35/);
-  assert.match(serviceWorker, /\.\/styles\.css/);
+test('the v37 shell cache forces installed clients to fetch the updated interface', () => {
+  assert.match(serviceWorker, /insectarium-iphone-v37/);
+  assert.match(serviceWorker, /\.\/styles\.css\?v=34/);
 });
 
 test('Quick Help remains the dedicated surface while all major modules remain present', () => {
