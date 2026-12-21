@@ -104,7 +104,7 @@ export function normalizeDrumKit(input, stepCount = 16, subgroupIds = null) {
       solo: source.solo === true,
       fx: normalizeFxStripForSlot(source.fx),
       outputGroupId: normalizeSlotOutputGroup(source.outputGroupId, subgroupIds),
-      sends: normalizeMixerSends(source.sends, subgroupIds),
+      sends: normalizeMixerSends(source.sends, subgroupIds, source.outputGroupId),
       chokeGroup: chokeGroup?.trim() || null,
     };
   });
