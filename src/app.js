@@ -939,6 +939,7 @@ function updateMixerOutputGroup() {
   const target = mixerSourceModel();
   if (!target || !mixerSourceIsRoutable()) return;
   target.outputGroupId = $('#mixerOutputGroupSelect').value || null;
+  target.sends = (target.sends || []).filter(send => send.groupId !== target.outputGroupId);
   audio.setSession(session);
   queueSave();
   renderMixerPanel();
@@ -1036,6 +1037,8 @@ function renderMixerSourceControls() {
       const slider = document.createElement('input');
       slider.type = 'range'; slider.min = '0'; slider.max = '1'; slider.step = '0.01';
       slider.value = String(current?.level || 0); slider.dataset.mixerSend = group.id;
+      slider.disabled = state.outputGroupId === group.id;
+      if (slider.disabled) value.textContent = 'MAIN';
       slider.setAttribute('aria-label', `Send para ${group.name}`);
       label.append(top, slider); sends.append(label);
     }
