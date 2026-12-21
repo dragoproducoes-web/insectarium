@@ -64,7 +64,7 @@ test('workspace labels are translated into all seven supported languages', () =>
 test('responsive rules prevent page-wide horizontal overflow and handle short landscape screens', () => {
   assert.match(css, /overflow-x:\s*(?:clip|hidden)/);
   assert.match(css, /\.workspace-nav/);
-  assert.match(css, /\.workspace-inactive/);
+  assert.doesNotMatch(css, /\.workspace-inactive/);
   assert.match(css, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*520px\)/);
   assert.match(css, /\.matrix-scroll\s*\{[^}]*overflow-x:\s*auto/s);
   assert.match(css, /@media\s*\(max-width:\s*420px\)/);
@@ -95,7 +95,7 @@ test('global transport uses the final explicit responsive composition', () => {
 
 
 test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
-  assert.match(html, /href="styles\.css\?v=30"/);
+  assert.match(html, /href="styles\.css\?v=31"/);
   assert.match(sw, /insectarium-iphone-v34/);
-  assert.match(sw, /styles\.css\?v=30/);
+  assert.match(sw, /styles\.css\?v=31/);
 });

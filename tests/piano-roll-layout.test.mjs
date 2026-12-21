@@ -23,7 +23,7 @@ test('piano-roll layout change invalidates the installed PWA stylesheet cache', 
   const html = await read('../index.html');
   const sw = await read('../sw.js');
 
-  assert.match(html, /styles\.css\?v=30/);
+  assert.match(html, /styles\.css\?v=31/);
   assert.match(sw, /insectarium-iphone-v34/);
-  assert.match(sw, /styles\.css\?v=30/);
+  assert.match(sw, /styles\.css\?v=31/);
 });
