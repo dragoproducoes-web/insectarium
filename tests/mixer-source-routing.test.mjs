@@ -230,6 +230,22 @@ test('DJERIDUNG owns an isolated FX strip, source fader, pan and subgroup sends'
   audio.destroy();
 });
 
+test('DJERIDUNG mute and solo participate in the shared source audibility rules', () => {
+  const session = createDefaultSession();
+  session.djeridungMixer.solo = true;
+  const { audio } = prepareAudio(session);
+  const trackId = session.tracks[0].id;
+  assert.equal(audio.djeridungRoute.mainGain.gain.value, 1);
+  assert.equal(audio.trackRoutes.get(trackId).mainGain.gain.value, 0);
+  assert.equal(audio.drumPieceRoutes.get('kick').mainGain.gain.value, 0);
+
+  session.djeridungMixer.muted = true;
+  audio.setSession(session);
+  assert.equal(audio.djeridungRoute.mainGain.gain.value, 0);
+  assert.equal(audio.trackRoutes.get(trackId).mainGain.gain.value, 0);
+  audio.destroy();
+});
+
 test('Drum Bus fader and pan are independent downstream of its FX strip', () => {
   const session = createDefaultSession();
   session.drumBusState = { muted: false, solo: false, volume: 0.58, pan: 0.25 };
