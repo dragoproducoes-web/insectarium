@@ -213,7 +213,7 @@ test('tracks and DJERIDUNG can choose Drum Bus as exclusive main output', () => 
   assert.equal(audio.trackRoutes.get(session.tracks[0].id).mainGain.connections[0], audio.drumStrip.input);
   assert.ok(audio.djeridungRoute);
   assert.equal(audio.djeridungRoute.mainGain.connections[0], audio.drumStrip.input);
-  assert.equal(audio.djeridungEngine.destination, audio.djeridungRoute.input);
+  assert.equal(audio.djeridungEngine.destination, audio.djeridungBus);
   audio.destroy();
 });
 
