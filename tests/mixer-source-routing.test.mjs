@@ -111,24 +111,33 @@ test('tracks keep their existing independent strip while default routing remains
 
 test('main outputs and parallel sends route to subgroup buses without recreating channel DSP', () => {
   const session = createDefaultSession();
-  session.subgroups = [{
-    id: 'textures', name: 'TEXTURES', muted: false, solo: false,
-    volume: 0.6, pan: -0.2, fx: createDefaultFxStrip(),
-  }];
+  session.subgroups = [
+    {
+      id: 'textures', name: 'TEXTURES', muted: false, solo: false,
+      volume: 0.6, pan: -0.2, fx: createDefaultFxStrip(),
+    },
+    {
+      id: 'ambience', name: 'AMBIENCE', muted: false, solo: false,
+      volume: 0.8, pan: 0.15, fx: createDefaultFxStrip(),
+    },
+  ];
   const track = session.tracks[0];
   track.outputGroupId = 'textures';
-  track.sends = [{ groupId: 'textures', level: 0.35 }];
+  track.sends = [{ groupId: 'ambience', level: 0.35 }];
   const { audio } = prepareAudio(session);
   const strip = audio.trackStrips.get(track.id);
   const route = audio.trackRoutes.get(track.id);
   const group = audio.groupBuses.get('textures');
-  assert.ok(group);
+  const sendGroup = audio.groupBuses.get('ambience');
+  assert.ok(group && sendGroup);
   assert.equal(route.mainGain.connections[0], group.input);
-  assert.equal(route.sends.get('textures').connections[0], group.input);
-  assert.equal(route.sends.get('textures').gain.value, 0.35);
+  assert.equal(route.sends.get('ambience').connections[0], sendGroup.input);
+  assert.equal(route.sends.get('ambience').gain.value, 0.35);
   assert.equal(strip, audio.trackStrips.get(track.id));
   assert.equal(group.strip.output.connections[0], group.outputGate);
   assert.equal(group.outputGate.connections[0], audio.masterFxInput);
+  assert.equal(sendGroup.strip.output.connections[0], sendGroup.outputGate);
+  assert.equal(sendGroup.outputGate.connections[0], audio.masterFxInput);
   audio.destroy();
 });
 
