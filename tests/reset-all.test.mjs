@@ -76,7 +76,7 @@ test('RESET ALL is localized and uses a fresh PWA cache version', async () => {
   assert.match(i18n, /'transport\.resetAll':/);
   assert.match(i18n, /'transport\.resetAllConfirm':/);
   assert.match(i18n, /'transport\.resetAllBusy':/);
-  assert.match(serviceWorker, /insectarium-iphone-v33/);
+  assert.match(serviceWorker, /insectarium-iphone-v34/);
   for (const language of SUPPORTED_LANGUAGES) {
     assert.notEqual(translate('transport.resetAll', language), 'transport.resetAll', language);
     assert.notEqual(translate('transport.resetAllConfirm', language), 'transport.resetAllConfirm', language);

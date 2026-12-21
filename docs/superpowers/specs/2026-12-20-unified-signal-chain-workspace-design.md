@@ -1,6 +1,6 @@
 # Unified Signal-Chain Workspace — Design Specification
 
-**Status:** staged implementation; scale-enforcement slice implemented, remaining phases pending repository work and review.
+**Status:** scale enforcement and the first continuous-workspace increment are implemented on the draft branch; shared timeline, mixer routing and remaining integration work are pending.
 
 ## Product objective
 

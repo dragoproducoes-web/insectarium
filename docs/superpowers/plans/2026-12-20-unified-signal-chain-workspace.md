@@ -22,8 +22,8 @@
 
 ## Task 2 — Single-page workspace and shared ruler
 
-- [ ] Replace hide/show workspace tabs with anchor navigation; all functional panels remain mounted and visible.
-- [ ] Group Pattern Matrix, Drum Kit Sequencer and selected-track Piano Roll into one sequencer section.
+- [x] Replace hide/show workspace tabs with anchor navigation; all functional panels remain mounted and visible.
+- [x] Group Pattern Matrix, Drum Kit Sequencer and selected-track Piano Roll into one sequencer section.
 - [ ] Render a shared bar/beat/step ruler derived only from session transport state.
 - [ ] Synchronize ruler and playhead for Pattern Matrix, drum kit and every piano roll.
 - [ ] Keep zoom/scroll local to each grid while preserving shared event coordinates.

@@ -1400,27 +1400,30 @@ function bindHelpAndLanguageControls() {
 function bindWorkspaceNavigation() {
   const navigation = $('#workspaceNav');
   if (!navigation) return;
-  const buttons = Array.from(document.querySelectorAll('[data-workspace-tab]'));
-  const panels = Array.from(document.querySelectorAll('[data-workspace]'));
-  const activate = workspace => {
-    const next = panels.some(panel => panel.dataset.workspace === workspace) ? workspace : 'sequence';
-    for (const button of buttons) {
-      const active = button.dataset.workspaceTab === next;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
+  const buttons = Array.from(navigation.querySelectorAll('[data-workspace-tab]'));
+  const activate = button => {
+    for (const candidate of buttons) {
+      const active = candidate === button;
+      candidate.classList.toggle('active', active);
+      candidate.setAttribute('aria-pressed', String(active));
     }
-    for (const panel of panels) {
-      panel.classList.toggle('workspace-inactive', panel.dataset.workspace !== next);
-    }
-    navigation.dataset.activeWorkspace = next;
+    navigation.dataset.activeWorkspace = button.dataset.workspaceTab;
   };
   navigation.addEventListener('click', event => {
     const button = event.target.closest('[data-workspace-tab]');
     if (!button || !navigation.contains(button)) return;
-    activate(button.dataset.workspaceTab);
+    const targetId = button.getAttribute('aria-controls');
+    const target = targetId ? document.getElementById(targetId) : null;
+    if (!target) return;
+    activate(button);
+    const reduceMotion = window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   });
-  activate(navigation.dataset.activeWorkspace || 'sequence');
+  const initialActive = buttons.find(button => button.dataset.workspaceTab === navigation.dataset.activeWorkspace) || buttons[0];
+  if (initialActive) activate(initialActive);
 }
+
 function bindControls() {
   bindWorkspaceNavigation();
   bindHelpAndLanguageControls();

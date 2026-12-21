@@ -32,7 +32,7 @@ test('the manual is reachable only from the Quick Help surface', () => {
 });
 
 test('workspace navigation scrolls to its section without hiding any functional panel', () => {
-  for (const [workspace, target] of [['sequence', 'matrixPanel'], ['sound', 'presetPanel'], ['mixer', 'mixerPanel']]) {
+  for (const [workspace, target] of [['sequence', 'drumKitPanel'], ['sound', 'presetPanel'], ['mixer', 'mixerPanel']]) {
     assert.match(html, new RegExp(`data-workspace-tab="${workspace}"[^>]*aria-controls="${target}"`));
     assert.match(html, new RegExp(`id="${target}"`));
   }
@@ -96,6 +96,6 @@ test('global transport uses the final explicit responsive composition', () => {
 
 test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
   assert.match(html, /href="styles\.css\?v=30"/);
-  assert.match(sw, /insectarium-iphone-v33/);
+  assert.match(sw, /insectarium-iphone-v34/);
   assert.match(sw, /styles\.css\?v=30/);
 });
