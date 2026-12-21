@@ -184,6 +184,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
     muted: Boolean(input.muted),
     solo: input.solo === true,
     outputGroupId: typeof input.outputGroupId === 'string' && subgroupIds.includes(input.outputGroupId) ? input.outputGroupId : null,
+    outputBus: input.outputBus === 'drum' ? 'drum' : 'master',
     sends: normalizeMixerSends(input.sends, subgroupIds, input.outputGroupId),
     volume: clamp(input.volume ?? 0.8, 0, 1),
     fx: normalizeFxStrip(input.fx),
@@ -232,7 +233,8 @@ export function createDefaultSession() {
     djeridungPianoRollNotes: [],
     djeridungPitch: { ...globalPitch },
     drumKit: createDefaultDrumKit(stepsPerBar),
-    drumBusState: { muted: false, solo: false },
+    drumBusState: { muted: false, solo: false, volume: 1, pan: 0 },
+    djeridungMixer: { muted: false, solo: false, volume: 1, pan: 0, outputBus: 'master', outputGroupId: null, sends: [], fx: createDefaultFxStrip() },
     subgroups: [],
     drumFx: createDefaultFxStrip(),
     masterFx: createDefaultFxStrip(),
@@ -307,7 +309,26 @@ export function normalizeSession(input) {
     djeridungPianoRollNotes: normalizePianoRollNotes(source.djeridungPianoRollNotes, stepsPerLoop),
     djeridungPitch: normalizePitchSettings(source.djeridungPitch ?? globalPitch),
     drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar, subgroupIds) : createDefaultDrumKit(stepsPerBar),
-    drumBusState: { muted: source.drumBusState?.muted === true, solo: source.drumBusState?.solo === true },
+    drumBusState: {
+      muted: source.drumBusState?.muted === true,
+      solo: source.drumBusState?.solo === true,
+      volume: clamp(source.drumBusState?.volume ?? 1, 0, 1),
+      pan: clamp(source.drumBusState?.pan ?? 0, -1, 1),
+    },
+    djeridungMixer: (() => {
+      const mixer = source.djeridungMixer && typeof source.djeridungMixer === 'object' ? source.djeridungMixer : {};
+      const outputGroupId = typeof mixer.outputGroupId === 'string' && subgroupIds.includes(mixer.outputGroupId) ? mixer.outputGroupId : null;
+      return {
+        muted: mixer.muted === true,
+        solo: mixer.solo === true,
+        volume: clamp(mixer.volume ?? 1, 0, 1),
+        pan: clamp(mixer.pan ?? 0, -1, 1),
+        outputBus: mixer.outputBus === 'drum' ? 'drum' : 'master',
+        outputGroupId,
+        sends: normalizeMixerSends(mixer.sends, subgroupIds, outputGroupId),
+        fx: normalizeFxStrip(mixer.fx),
+      };
+    })(),
     subgroups,
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),

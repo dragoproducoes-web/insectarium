@@ -110,7 +110,7 @@ test('mixer keeps a concise limiter status and moves sample-peak details to Quic
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v37/);
+  assert.match(serviceWorker, /insectarium-iphone-v38/);
   assert.ok(serviceWorker.includes('./src/mixer-source-registry.js'));
   assert.match(serviceWorker, /styles\.css\?v=34/);
   for (const asset of ['granular-layer.js','mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
@@ -149,4 +149,30 @@ test('mixer selector resolves each drum piece and subgroup without selecting a s
   assert.equal(state.activeTrackIndex, 1);
   assert.equal(state.channel, 'group:textures');
   assert.deepEqual(picked, ['drum-piece:kick', 'group:textures']);
+});
+
+test('mixer selector resolves DJERIDUNG as an independent source without selecting a track', () => {
+  const tracks = [{ id: 'alpha' }, { id: 'beta' }];
+  assert.deepEqual(resolveMixerChannelSelection('djeridung', tracks), {
+    kind: 'source', channel: 'djeridung'
+  });
+  const selector = new EventTarget();
+  const picked = [];
+  bindMixerChannelSelector(selector, () => tracks, {
+    onSourceSelect: channel => picked.push(channel),
+  });
+  selector.value = 'djeridung';
+  selector.dispatchEvent(new Event('change'));
+  assert.deepEqual(picked, ['djeridung']);
+});
+
+test('mixer exposes explicit Master and Drum Bus destinations for every source', async () => {
+  assert.match(html, /id="mixerOutputGroupSelect"/);
+  assert.match(html, /id="mixerSourceVolume"/);
+  assert.match(html, /id="mixerSourcePan"/);
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /new Option\('MASTER', ''\)/);
+  assert.match(app, /new Option\('DRUM BUS', '@drum'\)/);
+  assert.match(app, /djeridungMixer/);
+  assert.match(app, /selectedMixerChannel === 'drum'/);
 });

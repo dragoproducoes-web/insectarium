@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-concurrency=2 --test-force-exit tests/*.test.mjs",
     "check": "node --check src/app.js && node --check src/i18n.js && node --check src/quick-help.js && node --check src/audio.js && node --check src/granular-layer.js && node --check src/djeridung.js && node --check src/djeridung-ui.js && node --check src/palette.js && node --check src/bioacoustic-audio.js && node --check src/core.js && node --check src/music-theory.js && node --check src/storage.js && node --check src/presets.js && node --check src/recorder-worklet.js && node --check src/drums.js && node --check src/drum-kit.js && node --check src/drum-audio.js && node --check src/drum-editor.js && node --check src/bioacoustics.js && node --check src/sound-banks.js && node --check src/sound-bank-renderer.js && node --check scripts/render-drums.mjs && node --check scripts/render-bioacoustics.mjs && node --check scripts/render-sound-banks.mjs && node --check sw.js && node --check src/mixer-fx.js && node --check src/mixer-fx-audio.js && node --check src/limiter-core.js && node --check src/limiter-worklet.js && node --check src/peak-meter.js && node --check src/mixer-fx-ui.js && node --check src/mic-capture.js && node --check src/mic-recorder-worklet.js && node --check src/rhythm-studies.js",
     "render:drums": "node scripts/render-drums.mjs",
     "render:bioacoustics": "node scripts/render-bioacoustics.mjs",

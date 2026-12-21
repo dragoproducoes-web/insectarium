@@ -35,6 +35,11 @@ export class InsectariumAudio {
     this.groupStrips = new Map();
     this.groupBuses = new Map();
     this.drumBusGate = null;
+    this.drumBusVolume = null;
+    this.drumBusPanner = null;
+    this.djeridungStrip = null;
+    this.djeridungBus = null;
+    this.djeridungRoute = null;
     this.activeTrackVoices = new Map();
     this.currentTrackVoiceScope = null;
     this.granularLayer = null;
@@ -204,11 +209,16 @@ export class InsectariumAudio {
     this.masterFxInput = this.masterStrip.input;
     this.drumBusGate = this.ctx.createGain();
     this.drumBusGate.gain.value = 1;
-    this.drumBusGate.connect(this.masterFxInput);
+    this.drumBusVolume = this.ctx.createGain();
+    this.drumBusPanner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    this.drumBusGate.connect(this.drumBusVolume);
+    if (this.drumBusPanner) { this.drumBusVolume.connect(this.drumBusPanner); this.drumBusPanner.connect(this.masterFxInput); }
+    else this.drumBusVolume.connect(this.masterFxInput);
     this.drumStrip = createFxStrip(this.ctx, this.session?.drumFx || createDefaultFxStrip(), this.drumBusGate, { bpm: this.session?.bpm || 120 });
     this.drumEngine = new DrumAudioEngine({ context: this.ctx, masterGain: this.drumStrip.input });
     this.bioacousticEngine = new BioacousticAudioEngine({ context: this.ctx, destination: this.masterFxInput });
-    this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
+    // DJERIDUNG is routed through its own channel strip below; it never bypasses the mixer.
+    this.djeridungEngine = null;
     // Sessions are often restored before the first user gesture. Build track FX buses now.
     this.#syncFxStrips();
     this.#createPeakMeter();
@@ -324,7 +334,8 @@ export class InsectariumAudio {
 
   #syncMixerRoute(route, descriptor, defaultDestination) {
     const subgroup = descriptor.outputGroupId ? this.groupBuses.get(descriptor.outputGroupId) : null;
-    const mainDestination = subgroup?.input || defaultDestination;
+    const busDestination = descriptor.outputBus === 'drum' ? this.drumStrip?.input : this.masterFxInput;
+    const mainDestination = subgroup?.input || busDestination || defaultDestination;
     if (mainDestination && route.mainTarget !== mainDestination) {
       try { route.mainGain.disconnect(); } catch { /* no previous destination */ }
       route.mainGain.connect(mainDestination);
@@ -390,9 +401,9 @@ export class InsectariumAudio {
       else param.value = value;
     };
     for (const source of registry.filter(item => item.kind === 'source')) {
-      const routeMap = source.sourceKind === 'drum-piece' ? this.drumPieceRoutes : this.trackRoutes;
-      const routeId = source.sourceKind === 'drum-piece' ? source.id : source.id;
-      const route = routeMap.get(routeId);
+      const route = source.sourceKind === 'drum-piece' ? this.drumPieceRoutes.get(source.id)
+        : source.sourceKind === 'djeridung' ? this.djeridungRoute
+          : this.trackRoutes.get(source.id);
       if (!route) continue;
       setGain(route.mainGain.gain, state.get(`route:${source.key}:main`) === true ? 1 : 0);
       for (const send of source.sends || []) {
@@ -443,6 +454,22 @@ export class InsectariumAudio {
     }
 
     for (const group of this.session?.subgroups || []) this.#ensureGroupBus(group);
+    if (this.drumBusGate && !this.drumBusVolume) {
+      this.drumBusVolume = this.ctx.createGain();
+      this.drumBusPanner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      try { this.drumBusGate.disconnect(); } catch { /* no previous route */ }
+      this.drumBusGate.connect(this.drumBusVolume);
+      if (this.drumBusPanner) { this.drumBusVolume.connect(this.drumBusPanner); this.drumBusPanner.connect(this.masterFxInput); }
+      else this.drumBusVolume.connect(this.masterFxInput);
+    }
+    const drumState = this.session?.drumBusState || {};
+    const busTime = this.ctx.currentTime || 0;
+    const busVolume = Math.max(0, Math.min(1, Number(drumState.volume ?? 1)));
+    this.drumBusVolume?.gain.setTargetAtTime?.(busVolume, busTime, 0.015);
+    if (this.drumBusVolume?.gain && !this.drumBusVolume.gain.setTargetAtTime) this.drumBusVolume.gain.value = busVolume;
+    const busPan = Math.max(-1, Math.min(1, Number(drumState.pan ?? 0)));
+    this.drumBusPanner?.pan.setTargetAtTime?.(busPan, busTime, 0.015);
+    if (this.drumBusPanner?.pan && !this.drumBusPanner.pan.setTargetAtTime) this.drumBusPanner.pan.value = busPan;
 
     for (const track of tracks) {
       const id = String(track.id);
@@ -497,6 +524,27 @@ export class InsectariumAudio {
       }
     }
 
+    const djeridungConfig = this.session?.djeridungMixer || {};
+    const djeridungDescriptor = descriptors.get('djeridung');
+    if (!this.djeridungRoute) this.djeridungRoute = this.#ensureMixerRoute(new Map(), 'djeridung');
+    this.#syncMixerRoute(this.djeridungRoute, djeridungDescriptor || { outputBus: 'master', outputGroupId: null, sends: [] }, this.masterFxInput);
+    if (!this.djeridungStrip) {
+      this.djeridungBus = this.ctx.createGain();
+      this.djeridungBus.gain.value = Number(djeridungConfig.volume ?? 1);
+      const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      this.djeridungBus.panner = panner;
+      this.djeridungStrip = createFxStrip(this.ctx, djeridungConfig.fx || createDefaultFxStrip(), this.djeridungRoute.input, { bpm: this.session?.bpm || 120 });
+      if (panner) {
+        this.djeridungBus.connect(panner);
+        panner.pan.value = Number(djeridungConfig.pan ?? 0);
+        panner.connect(this.djeridungStrip.input);
+      } else this.djeridungBus.connect(this.djeridungStrip.input);
+      this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.djeridungBus });
+    } else {
+      this.djeridungStrip.update(djeridungConfig.fx || createDefaultFxStrip(), this.session?.bpm || 120);
+      this.djeridungBus.gain.setTargetAtTime?.(Math.max(0, Math.min(1, Number(djeridungConfig.volume ?? 1))), busTime, 0.015);
+      this.djeridungBus.panner?.pan.setTargetAtTime?.(Math.max(-1, Math.min(1, Number(djeridungConfig.pan ?? 0))), busTime, 0.015);
+    }
     for (const group of this.session?.subgroups || []) this.groupBuses.get(String(group.id))?.strip.update(group.fx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.drumStrip?.update(this.session?.drumFx || createDefaultFxStrip(), this.session?.bpm || 120);
     this.masterStrip?.update(this.session?.masterFx || createDefaultFxStrip(), this.session?.bpm || 120);
@@ -658,6 +706,7 @@ export class InsectariumAudio {
   updateFxStrip(channelId, config) {
     if (channelId === 'master') { this.masterStrip?.update(config, this.session?.bpm || 120); this.#updateLimiter(); return; }
     if (channelId === 'drum') { this.drumStrip?.update(config, this.session?.bpm || 120); return; }
+    if (channelId === 'djeridung') { this.djeridungStrip?.update(config, this.session?.bpm || 120); return; }
     const value = String(channelId || '');
     if (value.startsWith('drum-piece:')) { this.drumPieceStrips.get(value.slice(11))?.update(config, this.session?.bpm || 120); return; }
     if (value.startsWith('group:')) { this.groupStrips.get(value.slice(6))?.update(config, this.session?.bpm || 120); return; }
@@ -668,6 +717,7 @@ export class InsectariumAudio {
   getFxReduction(channelId) {
     if (channelId === 'master') return this.masterStrip?.getReduction() ?? 0;
     if (channelId === 'drum') return this.drumStrip?.getReduction() ?? 0;
+    if (channelId === 'djeridung') return this.djeridungStrip?.getReduction() ?? 0;
     const value = String(channelId || '');
     if (value.startsWith('drum-piece:')) return this.drumPieceStrips.get(value.slice(11))?.getReduction() ?? 0;
     if (value.startsWith('group:')) return this.groupStrips.get(value.slice(6))?.getReduction() ?? 0;
@@ -682,7 +732,7 @@ export class InsectariumAudio {
 
   async startDjeridung(settings) {
     await this.init();
-    if (!this.djeridungEngine) this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.masterFxInput });
+    if (!this.djeridungEngine) { this.#syncFxStrips(); if (!this.djeridungEngine) throw new Error('Canal DJERIDUNG indisponível no Mixer.'); }
     return this.djeridungEngine.start(settings);
   }
 
@@ -1091,6 +1141,7 @@ export class InsectariumAudio {
     this.recording = false;
     for (const node of [
       this.captureNode, this.workletNode, this.masterGain, this.outputBus, this.limiterNode, this.limiterFallback,
+      this.drumBusVolume, this.drumBusPanner, this.djeridungBus,
       this.limiterBypassGain, this.limiterWetGain, this.meterSplitter, this.meterLeft, this.meterRight,
       this.meterSilenceGain, this.keepAliveGain,
     ]) {
@@ -1121,6 +1172,10 @@ export class InsectariumAudio {
     this.groupStrips.clear();
     try { this.drumBusGate?.disconnect(); } catch { /* already disconnected */ }
     this.drumBusGate = null;
+    this.drumBusVolume = null; this.drumBusPanner = null;
+    this.djeridungStrip?.dispose(); this.djeridungStrip = null;
+    this.#disposeMixerRoute(this.djeridungRoute); this.djeridungRoute = null;
+    this.djeridungBus = null;
     for (const bus of this.trackBuses.values()) for (const node of bus.nodes || []) { try { node.disconnect(); } catch { /* already disconnected */ } }
     this.trackBuses.clear();
     this.drumStrip?.dispose(); this.drumStrip = null;

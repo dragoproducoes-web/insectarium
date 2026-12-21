@@ -55,7 +55,7 @@ export function formatFxValue(value, format) {
 export function resolveMixerChannelSelection(channel, tracks) {
   const value = String(channel ?? '');
   if (value === 'drum' || value === 'master') return { kind: 'bus', channel: value };
-  if (value.startsWith('drum-piece:') || value.startsWith('group:')) {
+  if (value === 'djeridung' || value.startsWith('drum-piece:') || value.startsWith('group:')) {
     return { kind: 'source', channel: value };
   }
   const trackIndex = Array.isArray(tracks)

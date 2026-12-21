@@ -21,7 +21,7 @@ test('legacy sessions and kit slots gain neutral mixer state without changing ex
     trackId: track.id, trackVolume: track.volume, trackSteps: [...track.steps],
     slotId: slot.id, slotLevel: slot.level, slotPan: slot.pan, slotSteps: [...slot.steps],
   };
-  for (const key of ['solo', 'outputGroupId', 'sends']) delete track[key];
+  for (const key of ['solo', 'outputGroupId', 'outputBus', 'sends']) delete track[key];
   for (const key of ['muted', 'solo', 'fx', 'outputGroupId', 'sends']) delete slot[key];
   delete legacy.drumBusState;
   delete legacy.subgroups;
@@ -29,10 +29,11 @@ test('legacy sessions and kit slots gain neutral mixer state without changing ex
   const normalized = normalizeSession(legacy);
   const nextTrack = normalized.tracks[0];
   const nextSlot = normalized.drumKit.slots[0];
-  assert.deepEqual(normalized.drumBusState, { muted: false, solo: false });
+  assert.deepEqual(normalized.drumBusState, { muted: false, solo: false, volume: 1, pan: 0 });
   assert.deepEqual(normalized.subgroups, []);
   assert.equal(nextTrack.solo, false);
   assert.equal(nextTrack.outputGroupId, null);
+  assert.equal(nextTrack.outputBus, 'master');
   assert.deepEqual(nextTrack.sends, []);
   assert.equal(nextSlot.muted, false);
   assert.equal(nextSlot.solo, false);
@@ -90,7 +91,7 @@ test('source registry includes every live track, kit piece, subgroup, Drum Bus a
   session.tracks.push({ ...structuredClone(session.tracks[0]), id: 'track-extra', name: 'EXTRA' });
   const registry = createMixerSourceRegistry(session);
   const keys = registry.map(item => item.key);
-  assert.equal(keys.length, session.tracks.length + session.drumKit.slots.length + session.subgroups.length + 2);
+  assert.equal(keys.length, session.tracks.length + session.drumKit.slots.length + session.subgroups.length + 3);
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.includes('track:track-extra'));
   assert.ok(keys.includes('drum-piece:kick'));
@@ -163,4 +164,48 @@ test('muted subgroup and Drum Bus silence their downstream outputs even when a s
   assert.equal(audibility.get('route:track:track-1:main'), false);
   assert.equal(audibility.get('drum'), false);
   assert.equal(audibility.get('route:drum-piece:kick:main'), false);
+});
+
+test('source registry exposes DJERIDUNG as one independent source and preserves explicit bus targets', () => {
+  const session = createDefaultSession();
+  session.djeridungMixer = {
+    volume: 0.72, pan: -0.25, muted: false, solo: false,
+    outputBus: 'drum', outputGroupId: null, sends: [],
+  };
+  const registry = createMixerSourceRegistry(session);
+  const djeridung = registry.filter(item => item.key === 'djeridung');
+  assert.equal(djeridung.length, 1);
+  assert.equal(djeridung[0].sourceKind, 'djeridung');
+  assert.equal(djeridung[0].volume, 0.72);
+  assert.equal(djeridung[0].pan, -0.25);
+  assert.equal(djeridung[0].outputBus, 'drum');
+  assert.equal(registry.filter(item => item.key === 'drum').length, 1);
+});
+
+test('any source can route exclusively to Drum Bus while subgroup sends remain parallel', () => {
+  const session = createDefaultSession();
+  session.djeridungMixer = { volume: 0.7, pan: 0, muted: false, solo: false, outputBus: 'drum', outputGroupId: null, sends: [{ groupId: 'textures', level: 0.4 }] };
+  session.subgroups = [group('textures')];
+  const track = session.tracks[0];
+  track.outputBus = 'drum';
+  const registry = createMixerSourceRegistry(session);
+  const audibility = resolveMixerAudibility(registry, session);
+  assert.equal(audibility.get('target:track:track-1'), 'drum');
+  assert.equal(audibility.get('target:djeridung'), 'drum');
+  assert.equal(audibility.get('route:track:track-1:main'), true);
+  assert.equal(audibility.get('route:djeridung:main'), true);
+  assert.equal(audibility.get('route:djeridung:send:textures'), true);
+  assert.equal(audibility.get('drum'), true);
+});
+
+test('Drum Bus volume and pan normalize with backward-compatible defaults', () => {
+  const session = createDefaultSession();
+  session.drumBusState = { muted: false, solo: false, volume: 0.65, pan: 0.3 };
+  const registry = createMixerSourceRegistry(session);
+  const drum = registry.find(item => item.key === 'drum');
+  assert.equal(drum.volume, 0.65);
+  assert.equal(drum.pan, 0.3);
+  const legacy = createMixerSourceRegistry({ ...session, drumBusState: { muted: false, solo: false } }).find(item => item.key === 'drum');
+  assert.equal(legacy.volume, 1);
+  assert.equal(legacy.pan, 0);
 });

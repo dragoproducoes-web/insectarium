@@ -63,6 +63,7 @@ export function createMixerSourceRegistry(session = {}) {
       solo: track.solo === true,
       fx: track.fx || createDefaultFxStrip(),
       outputGroupId: track.outputGroupId || null,
+      outputBus: track.outputBus === 'drum' ? 'drum' : 'master',
       sends: normalizeMixerSends(track.sends, groups.map(group => group.id), track.outputGroupId),
       volume: clamp(track.volume, 0, 1, 0.8),
       pan: clamp(track.params?.pan, -1, 1, 0),
@@ -82,12 +83,24 @@ export function createMixerSourceRegistry(session = {}) {
       solo: slot.solo === true,
       fx: slot.fx || createDefaultFxStrip(),
       outputGroupId: slot.outputGroupId || null,
+      outputBus: slot.outputBus === 'master' ? 'master' : 'drum',
       sends: normalizeMixerSends(slot.sends, groups.map(group => group.id), slot.outputGroupId),
       volume: clamp(slot.level, 0, 1, 0.82),
       pan: clamp(slot.pan, -1, 1, 0),
       defaultOutput: 'drum',
     });
   }
+
+  const djeridung = session.djeridungMixer || {};
+  registry.push({
+    key: 'djeridung', kind: 'source', sourceKind: 'djeridung', id: 'djeridung', name: 'DJERIDUNG',
+    muted: djeridung.muted === true, solo: djeridung.solo === true,
+    fx: djeridung.fx || createDefaultFxStrip(),
+    outputGroupId: djeridung.outputGroupId || null,
+    outputBus: djeridung.outputBus === 'drum' ? 'drum' : 'master',
+    sends: normalizeMixerSends(djeridung.sends, groups.map(group => group.id), djeridung.outputGroupId),
+    volume: clamp(djeridung.volume, 0, 1, 1), pan: clamp(djeridung.pan, -1, 1, 0),
+  });
 
   for (const group of groups) {
     const id = String(group?.id || '');
@@ -116,6 +129,8 @@ export function createMixerSourceRegistry(session = {}) {
     name: 'DRUM BUS',
     muted: drumState.muted === true,
     solo: drumState.solo === true,
+    volume: clamp(drumState.volume, 0, 1, 1),
+    pan: clamp(drumState.pan, -1, 1, 0),
     fx: session.drumFx || createDefaultFxStrip(),
   });
   registry.push({
@@ -146,14 +161,14 @@ export function resolveMixerAudibility(registry, session = {}) {
   for (const source of sources) {
     const isDirectSolo = soloSourceKeys.has(source.key);
     const mainGroupSolo = Boolean(source.outputGroupId && soloGroupIds.has(source.outputGroupId));
-    const defaultsToDrum = source.sourceKind === 'drum-piece' && !source.outputGroupId;
-    const drumBusSolo = defaultsToDrum && drumSolo;
+    const mainTarget = source.outputGroupId ? `group:${source.outputGroupId}` : (source.outputBus || source.defaultOutput || (source.sourceKind === 'drum-piece' ? 'drum' : 'master'));
+    const targetsDrumBus = mainTarget === 'drum';
+    const drumBusSolo = targetsDrumBus && drumSolo;
     const mainSoloAllowed = !hasSolo || isDirectSolo || mainGroupSolo || drumBusSolo;
     const mainGroup = source.outputGroupId ? groupById.get(source.outputGroupId) : null;
     const mainDownstreamAllowed = !mainGroup || mainGroup.muted !== true;
-    const drumDownstreamAllowed = !defaultsToDrum || drumBus?.muted !== true;
+    const drumDownstreamAllowed = !targetsDrumBus || drumBus?.muted !== true;
     const mainAllowed = source.muted !== true && mainSoloAllowed && mainDownstreamAllowed && drumDownstreamAllowed;
-    const mainTarget = source.outputGroupId ? `group:${source.outputGroupId}` : defaultsToDrum ? 'drum' : 'master';
     result.set(`route:${source.key}:main`, mainAllowed);
     result.set(source.key, mainAllowed);
 
@@ -178,7 +193,7 @@ export function resolveMixerAudibility(registry, session = {}) {
   }
 
   const hasIncludedDrumInput = sources.some(source =>
-    source.sourceKind === 'drum-piece' && !source.outputGroupId
+    (source.outputGroupId ? false : (source.outputBus || source.defaultOutput || (source.sourceKind === 'drum-piece' ? 'drum' : 'master')) === 'drum')
       && result.get(`route:${source.key}:main`) === true);
   result.set('drum', drumBus?.muted !== true && (!hasSolo || drumSolo || hasIncludedDrumInput));
   result.set('master', true);

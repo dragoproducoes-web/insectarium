@@ -43,7 +43,8 @@ test('master limiter falls back safely and peak meter reports stereo sample peak
     audio.setSession(session);
     assert.equal(audio.limiterMode, 'compressor-fallback');
     assert.equal(audio.drumEngine.masterGain, audio.drumStrip.input);
-    assert.equal(audio.drumStrip.output.connections[0], audio.masterFxInput);
+    assert.equal(audio.drumStrip.output.connections[0], audio.drumBusGate);
+    assert.equal(audio.drumBusGate.connections[0], audio.drumBusVolume);
     assert.equal(audio.masterStrip.output.connections[0], audio.masterGain);
     assert.equal(audio.limiterBypassGain.gain.value, 0);
     assert.equal(audio.limiterWetGain.gain.value, 1);
