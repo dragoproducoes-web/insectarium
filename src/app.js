@@ -1164,9 +1164,32 @@ function renderSignalFlowMap() {
     const down = document.createElement('button'); down.type = 'button'; down.textContent = '↓'; down.title = `Mover ${module.title} para baixo`; down.setAttribute('aria-label', down.title); down.dataset.signalMove = key; down.dataset.direction = '1'; down.disabled = index === order.length - 1;
     controls.append(up, down); stage.append(controls); chain.append(stage);
   }
-  if (piece || isDrum) { chain.append(makeArrow()); chain.append(makeNode('DRUM BUS', 'Soma das peças antes do FX do bus', 'signal-destination')); }
-  else if (group) { chain.append(makeArrow()); chain.append(makeNode('SUBGROUP OUTPUT', 'Saída do grupo para Master', 'signal-destination')); }
-  else if (!isMaster) { chain.append(makeArrow()); chain.append(makeNode('MASTER SUM', 'Saída do canal para soma final', 'signal-destination')); }
+  const selectedSource = mixerSourceModel();
+  let destinationLabel = '';
+  let destinationDescription = '';
+  if (isDrum) {
+    destinationLabel = 'MASTER SUM';
+    destinationDescription = 'Drum Bus segue para a soma final';
+  } else if (group) {
+    destinationLabel = 'MASTER SUM';
+    destinationDescription = 'Saída do subgrupo para a soma final';
+  } else if (piece || track || channel === 'djeridung') {
+    if (selectedSource?.outputGroupId) {
+      const targetGroup = session.subgroups.find(item => item.id === selectedSource.outputGroupId);
+      destinationLabel = targetGroup ? 'SUBGROUP · ' + targetGroup.name : 'MASTER SUM';
+      destinationDescription = 'Saída principal exclusiva do canal';
+    } else if (selectedSource?.outputBus === 'drum' || (piece && selectedSource?.outputBus !== 'master')) {
+      destinationLabel = 'DRUM BUS';
+      destinationDescription = 'Entrada principal exclusiva no Drum Bus';
+    } else {
+      destinationLabel = 'MASTER SUM';
+      destinationDescription = 'Saída principal exclusiva para Master';
+    }
+  }
+  if (destinationLabel) {
+    chain.append(makeArrow());
+    chain.append(makeNode(destinationLabel, destinationDescription, 'signal-destination'));
+  }
   if (!isMaster) {
     const masterConfig = session.masterFx || createDefaultFxStrip();
     for (const key of masterConfig.order || []) {
