@@ -61,3 +61,39 @@ export function snapMidiToScale(midi, pitch = {}) {
   }
   return best;
 }
+
+
+export function constrainPianoRollNotesToScale(notes, pitch = {}) {
+  if (!Array.isArray(notes)) return [];
+  return notes.map(note => ({
+    ...note,
+    midi: snapMidiToScale(note.midi, pitch),
+  }));
+}
+
+
+export function getPianoRollScaleField(pitch = {}) {
+  return pitch.mode === 'atonal' && pitch.method !== 'serial' ? 'collectionId' : 'scaleId';
+}
+
+export function pianoRollScalePatch(pitch = {}, scaleId) {
+  return { [getPianoRollScaleField(pitch)]: String(scaleId || 'major') };
+}
+
+export function resolvePianoRollPitch(track, patch = {}, globalPitch = null) {
+  const next = { ...(track?.pitch || {}), ...(patch || {}) };
+  const theorySource = next.theorySource || 'global';
+  return theorySource === 'individual' || !globalPitch ? next : globalPitch;
+}
+
+export function constrainSessionPianoRollNotesToGlobalPitch(session, pitch = session?.globalPitch) {
+  if (!session || !pitch) return session;
+  for (const track of session.tracks || []) {
+    if (track?.pitch?.theorySource === 'individual' || track?.pianoRollSnapToScale === false) continue;
+    track.pianoRollNotes = constrainPianoRollNotesToScale(track.pianoRollNotes || [], pitch);
+  }
+  if (session.djeridungPitch?.theorySource !== 'individual' && session.djeridungPianoRollSnapToScale !== false) {
+    session.djeridungPianoRollNotes = constrainPianoRollNotesToScale(session.djeridungPianoRollNotes || [], pitch);
+  }
+  return session;
+}

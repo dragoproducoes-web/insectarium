@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=30">
+  <link rel="stylesheet" href="styles.css?v=32">
   <title>INSECTARIUM — Bioacoustic Sequencer</title>
 </head>
 <body>
@@ -97,49 +97,9 @@
     </nav>
 
 
-    <section class="preset-panel panel" id="presetPanel" aria-label="Biblioteca de presets" data-workspace="sound" data-help-id="presetPanel">
-      <div class="preset-title"><span class="eyebrow" data-i18n="preset.title">PRESET LIBRARY</span><strong>INSTRUMENT / TRACK / SESSION</strong><small id="presetHelp">Salva motor, parâmetros tímbricos e configuração de alturas da voz selecionada.</small></div>
-      <div class="preset-controls">
-        <label class="visually-hidden" for="presetKindSelect" data-i18n="preset.kind">Tipo de preset</label>
-        <select id="presetKindSelect" aria-label="Tipo de preset">
-          <option value="instrument">INSTRUMENT</option><option value="kit">DRUM KIT</option>
-          <option value="track">TRACK</option>
-          <option value="session">SESSION</option><option value="bioacoustic">BIOACOUSTIC OBJECT</option>
-        </select>
-        <label class="visually-hidden" for="presetNameInput" data-i18n="preset.name">Nome do preset</label>
-        <input id="presetNameInput" type="text" maxlength="80" placeholder="Nome do preset" data-i18n-placeholder="preset.name" autocomplete="off">
-        <label class="visually-hidden" for="savedPresetSelect" data-i18n="preset.saved">Presets salvos</label>
-        <select id="savedPresetSelect" aria-label="Presets salvos"><option value="">— PRESETS LOCAIS —</option></select>
-        <button class="btn btn-play" id="savePresetBtn" type="button" data-i18n="preset.save">SAVE PRESET</button>
-        <button class="btn btn-quiet" id="applyPresetBtn" type="button" disabled data-i18n="preset.apply">APPLY</button>
-        <button class="btn btn-quiet" id="duplicatePresetBtn" type="button" disabled data-i18n="preset.duplicate">DUPLICATE</button>
-        <button class="btn btn-quiet" id="exportPresetBtn" type="button" disabled data-i18n="preset.export">EXPORT</button>
-        <button class="btn btn-quiet" id="importPresetBtn" type="button" data-i18n="preset.import">IMPORT</button>
-      </div>
-    </section>
 
-    <section class="sound-bank-panel panel bank-biopunkprei" id="soundBankPanel" aria-labelledby="soundBankTitle" data-workspace="sound" data-help-id="soundBankPanel">
-      <div class="sound-bank-heading">
-        <div><span class="eyebrow">AUTHORIAL INSTRUMENTS / 03.0</span><h2 id="soundBankTitle" data-i18n="bank.title">SOUND BANKS</h2><p data-i18n="bank.description">Dois bancos que podem coexistir na mesma composição. Escolha uma família, carregue um patch na pista selecionada e programe os passos na matriz principal.</p></div>
-        <span class="sound-bank-kind" id="soundBankKind">TRACK PATCH</span>
-      </div>
-      <div class="sound-bank-tabs" id="soundBankTabs" role="tablist" aria-label="Sound bank family">
-        <button class="sound-bank-tab active" id="bankTabBioPunkPrei" type="button" role="tab" aria-selected="true" aria-controls="soundBankPatchPanel" data-bank="biopunkprei"><span>BIOPUNKPREI</span><small>CHITIN · COLONY · IMPACT</small></button>
-        <button class="sound-bank-tab" id="bankTabDragonFly" type="button" role="tab" aria-selected="false" aria-controls="soundBankPatchPanel" data-bank="dragon-fly"><span>DRAGON FLY</span><small>AIR · GLASS · SUSPENSION</small></button>
-      </div>
-      <div class="sound-bank-patch-panel" id="soundBankPatchPanel" role="tabpanel" aria-labelledby="bankTabBioPunkPrei" tabindex="0">
-        <div class="sound-bank-toolbar"><button class="btn btn-quiet" id="soundBankLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
-          <label for="soundBankPatchSelect" data-i18n="bank.patch">PATCH<select id="soundBankPatchSelect"></select></label>
-          <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
-          <div class="sound-bank-actions">
-            <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
-            <button class="btn btn-quiet" id="soundBankRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
-          </div>
-        </div>
-        <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
-        <p class="sound-bank-note"><strong>FLUXO:</strong> ADD TRACK → LOAD TO TRACK → PROGRAM STEPS → PLAY. Patches de kit entram no DRUM KIT SEQUENCER. Peças de bateria e objetos bioacústicos também podem virar pistas individuais, com level, pan e efeitos próprios. <strong>MACROS:</strong> 0.5 = posição original; os ajustes partem sempre do preset-base.</p>
-      </div>
-    </section>
+
+
 
     
 
@@ -171,6 +131,18 @@
       <p class="drum-kit-note">Os passos são disparados pelo mesmo relógio de áudio do sequenciador. CLOSED HAT e OPEN HAT compartilham o grupo HITHAT por padrão; personalize grupos quando quiser criar outros cortes articulatórios.</p>
     </section>
 
+    <section class="kit-piece-editor panel" id="kitPieceEditor" aria-labelledby="kitPieceEditorTitle" data-workspace="sequence" data-help-id="kitPieceEditor">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">DRUM KIT / SELECTED PIECE</span><h2 id="kitPieceEditorTitle">KICK · LIVE SYNTHESIS</h2><p id="kitPieceEditorDescription">Edit the sound of the selected kit piece without leaving the sequencer.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="kitPieceRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="kitPieceLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="kitPieceEditorGrid"></div>
+      <p class="source-parameter-note">These controls change the selected kit slot, not the isolated preview in DRUM PIECE LAB.</p>
+    </section>
+
     <section class="matrix-panel panel" id="matrixPanel" data-workspace="sequence" data-help-id="matrixPanel">
       <div class="section-heading">
         <div><span class="eyebrow">SEQUENCER</span><h1>PATTERN MATRIX</h1></div>
@@ -183,6 +155,18 @@
         </div>
       </div>
       <div class="matrix-footer"><span><b class="legend-dot active-dot"></b> ACTIVE STEP</span><span><b class="legend-dot muted-dot"></b> EMPTY STEP</span><span id="currentStepLabel">STEP —</span></div>
+    </section>
+
+    <section class="source-parameter-panel panel hidden" id="sourceParameterPanel" aria-labelledby="sourceParameterTitle" data-workspace="sequence" data-help-id="sourceParameterPanel">
+      <div class="source-parameter-heading">
+        <div><span class="eyebrow">LIVE TRACK SOURCE / SELECTED MATRIX LANE</span><h2 id="sourceParameterTitle">SOURCE PARAMETERS</h2><p id="sourceParameterDescription">Controls are connected to the sound currently assigned to the selected track.</p></div>
+        <div class="source-parameter-actions">
+          <button class="btn btn-quiet" id="sourceParameterRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          <button class="btn btn-quiet live-all-btn" id="sourceParameterLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+        </div>
+      </div>
+      <div class="source-parameter-grid" id="sourceParameterGrid"></div>
+      <p class="source-parameter-note" id="sourceParameterNote">Edits apply to the selected track and are saved with the session.</p>
     </section>
 
     <section class="inspector panel" id="trackInspector" data-workspace="sequence" data-help-id="trackInspector">
@@ -208,7 +192,7 @@
           <label><input id="pianoRollSnapToScale" type="checkbox" checked> SCALE SNAP</label>
           <label>THEORY<select id="pianoRollTheorySource"><option value="global">FOLLOW PROJECT</option><option value="individual">INDIVIDUAL</option></select></label>
           <label>ROOT<select id="pianoRollRoot"><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>
-          <label>SCALE<select id="pianoRollScale"></select></label>
+          <label><span data-scale-label>SCALE</span><select id="pianoRollScale"></select></label>
         </div>
         <div id="pianoRollEditor"></div>
       </div>
@@ -310,28 +294,52 @@
       </div>
     </section>
 
-    <section class="source-parameter-panel panel hidden" id="sourceParameterPanel" aria-labelledby="sourceParameterTitle" data-workspace="sequence" data-help-id="sourceParameterPanel">
-      <div class="source-parameter-heading">
-        <div><span class="eyebrow">LIVE TRACK SOURCE / SELECTED MATRIX LANE</span><h2 id="sourceParameterTitle">SOURCE PARAMETERS</h2><p id="sourceParameterDescription">Controls are connected to the sound currently assigned to the selected track.</p></div>
-        <div class="source-parameter-actions">
-          <button class="btn btn-quiet" id="sourceParameterRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
-          <button class="btn btn-quiet live-all-btn" id="sourceParameterLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
-        </div>
+
+
+
+
+    <section class="preset-panel panel" id="presetPanel" aria-label="Biblioteca de presets" data-workspace="sound" data-help-id="presetPanel">
+      <div class="preset-title"><span class="eyebrow" data-i18n="preset.title">PRESET LIBRARY</span><strong>INSTRUMENT / TRACK / SESSION</strong><small id="presetHelp">Salva motor, parâmetros tímbricos e configuração de alturas da voz selecionada.</small></div>
+      <div class="preset-controls">
+        <label class="visually-hidden" for="presetKindSelect" data-i18n="preset.kind">Tipo de preset</label>
+        <select id="presetKindSelect" aria-label="Tipo de preset">
+          <option value="instrument">INSTRUMENT</option><option value="kit">DRUM KIT</option>
+          <option value="track">TRACK</option>
+          <option value="session">SESSION</option><option value="bioacoustic">BIOACOUSTIC OBJECT</option>
+        </select>
+        <label class="visually-hidden" for="presetNameInput" data-i18n="preset.name">Nome do preset</label>
+        <input id="presetNameInput" type="text" maxlength="80" placeholder="Nome do preset" data-i18n-placeholder="preset.name" autocomplete="off">
+        <label class="visually-hidden" for="savedPresetSelect" data-i18n="preset.saved">Presets salvos</label>
+        <select id="savedPresetSelect" aria-label="Presets salvos"><option value="">— PRESETS LOCAIS —</option></select>
+        <button class="btn btn-play" id="savePresetBtn" type="button" data-i18n="preset.save">SAVE PRESET</button>
+        <button class="btn btn-quiet" id="applyPresetBtn" type="button" disabled data-i18n="preset.apply">APPLY</button>
+        <button class="btn btn-quiet" id="duplicatePresetBtn" type="button" disabled data-i18n="preset.duplicate">DUPLICATE</button>
+        <button class="btn btn-quiet" id="exportPresetBtn" type="button" disabled data-i18n="preset.export">EXPORT</button>
+        <button class="btn btn-quiet" id="importPresetBtn" type="button" data-i18n="preset.import">IMPORT</button>
       </div>
-      <div class="source-parameter-grid" id="sourceParameterGrid"></div>
-      <p class="source-parameter-note" id="sourceParameterNote">Edits apply to the selected track and are saved with the session.</p>
     </section>
 
-    <section class="kit-piece-editor panel" id="kitPieceEditor" aria-labelledby="kitPieceEditorTitle" data-workspace="sequence" data-help-id="kitPieceEditor">
-      <div class="source-parameter-heading">
-        <div><span class="eyebrow">DRUM KIT / SELECTED PIECE</span><h2 id="kitPieceEditorTitle">KICK · LIVE SYNTHESIS</h2><p id="kitPieceEditorDescription">Edit the sound of the selected kit piece without leaving the sequencer.</p></div>
-        <div class="source-parameter-actions">
-          <button class="btn btn-quiet" id="kitPieceRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
-          <button class="btn btn-quiet live-all-btn" id="kitPieceLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
-        </div>
+    <section class="sound-bank-panel panel bank-biopunkprei" id="soundBankPanel" aria-labelledby="soundBankTitle" data-workspace="sound" data-help-id="soundBankPanel">
+      <div class="sound-bank-heading">
+        <div><span class="eyebrow">AUTHORIAL INSTRUMENTS / 03.0</span><h2 id="soundBankTitle" data-i18n="bank.title">SOUND BANKS</h2><p data-i18n="bank.description">Dois bancos que podem coexistir na mesma composição. Escolha uma família, carregue um patch na pista selecionada e programe os passos na matriz principal.</p></div>
+        <span class="sound-bank-kind" id="soundBankKind">TRACK PATCH</span>
       </div>
-      <div class="source-parameter-grid" id="kitPieceEditorGrid"></div>
-      <p class="source-parameter-note">These controls change the selected kit slot, not the isolated preview in DRUM PIECE LAB.</p>
+      <div class="sound-bank-tabs" id="soundBankTabs" role="tablist" aria-label="Sound bank family">
+        <button class="sound-bank-tab active" id="bankTabBioPunkPrei" type="button" role="tab" aria-selected="true" aria-controls="soundBankPatchPanel" data-bank="biopunkprei"><span>BIOPUNKPREI</span><small>CHITIN · COLONY · IMPACT</small></button>
+        <button class="sound-bank-tab" id="bankTabDragonFly" type="button" role="tab" aria-selected="false" aria-controls="soundBankPatchPanel" data-bank="dragon-fly"><span>DRAGON FLY</span><small>AIR · GLASS · SUSPENSION</small></button>
+      </div>
+      <div class="sound-bank-patch-panel" id="soundBankPatchPanel" role="tabpanel" aria-labelledby="bankTabBioPunkPrei" tabindex="0">
+        <div class="sound-bank-toolbar"><button class="btn btn-quiet" id="soundBankLiveAllBtn" type="button" aria-pressed="false">↻ LIVE ALL</button>
+          <label for="soundBankPatchSelect" data-i18n="bank.patch">PATCH<select id="soundBankPatchSelect"></select></label>
+          <div class="sound-bank-description"><strong id="soundBankPatchName">CHITIN PULSE</strong><span id="soundBankDescription">Kinetic organic synthesis.</span><small id="soundBankIdentity"></small></div>
+          <div class="sound-bank-actions">
+            <button class="btn btn-play" id="soundBankLoadBtn" type="button">LOAD TO TRACK</button>
+            <button class="btn btn-quiet" id="soundBankRandomizeAllBtn" type="button">⚄ RANDOMIZE ALL</button>
+          </div>
+        </div>
+        <div class="sound-bank-macros" id="soundBankMacroGrid" aria-label="Performance macros"></div>
+        <p class="sound-bank-note"><strong>FLUXO:</strong> ADD TRACK → LOAD TO TRACK → PROGRAM STEPS → PLAY. Patches de kit entram no DRUM KIT SEQUENCER. Peças de bateria e objetos bioacústicos também podem virar pistas individuais, com level, pan e efeitos próprios. <strong>MACROS:</strong> 0.5 = posição original; os ajustes partem sempre do preset-base.</p>
+      </div>
     </section>
 
 
@@ -379,7 +387,7 @@
           <label><input id="djeridungPianoRollSnapToScale" type="checkbox" checked> SCALE SNAP</label>
           <label>THEORY<select id="djeridungPianoRollTheorySource"><option value="global">FOLLOW PROJECT</option><option value="individual">INDIVIDUAL</option></select></label>
           <label>ROOT<select id="djeridungPianoRollRoot"><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>
-          <label>SCALE<select id="djeridungPianoRollScale"></select></label>
+          <label><span data-scale-label>SCALE</span><select id="djeridungPianoRollScale"></select></label>
         </div>
         <div id="djeridungPianoRollEditor"></div>
       </div>

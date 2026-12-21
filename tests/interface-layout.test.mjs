@@ -31,13 +31,30 @@ test('the manual is reachable only from the Quick Help surface', () => {
   assert.match(app, /quickHelpController\?\.setEnabled\(false\); manualDialog\?\.showModal\?\.\(\)/);
 });
 
-test('workspace switching has its own visibility class and preserves module hidden state', () => {
-  assert.match(app, /function bindWorkspaceNavigation\s*\(/);
-  assert.match(app, /classList\.toggle\(['"]workspace-inactive['"]/);
-  assert.match(app, /bindWorkspaceNavigation\(\)/);
-  assert.match(app, /dataset\.workspace/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace-tab\]'\)\)/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace\]'\)\)/);
+test('workspace tabs switch between separate work areas without keeping inactive panels visible', () => {
+  for (const name of ['sequence', 'sound', 'mixer']) {
+    assert.ok(html.includes(`data-workspace-tab="${name}"`));
+    assert.ok(html.includes(`data-workspace="${name}"`));
+  }
+  assert.ok(app.includes('function bindWorkspaceNavigation('));
+  assert.ok(app.includes("classList.toggle('workspace-inactive'"));
+  assert.ok(app.includes('bindWorkspaceNavigation()'));
+  assert.ok(app.includes("querySelectorAll('[data-workspace]')"));
+  assert.ok(css.includes('.workspace-inactive { display: none !important; }'));
+  assert.ok(!app.includes('scrollIntoView('));
+});
+
+test('selected instrument controls remain adjacent to the sequencer that owns them', () => {
+  const drumKit = html.indexOf('id="drumKitPanel"');
+  const drumKitEnd = html.indexOf('</section>', drumKit);
+  const kitPiece = html.indexOf('id="kitPieceEditor"');
+  const matrix = html.indexOf('id="matrixPanel"');
+  const matrixEnd = html.indexOf('</section>', matrix);
+  const sourceParameters = html.indexOf('id="sourceParameterPanel"');
+  const inspector = html.indexOf('id="trackInspector"');
+
+  assert.ok(drumKit >= 0 && kitPiece > drumKitEnd && kitPiece < matrix, 'Drum Piece Lab follows Drum Kit Sequencer and precedes Pattern Matrix');
+  assert.ok(matrix >= 0 && sourceParameters > matrixEnd && sourceParameters < inspector, 'selected Pattern Matrix source controls sit immediately after Pattern Matrix');
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
@@ -91,7 +108,7 @@ test('global transport uses the final explicit responsive composition', () => {
 
 
 test('installed clients receive the versioned responsive stylesheet from a fresh PWA cache', () => {
-  assert.match(html, /href="styles\.css\?v=30"/);
-  assert.match(sw, /insectarium-iphone-v32/);
-  assert.match(sw, /styles\.css\?v=30/);
+  assert.match(html, /href="styles\.css\?v=32"/);
+  assert.match(sw, /insectarium-iphone-v35/);
+  assert.match(sw, /styles\.css\?v=32/);
 });

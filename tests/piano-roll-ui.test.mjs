@@ -23,7 +23,15 @@ test('shared editor scopes every control lookup to its instance prefix', async (
 
 test('offline app shell precaches the new piano roll modules and uses a fresh cache version', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /insectarium-iphone-v32/);
+  assert.match(sw, /insectarium-iphone-v35/);
   for (const path of ['piano-roll.js', 'piano-roll-ui.js', 'piano-roll-scheduler.js']) assert.ok(sw.includes(path));
-  assert.match(sw, /styles\.css\?v=30/);
+  assert.match(sw, /styles\.css\?v=32/);
+});
+
+
+test('Piano Roll scale dropdown reads and writes the active tonal or atonal collection field', async () => {
+  const source = await read('../src/piano-roll-ui.js');
+  assert.match(source, /getPianoRollScaleField/);
+  assert.match(source, /pianoRollScalePatch/);
+  assert.match(source, /resolvePianoRollPitch/);
 });
