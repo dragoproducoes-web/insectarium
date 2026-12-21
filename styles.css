@@ -1030,8 +1030,7 @@ output { white-space: nowrap; font-variant-numeric: tabular-nums; }
   touch-action: manipulation;
   transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
-#drumKitPanel, #presetPanel, #mixerPanel { scroll-margin-block-start: 16px; }
-
+.workspace-inactive { display: none !important; }
 .workspace-tab.active, .workspace-tab[aria-pressed="true"] {
   color: var(--text);
   background: var(--panel-alt);

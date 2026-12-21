@@ -1,5 +1,5 @@
 import { SCALE_CATALOG, PITCH_CLASS_NAMES, getScale } from './music-theory.js';
-import { createPianoRollNote, isPitchCapableTrack, snapMidiToScale, constrainPianoRollNotesToScale } from './piano-roll.js';
+import { createPianoRollNote, isPitchCapableTrack, snapMidiToScale, constrainPianoRollNotesToScale, getPianoRollScaleField, pianoRollScalePatch, resolvePianoRollPitch } from './piano-roll.js';
 
 export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', getTrack, getStepCount, getGlobalPitch, onChange = () => {} } = {}) {
   const host = root.querySelector(`#${prefix}Editor`);
@@ -14,7 +14,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     }
     root.querySelector(`#${prefix}Panel`)?.classList.remove('hidden');
     const count = Math.max(1, getStepCount?.() || 16);
-    const pitch = track.pitch?.theorySource === 'individual' ? track.pitch : getGlobalPitch?.() || track.pitch;
+    const pitch = resolvePianoRollPitch(track, {}, getGlobalPitch?.());
     const notes = track.pianoRollNotes || [];
     const panel = root.querySelector(`#${prefix}Panel`);
     const enabled = panel.querySelector(`#${prefix}Enabled`);
@@ -24,11 +24,15 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     const snap = panel.querySelector(`#${prefix}SnapToScale`);
     enabled.checked = Boolean(track.pianoRollEnabled);
     theory.value = track.pitch?.theorySource === 'individual' ? 'individual' : 'global';
-    scale.value = pitch.scaleId || 'major';
-    rootNote.value = String(pitch.root ?? 0);
+    const scaleField = getPianoRollScaleField(pitch);
+    const serialMode = pitch.mode === 'atonal' && pitch.method === 'serial';
+    scale.value = serialMode ? 'chromatic' : (pitch[scaleField] || 'major');
+    const scaleLabel = panel.querySelector('[data-scale-label]');
+    if (scaleLabel) scaleLabel.textContent = serialMode ? 'SERIAL' : pitch.mode === 'atonal' ? 'COLLECTION' : 'SCALE';
+    rootNote.value = String(pitch.mode === 'tonal' ? (pitch.root ?? 0) : 0);
     snap.checked = track.pianoRollSnapToScale !== false;
-    scale.disabled = theory.value === 'global';
-    rootNote.disabled = theory.value === 'global';
+    scale.disabled = theory.value === 'global' || serialMode;
+    rootNote.disabled = theory.value === 'global' || pitch.mode !== 'tonal';
 
     host.replaceChildren();
     const keyboard = document.createElement('div');
@@ -43,7 +47,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
       const row = document.createElement('div');
       row.className = 'piano-roll-row';
       row.dataset.midi = String(midi);
-      const selectedScale = getScale(pitch.mode === 'atonal' && pitch.method !== 'serial' ? pitch.collectionId : pitch.scaleId);
+      const selectedScale = getScale(pitch.mode === 'atonal' ? (pitch.method === 'serial' ? 'chromatic' : pitch.collectionId) : pitch.scaleId);
       const pitchClass = ((midi % 12) - (pitch.mode === 'tonal' ? (pitch.root || 0) : 0) + 12) % 12;
       if (selectedScale.intervals.some(interval => Math.round(interval) === pitchClass)) row.classList.add('in-scale');
       else row.classList.add('out-of-scale');
@@ -113,8 +117,7 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
   }
 
   function effectivePitch(track, patch = {}) {
-    const next = { ...(track?.pitch || {}), ...patch };
-    return next.theorySource === 'individual' ? next : getGlobalPitch?.() || next;
+    return resolvePianoRollPitch(track, patch, getGlobalPitch?.());
   }
 
   function applyPitchPatch(patch) {
@@ -129,7 +132,11 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
   function update(id, patch) {
     const track = getTrack?.();
     if (!track) return;
-    onChange((track.pianoRollNotes || []).map(note => note.id === id ? { ...note, ...patch } : note));
+    const nextPatch = { ...patch };
+    if (nextPatch.midi !== undefined && track.pianoRollSnapToScale !== false) {
+      nextPatch.midi = snapMidiToScale(nextPatch.midi, effectivePitch(track));
+    }
+    onChange((track.pianoRollNotes || []).map(note => note.id === id ? { ...note, ...nextPatch } : note));
   }
 
   host.addEventListener('click', event => {
@@ -161,7 +168,10 @@ export function createPianoRollEditor({ root = document, prefix = 'pianoRoll', g
     track.pianoRollEnabled = event.target.checked; onChange(track.pianoRollNotes || [], null, event.target.checked);
   });
   panel.querySelector(`#${prefix}TheorySource`).addEventListener('change', event => applyPitchPatch({ theorySource: event.target.value }));
-  panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => applyPitchPatch({ scaleId: event.target.value }));
+  panel.querySelector(`#${prefix}Scale`).addEventListener('change', event => {
+    const pitch = effectivePitch(getTrack?.());
+    applyPitchPatch(pianoRollScalePatch(pitch, event.target.value));
+  });
   panel.querySelector(`#${prefix}Root`).addEventListener('change', event => applyPitchPatch({ root: Number(event.target.value) }));
   panel.querySelector(`#${prefix}SnapToScale`).addEventListener('change', event => {
     const track = getTrack?.();

@@ -20,10 +20,12 @@
 - [x] Verify GitHub Actions: full `npm test` and `npm run check` passed on the branch.
 - [ ] Manual browser audition and note-editing verification.
 
-## Task 2 — Single-page workspace and shared ruler
+## Task 2 — Separate work areas and shared ruler
 
-- [x] Replace hide/show workspace tabs with anchor navigation; all functional panels remain mounted and visible.
-- [x] Group Pattern Matrix, Drum Kit Sequencer and selected-track Piano Roll into one sequencer section.
+- [x] Keep Sequencer, Sound Lab and Mixer as separate work areas; tabs hide inactive panels instead of presenting one continuous page.
+- [x] Place Drum Piece Lab immediately after Drum Kit Sequencer.
+- [x] Place selected Pattern Matrix source-processing controls immediately below Pattern Matrix.
+- [x] Keep each track's Piano Roll and instrument editor adjacent in its own sequencer area; a shared timeline is not part of this increment.
 - [ ] Render a shared bar/beat/step ruler derived only from session transport state.
 - [ ] Synchronize ruler and playhead for Pattern Matrix, drum kit and every piano roll.
 - [ ] Keep zoom/scroll local to each grid while preserving shared event coordinates.
@@ -42,8 +44,8 @@
 
 ## Task 4 — Visual hierarchy and laboratory placement
 
-- [ ] Move Pattern Mix/timbre controls beside Pattern Matrix and the source controls they affect.
-- [ ] Move Drum Piece Lab beside Drum Kit Sequencer and bind selected piece to both.
+- [x] Move selected track source/timbre controls directly below Pattern Matrix.
+- [x] Move Drum Piece Lab directly beside Drum Kit Sequencer and bind its parameter editor to the selected kit piece.
 - [ ] Unify Pattern Matrix colors/states with BioPunk Prei and Dragon Fly tokens.
 - [ ] Standardize frequency, width, gain, Q, E2/E3 and other parameter controls across labs.
 - [ ] Remove redundant explanations from the working surface; keep detailed instructions in Quick Help.

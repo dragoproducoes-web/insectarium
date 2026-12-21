@@ -16,7 +16,7 @@ import { RHYTHM_STUDIES, getRhythmStudy, applyRhythmStudy } from './rhythm-studi
 import { createI18nController } from './i18n.js';
 import { QuickHelpController } from './quick-help.js';
 import { createPianoRollEditor } from './piano-roll-ui.js';
-import { constrainPianoRollNotesToScale } from './piano-roll.js';
+import { constrainSessionPianoRollNotesToGlobalPitch } from './piano-roll.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
@@ -105,7 +105,7 @@ const pianoRollUI = createPianoRollEditor({
     const track = session.tracks[selectedTrack];
     if (typeof enabled === 'boolean') track.pianoRollEnabled = enabled;
     if (typeof snapToScale === 'boolean') track.pianoRollSnapToScale = snapToScale;
-    if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    if (pitchPatch) track.pitch = { ...track.pitch, ...pitchPatch, theorySource: pitchPatch.theorySource ?? track.pitch?.theorySource ?? 'individual' };
     if (Array.isArray(notes)) track.pianoRollNotes = notes;
     audio.setSession(session);
     queueSave();
@@ -126,7 +126,7 @@ const djeridungPianoRollUI = createPianoRollEditor({
   getStepCount: () => session.stepsPerLoop,
   getGlobalPitch: () => session.globalPitch,
   onChange: (notes, pitchPatch = null, enabled = undefined, snapToScale = undefined) => {
-    if (pitchPatch) session.djeridungPitch = { ...session.djeridungPitch, ...pitchPatch, theorySource: pitchPatch.theorySource || 'individual' };
+    if (pitchPatch) session.djeridungPitch = { ...session.djeridungPitch, ...pitchPatch, theorySource: pitchPatch.theorySource ?? session.djeridungPitch?.theorySource ?? 'individual' };
     if (Array.isArray(notes)) session.djeridungPianoRollNotes = notes;
     if (typeof enabled === 'boolean') session.djeridungPianoRollEnabled = enabled;
     if (typeof snapToScale === 'boolean') session.djeridungPianoRollSnapToScale = snapToScale;
@@ -300,14 +300,7 @@ function syncPitchSettingsFromUI() {
   pitch.transposition = Number($('#serialTransposition').value);
   if (pitch.method === 'serial' && pitch.serialRow.length !== 12) pitch.serialRow = createSerialRow();
   updatePitchVisibility(); updateSerialDisplay(); updateSetAnalysis(); renderPitchClassMap();
-  for (const track of session.tracks) {
-    if (track.pitch?.theorySource !== 'individual' && track.pianoRollSnapToScale !== false) {
-      track.pianoRollNotes = constrainPianoRollNotesToScale(track.pianoRollNotes || [], pitch);
-    }
-  }
-  if (session.djeridungPitch?.theorySource !== 'individual' && session.djeridungPianoRollSnapToScale !== false) {
-    session.djeridungPianoRollNotes = constrainPianoRollNotesToScale(session.djeridungPianoRollNotes || [], pitch);
-  }
+  constrainSessionPianoRollNotesToGlobalPitch(session, pitch);
   audio.setSession(session);
   pianoRollUI.render(); djeridungPianoRollUI.render();
 }
@@ -1400,28 +1393,26 @@ function bindHelpAndLanguageControls() {
 function bindWorkspaceNavigation() {
   const navigation = $('#workspaceNav');
   if (!navigation) return;
-  const buttons = Array.from(navigation.querySelectorAll('[data-workspace-tab]'));
-  const activate = button => {
-    for (const candidate of buttons) {
-      const active = candidate === button;
-      candidate.classList.toggle('active', active);
-      candidate.setAttribute('aria-pressed', String(active));
+  const buttons = Array.from(document.querySelectorAll('[data-workspace-tab]'));
+  const panels = Array.from(document.querySelectorAll('[data-workspace]'));
+  const activate = workspace => {
+    const next = panels.some(panel => panel.dataset.workspace === workspace) ? workspace : 'sequence';
+    for (const button of buttons) {
+      const active = button.dataset.workspaceTab === next;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
     }
-    navigation.dataset.activeWorkspace = button.dataset.workspaceTab;
+    for (const panel of panels) {
+      panel.classList.toggle('workspace-inactive', panel.dataset.workspace !== next);
+    }
+    navigation.dataset.activeWorkspace = next;
   };
   navigation.addEventListener('click', event => {
     const button = event.target.closest('[data-workspace-tab]');
     if (!button || !navigation.contains(button)) return;
-    const targetId = button.getAttribute('aria-controls');
-    const target = targetId ? document.getElementById(targetId) : null;
-    if (!target) return;
-    activate(button);
-    const reduceMotion = window.matchMedia
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    activate(button.dataset.workspaceTab);
   });
-  const initialActive = buttons.find(button => button.dataset.workspaceTab === navigation.dataset.activeWorkspace) || buttons[0];
-  if (initialActive) activate(initialActive);
+  activate(navigation.dataset.activeWorkspace || 'sequence');
 }
 
 function bindControls() {
@@ -1477,7 +1468,7 @@ function bindControls() {
   $('#loopBars').addEventListener('change', changeMeter);
   $('#beatsInLoop').addEventListener('change', changeBeatsInLoop);
   for (const id of ['pitchMode','pitchRoot','scaleSelect','octaveLow','octaveHigh','atonalMethod','atonalCollection','serialForm','serialTransposition']) {
-    $(`#${id}`).addEventListener('change', () => { syncPitchSettingsFromUI(); generateSelectedPitchSequence(); });
+    $(`#${id}`).addEventListener('change', generateSelectedPitchSequence);
   }
   $('#generatePitchBtn').addEventListener('click', generateSelectedPitchSequence);
   $('#newSerialRowBtn').addEventListener('click', () => { (session.globalPitch || (session.globalPitch = { ...selected().pitch })).serialRow = createSerialRow(); updateSerialDisplay(); generateSelectedPitchSequence(); });
