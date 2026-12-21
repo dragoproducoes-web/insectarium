@@ -935,6 +935,24 @@ function updateMixerChannelFlag(flag) {
   renderMixerPanel();
 }
 
+function updateMixerSourceMix() {
+  const target = mixerSourceModel();
+  if (!target || !mixerSourceIsRoutable()) return;
+  const level = Math.max(0, Math.min(1, Number($('#mixerSourceVolume').value) || 0));
+  const pan = Math.max(-1, Math.min(1, Number($('#mixerSourcePan').value) || 0));
+  if (selectedMixerChannel.startsWith('drum-piece:')) {
+    target.level = level;
+    target.pan = pan;
+  } else {
+    target.volume = level;
+    target.params.pan = pan;
+  }
+  $('#mixerSourceVolumeValue').textContent = `${Math.round(level * 100)}%`;
+  $('#mixerSourcePanValue').textContent = pan.toFixed(2);
+  audio.setSession(session);
+  queueSave();
+}
+
 function updateMixerOutputGroup() {
   const target = mixerSourceModel();
   if (!target || !mixerSourceIsRoutable()) return;
@@ -1016,8 +1034,20 @@ function renderMixerSourceControls() {
     solo.setAttribute('aria-pressed', String(state?.solo === true));
   }
 
-  const routing = $('#mixerRoutingControls');
+  const mixControls = $('#mixerSourceMixControls');
   const isRoutable = mixerSourceIsRoutable() && Boolean(state);
+  if (mixControls) mixControls.hidden = !isRoutable;
+  if (isRoutable) {
+    const isPiece = selectedMixerChannel.startsWith('drum-piece:');
+    const level = Number(isPiece ? state.level : state.volume);
+    const pan = Number(isPiece ? state.pan : state.params?.pan || 0);
+    $('#mixerSourceVolume').value = String(Number.isFinite(level) ? level : 1);
+    $('#mixerSourceVolumeValue').textContent = `${Math.round((Number.isFinite(level) ? level : 1) * 100)}%`;
+    $('#mixerSourcePan').value = String(Number.isFinite(pan) ? pan : 0);
+    $('#mixerSourcePanValue').textContent = (Number.isFinite(pan) ? pan : 0).toFixed(2);
+  }
+
+  const routing = $('#mixerRoutingControls');
   if (routing) routing.hidden = !isRoutable;
   if (isRoutable) {
     const output = $('#mixerOutputGroupSelect');
@@ -1251,6 +1281,8 @@ function bindMixerControls() {
   $('#fxModuleGrid').addEventListener('change', event => { if (event.target.matches('[data-fx-enabled], [data-fx-path][type=checkbox], select[data-fx-path]')) applyMixerControl(event.target); });
   $('#mixerMuteBtn').addEventListener('click', () => updateMixerChannelFlag('muted'));
   $('#mixerSoloBtn').addEventListener('click', () => updateMixerChannelFlag('solo'));
+  $('#mixerSourceVolume').addEventListener('input', updateMixerSourceMix);
+  $('#mixerSourcePan').addEventListener('input', updateMixerSourceMix);
   $('#mixerOutputGroupSelect').addEventListener('change', updateMixerOutputGroup);
   $('#mixerSendControls').addEventListener('input', event => {
     const input = event.target.closest('[data-mixer-send]');
