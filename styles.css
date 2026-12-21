@@ -1999,3 +1999,9 @@ body {
   .mixer-group-controls label:first-child{grid-column:1/-1}
   .mixer-subgroup-create{grid-template-columns:1fr}
 }
+
+.mixer-source-mix-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px;padding:9px 11px;border:1px solid rgba(120,180,190,.2);border-radius:7px;background:rgba(5,18,25,.28)}
+.mixer-source-mix-controls[hidden]{display:none}
+.mixer-source-mix-controls label{display:grid;gap:5px;color:var(--muted);font:800 8px ui-monospace,monospace;letter-spacing:.08em;min-width:0}
+.mixer-source-mix-controls output{color:var(--text);font-size:9px;text-align:right}
+@media(max-width:480px){.mixer-source-mix-controls{grid-template-columns:1fr}}
