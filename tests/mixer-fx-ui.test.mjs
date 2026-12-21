@@ -19,6 +19,8 @@ test('mixer exposes EQ, compressor, reverb, delay, master limiter and stereo met
   assert.match(html, /id="mixerRightMeter"/);
   assert.match(html, /id="mixerPeakHold"/);
   assert.match(html, /id="mixerLimiterMode"/);
+  for (const id of ["mixerMuteBtn","mixerSoloBtn","mixerOutputGroupSelect","mixerSendControls","mixerGroupName","mixerGroupVolume","mixerGroupPan","addSubgroupBtn","mixerSubgroupList"]) assert.ok(html.includes(`id="${id}"`));
+  assert.match(styles, /mixer-subgroup-manager/);
 });
 
 test('mixer channel selection resolves track IDs and keeps buses separate from the active track', () => {
@@ -108,7 +110,8 @@ test('mixer keeps a concise limiter status and moves sample-peak details to Quic
 });
 
 test('PWA shell caches every new mixer and limiter module under a fresh cache version', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v35/);
+  assert.match(serviceWorker, /insectarium-iphone-v36/);
+  assert.ok(serviceWorker.includes('./src/mixer-source-registry.js'));
   for (const asset of ['granular-layer.js','mixer-fx.js','mixer-fx-audio.js','mixer-fx-ui.js','limiter-core.js','limiter-worklet.js','peak-meter.js']) assert.ok(serviceWorker.includes(`./src/${asset}`), `${asset} must be precached`);
 });
 
@@ -129,4 +132,20 @@ test('granular lab exposes independent continuous-layer transport and live depth
   }
   assert.match(styles,/\.granular-layer-panel/);
   assert.match(html,/data-i18n="granular\.layerTitle"/);
+});
+
+
+test('mixer selector resolves each drum piece and subgroup without selecting a sequencer track', () => {
+  const tracks = [{ id: 'alpha' }, { id: 'beta' }];
+  assert.deepEqual(resolveMixerChannelSelection('drum-piece:kick', tracks), { kind: 'source', channel: 'drum-piece:kick' });
+  assert.deepEqual(resolveMixerChannelSelection('group:textures', tracks), { kind: 'source', channel: 'group:textures' });
+  const selector = new EventTarget();
+  const state = { activeTrackIndex: 1, channel: 'track:beta' };
+  const picked = [];
+  bindMixerChannelSelector(selector, () => tracks, { onSourceSelect: channel => { state.channel = channel; picked.push(channel); } });
+  selector.value = 'drum-piece:kick'; selector.dispatchEvent(new Event('change'));
+  selector.value = 'group:textures'; selector.dispatchEvent(new Event('change'));
+  assert.equal(state.activeTrackIndex, 1);
+  assert.equal(state.channel, 'group:textures');
+  assert.deepEqual(picked, ['drum-piece:kick', 'group:textures']);
 });
