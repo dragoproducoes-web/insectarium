@@ -171,8 +171,8 @@ test('mixer exposes explicit Master and Drum Bus destinations for every source',
   assert.match(html, /id="mixerSourceVolume"/);
   assert.match(html, /id="mixerSourcePan"/);
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /new Option\('MASTER', 'master'\)/);
-  assert.match(app, /new Option\('DRUM BUS', 'drum'\)/);
+  assert.match(app, /new Option\('MASTER', ''\)/);
+  assert.match(app, /new Option\('DRUM BUS', '@drum'\)/);
   assert.match(app, /djeridungMixer/);
   assert.match(app, /selectedMixerChannel === 'drum'/);
 });
