@@ -40,7 +40,8 @@ test('each synth track routes through its own FX strip into the master bus', asy
   assert.equal(audio.trackStrips.get(session.tracks[0].id), strip, 'reapplying a session must update rather than duplicate the strip graph');
   session.tracks[0].engine = 'TONE';
   assert.ok(strip);
-  assert.equal(strip.output.connections[0], audio.masterFxInput);
+  assert.equal(strip.output.connections[0], audio.trackRoutes.get(session.tracks[0].id).input);
+  assert.equal(audio.trackRoutes.get(session.tracks[0].id).mainGain.connections[0], audio.masterFxInput);
   await audio.auditionTrack(session.tracks[0]);
   const trackBus = audio.trackBuses.get(session.tracks[0].id);
   assert.ok(trackBus, 'track owns a persistent live output bus');
@@ -95,7 +96,8 @@ test('init builds track FX strips for a session loaded before the first audio ge
     await audio.init();
     const strip = audio.trackStrips.get(session.tracks[0].id);
     assert.ok(strip, 'init must materialize the track channel strips before the first audition');
-    assert.equal(strip.output.connections[0], audio.masterFxInput);
+    assert.equal(strip.output.connections[0], audio.trackRoutes.get(session.tracks[0].id).input);
+  assert.equal(audio.trackRoutes.get(session.tracks[0].id).mainGain.connections[0], audio.masterFxInput);
   } finally {
     audio.destroy();
     if (previous === undefined) delete globalThis.AudioContext;
