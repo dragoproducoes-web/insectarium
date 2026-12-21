@@ -91,7 +91,7 @@ test('source registry includes every live track, kit piece, subgroup, Drum Bus a
   session.tracks.push({ ...structuredClone(session.tracks[0]), id: 'track-extra', name: 'EXTRA' });
   const registry = createMixerSourceRegistry(session);
   const keys = registry.map(item => item.key);
-  assert.equal(keys.length, session.tracks.length + session.drumKit.slots.length + session.subgroups.length + 2);
+  assert.equal(keys.length, session.tracks.length + session.drumKit.slots.length + session.subgroups.length + 3);
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.includes('track:track-extra'));
   assert.ok(keys.includes('drum-piece:kick'));
