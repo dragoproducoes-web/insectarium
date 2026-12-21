@@ -916,6 +916,7 @@ function selectTrack(index) {
 function mixerSourceModel() {
   const key = String(selectedMixerChannel || '');
   if (key === 'drum') return session.drumBusState;
+  if (key === 'djeridung') return session.djeridungMixer;
   if (key.startsWith('track:')) return session.tracks.find(track => track.id === key.slice(6)) || null;
   if (key.startsWith('drum-piece:')) return session.drumKit.slots.find(slot => slot.id === key.slice(11)) || null;
   if (key.startsWith('group:')) return session.subgroups.find(group => group.id === key.slice(6)) || null;
@@ -923,7 +924,7 @@ function mixerSourceModel() {
 }
 
 function mixerSourceIsRoutable() {
-  return selectedMixerChannel?.startsWith('track:') || selectedMixerChannel?.startsWith('drum-piece:');
+  return selectedMixerChannel?.startsWith('track:') || selectedMixerChannel?.startsWith('drum-piece:') || selectedMixerChannel === 'djeridung';
 }
 
 function updateMixerChannelFlag(flag) {
@@ -937,11 +938,17 @@ function updateMixerChannelFlag(flag) {
 
 function updateMixerSourceMix() {
   const target = mixerSourceModel();
-  if (!target || !mixerSourceIsRoutable()) return;
+  if (!target || (!mixerSourceIsRoutable() && selectedMixerChannel !== 'drum')) return;
   const level = Math.max(0, Math.min(1, Number($('#mixerSourceVolume').value) || 0));
   const pan = Math.max(-1, Math.min(1, Number($('#mixerSourcePan').value) || 0));
-  if (selectedMixerChannel.startsWith('drum-piece:')) {
+  if (selectedMixerChannel === 'drum') {
+    target.volume = level;
+    target.pan = pan;
+  } else if (selectedMixerChannel.startsWith('drum-piece:')) {
     target.level = level;
+    target.pan = pan;
+  } else if (selectedMixerChannel === 'djeridung') {
+    target.volume = level;
     target.pan = pan;
   } else {
     target.volume = level;
@@ -956,7 +963,9 @@ function updateMixerSourceMix() {
 function updateMixerOutputGroup() {
   const target = mixerSourceModel();
   if (!target || !mixerSourceIsRoutable()) return;
-  target.outputGroupId = $('#mixerOutputGroupSelect').value || null;
+  const selectedOutput = $('#mixerOutputGroupSelect').value;
+  target.outputGroupId = selectedOutput && selectedOutput !== '@drum' ? selectedOutput : null;
+  target.outputBus = selectedOutput === '@drum' ? 'drum' : 'master';
   target.sends = (target.sends || []).filter(send => send.groupId !== target.outputGroupId);
   audio.setSession(session);
   queueSave();
@@ -1007,7 +1016,7 @@ function addMixerSubgroup() {
 
 function removeMixerSubgroup(groupId) {
   session.subgroups = session.subgroups.filter(group => group.id !== groupId);
-  for (const source of [...session.tracks, ...session.drumKit.slots]) {
+  for (const source of [...session.tracks, ...session.drumKit.slots, session.djeridungMixer]) {
     if (source.outputGroupId === groupId) source.outputGroupId = null;
     source.sends = (source.sends || []).filter(send => send.groupId !== groupId);
   }
@@ -1036,11 +1045,12 @@ function renderMixerSourceControls() {
 
   const mixControls = $('#mixerSourceMixControls');
   const isRoutable = mixerSourceIsRoutable() && Boolean(state);
-  if (mixControls) mixControls.hidden = !isRoutable;
-  if (isRoutable) {
+  const isDrumBus = selectedMixerChannel === 'drum' && Boolean(state);
+  if (mixControls) mixControls.hidden = !(isRoutable || isDrumBus);
+  if (isRoutable || isDrumBus) {
     const isPiece = selectedMixerChannel.startsWith('drum-piece:');
     const level = Number(isPiece ? state.level : state.volume);
-    const pan = Number(isPiece ? state.pan : state.params?.pan || 0);
+    const pan = Number(isPiece || selectedMixerChannel === 'djeridung' || isDrumBus ? state.pan : state.params?.pan || 0);
     $('#mixerSourceVolume').value = String(Number.isFinite(level) ? level : 1);
     $('#mixerSourceVolumeValue').textContent = `${Math.round((Number.isFinite(level) ? level : 1) * 100)}%`;
     $('#mixerSourcePan').value = String(Number.isFinite(pan) ? pan : 0);
@@ -1051,10 +1061,9 @@ function renderMixerSourceControls() {
   if (routing) routing.hidden = !isRoutable;
   if (isRoutable) {
     const output = $('#mixerOutputGroupSelect');
-    const fallbackLabel = selectedMixerChannel.startsWith('drum-piece:') ? 'DRUM BUS' : 'MASTER';
-    output.replaceChildren(new Option(fallbackLabel, ''));
+    output.replaceChildren(new Option('MASTER', ''), new Option('DRUM BUS', '@drum'));
     for (const group of session.subgroups) output.append(new Option(group.name, group.id));
-    output.value = state.outputGroupId || '';
+    output.value = state.outputGroupId || (state.outputBus === 'drum' || selectedMixerChannel.startsWith('drum-piece:') ? '@drum' : '');
     const sends = $('#mixerSendControls');
     sends.replaceChildren();
     for (const group of session.subgroups) {
@@ -1124,8 +1133,8 @@ function renderSignalFlowMap() {
     ? track.source?.type === 'bioacoustic' ? 'BIOACOUSTIC OBJECT' : track.source?.type === 'drum' ? 'DRUM SOURCE' : 'SYNTH VOICE'
     : piece ? piece.voice.toUpperCase().replaceAll('-', ' ')
     : group ? group.name
-    : isDrum ? '10 KIT PIECES' : isMaster ? 'MASTER SUM' : 'AUDIO SOURCE';
-  const levelLabel = track ? 'TRACK LEVEL + PAN' : piece ? 'PIECE LEVEL + PAN' : group ? 'GROUP LEVEL + PAN' : isDrum ? 'DRUM BUS' : 'MASTER INPUT';
+    : channel === 'djeridung' ? 'DJERIDUNG GENERATOR' : isDrum ? '10 KIT PIECES + ROUTED SOURCES' : isMaster ? 'MASTER SUM' : 'AUDIO SOURCE';
+  const levelLabel = track ? 'TRACK LEVEL + PAN' : piece ? 'PIECE LEVEL + PAN' : group ? 'GROUP LEVEL + PAN' : channel === 'djeridung' ? 'DJERIDUNG LEVEL + PAN' : isDrum ? 'DRUM BUS LEVEL + PAN' : 'MASTER INPUT';
 
   const makeNode = (title, description, className = '') => {
     const node = document.createElement('div'); node.className = `signal-flow-node ${className}`.trim();
@@ -1175,6 +1184,7 @@ function renderSignalFlowMap() {
 function mixerTarget() {
   if (selectedMixerChannel === 'master') return session.masterFx;
   if (selectedMixerChannel === 'drum') return session.drumFx;
+  if (selectedMixerChannel === 'djeridung') return session.djeridungMixer?.fx || null;
   if (selectedMixerChannel?.startsWith('drum-piece:')) return session.drumKit.slots.find(slot => slot.id === selectedMixerChannel.slice(11))?.fx || null;
   if (selectedMixerChannel?.startsWith('group:')) return session.subgroups.find(group => group.id === selectedMixerChannel.slice(6))?.fx || null;
   if (selectedMixerChannel?.startsWith('track:')) return session.tracks.find(track => track.id === selectedMixerChannel.slice(6))?.fx || null;
@@ -1198,7 +1208,7 @@ function renderMixerPanel() {
   const registry = createMixerSourceRegistry(session);
   const options = registry.map(item => {
     const label = item.kind === 'source'
-      ? item.sourceKind === 'track' ? `TRACK · ${item.name}` : `PIECE · ${item.name}`
+      ? item.sourceKind === 'track' ? `TRACK · ${item.name}` : item.sourceKind === 'drum-piece' ? `PIECE · ${item.name}` : 'SOURCE · DJERIDUNG'
       : item.kind === 'group' ? `GROUP · ${item.name}` : item.key === 'drum' ? 'DRUM BUS' : 'MASTER';
     return new Option(label, item.key);
   });
