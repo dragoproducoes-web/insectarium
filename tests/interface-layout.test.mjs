@@ -31,13 +31,17 @@ test('the manual is reachable only from the Quick Help surface', () => {
   assert.match(app, /quickHelpController\?\.setEnabled\(false\); manualDialog\?\.showModal\?\.\(\)/);
 });
 
-test('workspace switching has its own visibility class and preserves module hidden state', () => {
-  assert.match(app, /function bindWorkspaceNavigation\s*\(/);
-  assert.match(app, /classList\.toggle\(['"]workspace-inactive['"]/);
-  assert.match(app, /bindWorkspaceNavigation\(\)/);
-  assert.match(app, /dataset\.workspace/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace-tab\]'\)\)/);
-  assert.match(app, /Array\.from\(document\.querySelectorAll\('\[data-workspace\]'\)\)/);
+test('workspace navigation scrolls to its section without hiding any functional panel', () => {
+  for (const [workspace, target] of [['sequence', 'matrixPanel'], ['sound', 'presetPanel'], ['mixer', 'mixerPanel']]) {
+    assert.match(html, new RegExp(`data-workspace-tab="${workspace}"[^>]*aria-controls="${target}"`));
+    assert.match(html, new RegExp(`id="${target}"`));
+  }
+  assert.match(app, /function bindWorkspaceNavigation\\s*\\(/);
+  assert.match(app, /scrollIntoView\\(/);
+  assert.match(app, /bindWorkspaceNavigation\\(\\)/);
+  assert.doesNotMatch(app, /classList\\.toggle\\(['"]workspace-inactive['"]/);
+  assert.doesNotMatch(css, /\\.workspace-inactive\\s*\\{[^}]*display:\\s*none/i);
+  assert.match(css, /scroll-margin-(?:top|block-start):\\s*16px/);
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
