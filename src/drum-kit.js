@@ -35,6 +35,7 @@ function defaultSlot(definition, stepCount) {
     solo: false,
     fx: createDefaultFxStrip(),
     outputGroupId: null,
+    outputBus: 'drum',
     sends: [],
     chokeGroup: parameters.chokeGroup || null,
   };
@@ -104,6 +105,7 @@ export function normalizeDrumKit(input, stepCount = 16, subgroupIds = null) {
       solo: source.solo === true,
       fx: normalizeFxStripForSlot(source.fx),
       outputGroupId: normalizeSlotOutputGroup(source.outputGroupId, subgroupIds),
+      outputBus: source.outputBus === 'master' ? 'master' : 'drum',
       sends: normalizeMixerSends(source.sends, subgroupIds, source.outputGroupId),
       chokeGroup: chokeGroup?.trim() || null,
     };
