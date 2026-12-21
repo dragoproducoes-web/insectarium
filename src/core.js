@@ -6,6 +6,7 @@ import { getScale, generatePitchOffsets } from './music-theory.js';
 import { normalizePianoRollNotes } from './piano-roll.js';
 import { createDefaultDrumKit, normalizeDrumKit } from './drum-kit.js';
 import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
+import { normalizeMixerSends, normalizeSubgroups } from './mixer-source-registry.js';
 import { DRUM_FACTORY_PRESETS, DRUM_VOICES, normalizeDrumParameters } from './drums.js';
 import { BIOACOUSTIC_OBJECTS, createBioacousticParameters, normalizeBioacousticParameters } from './bioacoustics.js';
 
@@ -149,7 +150,7 @@ function normalizePitchSettings(pitchInput = {}) {
   };
 }
 
-export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false } = {}) {
+export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefaults = false, subgroupIds = [] } = {}) {
   const base = DEFAULT_TRACKS[index] ?? { id: `track-${index + 1}`, name: `VOICE ${String(index + 1).padStart(2, '0')}`, engine: 'PULSE', steps: [] };
   const input = track && typeof track === 'object' ? track : {};
   const params = { ...DEFAULT_PARAMS };
@@ -181,6 +182,9 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
       return stepPitches[step] !== null && stepPitches[step] !== undefined && Number.isFinite(value) && value >= 0 && value <= 127 ? value : null;
     }),
     muted: Boolean(input.muted),
+    solo: input.solo === true,
+    outputGroupId: typeof input.outputGroupId === 'string' && subgroupIds.includes(input.outputGroupId) ? input.outputGroupId : null,
+    sends: normalizeMixerSends(input.sends, subgroupIds, input.outputGroupId),
     volume: clamp(input.volume ?? 0.8, 0, 1),
     fx: normalizeFxStrip(input.fx),
     source: normalizeTrackSource(input.source),
@@ -211,7 +215,7 @@ export function createDefaultSession() {
   }, index, stepsPerBar));
   for (const track of tracks) track.stepPitches = generatePitchOffsets(globalPitch, stepsPerBar, Math.random);
   return {
-    version: 5,
+    version: 6,
     bpm: 112,
     swing: 0,
     master: 0.8,
@@ -228,6 +232,8 @@ export function createDefaultSession() {
     djeridungPianoRollNotes: [],
     djeridungPitch: { ...globalPitch },
     drumKit: createDefaultDrumKit(stepsPerBar),
+    drumBusState: { muted: false, solo: false },
+    subgroups: [],
     drumFx: createDefaultFxStrip(),
     masterFx: createDefaultFxStrip(),
     globalPitch,
@@ -246,10 +252,12 @@ export function normalizeSession(input) {
   const loopBars = loopBarsForBeatCount(beatsInLoop, beatsPerBar, beatUnit);
   const stepsPerLoop = Math.min(128, beatsInLoop * (16 / beatUnit));
   const stepsPerBar = stepsPerLoop;
+  const subgroups = normalizeSubgroups(source.subgroups);
+  const subgroupIds = subgroups.map(group => group.id);
   const importedTracks = Array.isArray(source.tracks) && source.tracks.length ? source.tracks : fallback.tracks;
   const usedTrackIds = new Set();
   const tracks = importedTracks.slice(0, MAX_TRACKS).map((track, index) => {
-    const normalized = normalizeTrack(track, index, stepsPerLoop, { migrateLegacyDefaults });
+    const normalized = normalizeTrack(track, index, stepsPerLoop, { migrateLegacyDefaults, subgroupIds });
     const baseId = normalized.id;
     let uniqueId = baseId;
     let suffix = 2;
@@ -282,7 +290,7 @@ export function normalizeSession(input) {
     });
   }
   return {
-    version: 5,
+    version: 6,
     bpm: Math.round(clamp(source.bpm ?? fallback.bpm, 40, 240)),
     swing: clamp(source.swing ?? 0, 0, 49),
     master: clamp(source.master ?? fallback.master, 0, 1),
@@ -298,7 +306,9 @@ export function normalizeSession(input) {
     djeridungPianoRollSnapToScale: source.djeridungPianoRollSnapToScale !== false,
     djeridungPianoRollNotes: normalizePianoRollNotes(source.djeridungPianoRollNotes, stepsPerLoop),
     djeridungPitch: normalizePitchSettings(source.djeridungPitch ?? globalPitch),
-    drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar) : createDefaultDrumKit(stepsPerBar),
+    drumKit: source.drumKit ? normalizeDrumKit(source.drumKit, stepsPerBar, subgroupIds) : createDefaultDrumKit(stepsPerBar),
+    drumBusState: { muted: source.drumBusState?.muted === true, solo: source.drumBusState?.solo === true },
+    subgroups,
     drumFx: normalizeFxStrip(source.drumFx),
     masterFx: normalizeFxStrip(source.masterFx),
     globalPitch,

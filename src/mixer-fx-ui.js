@@ -54,15 +54,14 @@ export function formatFxValue(value, format) {
  */
 export function resolveMixerChannelSelection(channel, tracks) {
   const value = String(channel ?? '');
-  if (value === 'drum' || value === 'master') {
-    return { kind: 'bus', channel: value };
+  if (value === 'drum' || value === 'master') return { kind: 'bus', channel: value };
+  if (value.startsWith('drum-piece:') || value.startsWith('group:')) {
+    return { kind: 'source', channel: value };
   }
   const trackIndex = Array.isArray(tracks)
     ? tracks.findIndex(track => `track:${track.id}` === value)
     : -1;
-  if (trackIndex >= 0) {
-    return { kind: 'track', channel: value, trackIndex };
-  }
+  if (trackIndex >= 0) return { kind: 'track', channel: value, trackIndex };
   return { kind: 'invalid', channel: value };
 }
 
@@ -81,6 +80,8 @@ export function bindMixerChannelSelector(selectElement, getTracks, handlers = {}
       callbacks.onTrackSelect?.(selection.trackIndex, selection.channel);
     } else if (selection.kind === 'bus') {
       callbacks.onBusSelect?.(selection.channel);
+    } else if (selection.kind === 'source') {
+      callbacks.onSourceSelect?.(selection.channel);
     } else {
       callbacks.onInvalid?.(selection.channel);
     }

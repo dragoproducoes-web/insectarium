@@ -1,6 +1,8 @@
 import { DRUM_VOICES, DRUM_FACTORY_PRESETS, normalizeDrumParameters } from './drums.js';
+import { createDefaultFxStrip, normalizeFxStrip } from './mixer-fx.js';
+import { normalizeMixerSends } from './mixer-source-registry.js';
 
-export const DRUM_KIT_VERSION = 1;
+export const DRUM_KIT_VERSION = 2;
 export const DRUM_KIT_SLOTS = Object.freeze([
   Object.freeze({ id: 'kick', voice: 'kick' }),
   Object.freeze({ id: 'snare', voice: 'snare' }),
@@ -29,8 +31,23 @@ function defaultSlot(definition, stepCount) {
     steps: Array(stepCount).fill(false),
     level: 0.82,
     pan: 0,
+    muted: false,
+    solo: false,
+    fx: createDefaultFxStrip(),
+    outputGroupId: null,
+    sends: [],
     chokeGroup: parameters.chokeGroup || null,
   };
+}
+
+function normalizeFxStripForSlot(value) {
+  return normalizeFxStrip(value);
+}
+
+function normalizeSlotOutputGroup(value, subgroupIds) {
+  const id = typeof value === 'string' ? value.trim() : '';
+  if (!id) return null;
+  return subgroupIds === null || subgroupIds === undefined || subgroupIds.includes(id) ? id : null;
 }
 
 function assertStepCount(stepCount) {
@@ -42,7 +59,7 @@ export function createDefaultDrumKit(stepCount = 16) {
   return { version: DRUM_KIT_VERSION, slots: DRUM_KIT_SLOTS.map(definition => defaultSlot(definition, stepCount)) };
 }
 
-export function normalizeDrumKit(input, stepCount = 16) {
+export function normalizeDrumKit(input, stepCount = 16, subgroupIds = null) {
   assertStepCount(stepCount);
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Drum kit must be an object.');
   const version = Number(input.version ?? DRUM_KIT_VERSION);
@@ -83,26 +100,31 @@ export function normalizeDrumKit(input, stepCount = 16) {
       steps: Array.from({ length: stepCount }, (_, index) => Boolean(source.steps?.[index] ?? false)),
       level,
       pan,
+      muted: source.muted === true,
+      solo: source.solo === true,
+      fx: normalizeFxStripForSlot(source.fx),
+      outputGroupId: normalizeSlotOutputGroup(source.outputGroupId, subgroupIds),
+      sends: normalizeMixerSends(source.sends, subgroupIds, source.outputGroupId),
       chokeGroup: chokeGroup?.trim() || null,
     };
   });
   return { version: DRUM_KIT_VERSION, slots };
 }
 
-export function kitFromPreset(preset, stepCount = 16) {
+export function kitFromPreset(preset, stepCount = 16, subgroupIds = null) {
   if (preset?.kind !== 'kit') throw new TypeError('Only a versioned kit preset can be loaded into the drum kit.');
-  return normalizeDrumKit(preset.payload, stepCount);
+  return normalizeDrumKit(preset.payload, stepCount, subgroupIds);
 }
 
-export function createDrumKitMatrixRows(kit, stepCount = 16) {
-  return normalizeDrumKit(kit, stepCount).slots.map(slot => ({
+export function createDrumKitMatrixRows(kit, stepCount = 16, subgroupIds = null) {
+  return normalizeDrumKit(kit, stepCount, subgroupIds).slots.map(slot => ({
     id: slot.id, voice: slot.voice, level: slot.level, pan: slot.pan, chokeGroup: slot.chokeGroup,
     cells: slot.steps.map((active, index) => ({ index, active })),
   }));
 }
 
-export function assignDrumPieceToKitSlot(kit, slotId, piece, stepCount = 16) {
-  const normalized = normalizeDrumKit(kit, stepCount);
+export function assignDrumPieceToKitSlot(kit, slotId, piece, stepCount = 16, subgroupIds = null) {
+  const normalized = normalizeDrumKit(kit, stepCount, subgroupIds);
   const target = normalized.slots.find(slot => slot.id === slotId);
   if (!target) throw new TypeError(`Unknown drum kit slot: ${String(slotId)}.`);
   const voice = piece?.voice || piece?.payload?.voice;
@@ -115,7 +137,7 @@ export function assignDrumPieceToKitSlot(kit, slotId, piece, stepCount = 16) {
     // Choke is a kit articulation setting, not a property of the timbre preset.
     chokeGroup: slot.chokeGroup,
   } : slot);
-  return normalizeDrumKit({ version: normalized.version, slots: updatedSlots }, stepCount);
+  return normalizeDrumKit({ version: normalized.version, slots: updatedSlots }, stepCount, subgroupIds);
 }
 
 function deepFreeze(value) {

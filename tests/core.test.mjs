@@ -107,7 +107,7 @@ test('version 1 saved sessions migrate the old missing-parameter minimums to aud
       steps: [true],
     }],
   });
-  assert.equal(legacy.version, 5);
+  assert.equal(legacy.version, 6);
   assert.equal(legacy.tracks[0].params.velocity, 0.72);
   assert.equal(legacy.tracks[0].params.pan, 0);
   assert.equal(legacy.tracks[0].params.attackMs, 2);
@@ -138,9 +138,9 @@ test('session preserves dynamic track counts from one to thirty-two and caps uns
   assert.equal(tooMany.tracks.length,32);
 });
 
-test('version 2 sessions migrate to version 5 without losing their original tracks or steps', () => {
+test('version 2 sessions migrate to version 6 without losing their original tracks or steps', () => {
   const legacy = normalizeSession({version:2,tracks:[{name:'OLD',steps:[true,false,true]}]});
-  assert.equal(legacy.version,5);
+  assert.equal(legacy.version,6);
   assert.equal(legacy.tracks.length,1);
   assert.deepEqual(legacy.tracks[0].steps.slice(0,4),[true,false,true,false]);
   assert.equal(legacy.tracks[0].pitch.mode,'tonal');

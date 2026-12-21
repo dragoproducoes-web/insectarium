@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=34">
   <title>INSECTARIUM — Bioacoustic Sequencer</title>
 </head>
 <body>
@@ -462,6 +462,30 @@
         <div><span class="eyebrow">MIXER / SIGNAL PROCESSING</span><h2 id="mixerTitle" data-i18n="mixer.title">CHANNEL STRIPS</h2><p>FX independentes por pista, drum bus e master. Os módulos começam em bypass.</p></div>
         <label class="mixer-channel-label" for="mixerChannelSelect" data-i18n="mixer.channel">CHANNEL<select id="mixerChannelSelect" aria-label="Selecionar canal do mixer"></select></label>
       </div>
+      <div class="mixer-channel-actions" id="mixerChannelActions" aria-label="Channel mute and solo">
+        <button class="btn btn-quiet" id="mixerMuteBtn" type="button" disabled aria-pressed="false">MUTE</button>
+        <button class="btn btn-quiet" id="mixerSoloBtn" type="button" disabled aria-pressed="false">SOLO</button>
+      </div>
+      <section class="mixer-source-mix-controls" id="mixerSourceMixControls" hidden aria-label="Selected source level and pan">
+        <label for="mixerSourceVolume">CHANNEL LEVEL <output id="mixerSourceVolumeValue">100%</output><input id="mixerSourceVolume" type="range" min="0" max="1" step="0.01" value="1"></label>
+        <label for="mixerSourcePan">PAN <output id="mixerSourcePanValue">0</output><input id="mixerSourcePan" type="range" min="-1" max="1" step="0.01" value="0"></label>
+      </section>
+      <section class="mixer-routing-controls" id="mixerRoutingControls" hidden aria-label="Source routing">
+        <label class="mixer-route-output" for="mixerOutputGroupSelect">MAIN OUTPUT<select id="mixerOutputGroupSelect"></select></label>
+        <div class="mixer-send-controls" id="mixerSendControls"></div>
+      </section>
+      <section class="mixer-group-controls" id="mixerGroupControls" hidden aria-label="Selected subgroup controls">
+        <label for="mixerGroupName">SUBGROUP NAME<input id="mixerGroupName" type="text" maxlength="32"></label>
+        <label for="mixerGroupVolume">GROUP LEVEL <output id="mixerGroupVolumeValue">100%</output><input id="mixerGroupVolume" type="range" min="0" max="1" step="0.01" value="1"></label>
+        <label for="mixerGroupPan">GROUP PAN <output id="mixerGroupPanValue">0</output><input id="mixerGroupPan" type="range" min="-1" max="1" step="0.01" value="0"></label>
+      </section>
+      <section class="mixer-subgroup-manager" id="mixerSubgroupManager" aria-label="Subgroup manager">
+        <div class="mixer-subgroup-create">
+          <label for="newSubgroupName">NEW SUBGROUP<input id="newSubgroupName" type="text" maxlength="32" placeholder="e.g. DRUMS / TEXTURES"></label>
+          <button class="btn btn-quiet" id="addSubgroupBtn" type="button">ADD GROUP</button>
+        </div>
+        <div class="mixer-subgroup-list" id="mixerSubgroupList"></div>
+      </section>
       <div class="mixer-meter" aria-live="off" data-help-id="mixerMeter">
         <div class="mixer-meter-title"><strong>MASTER PEAK METER</strong><span id="mixerClipState">NO CLIP</span></div>
         <div class="mixer-meter-row"><b>L</b><div class="mixer-meter-track"><i id="mixerLeftMeter"></i></div><output id="mixerLeftPeak">−120 dBFS</output></div>
