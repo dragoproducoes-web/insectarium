@@ -59,7 +59,7 @@ test('legacy v1-v3 sessions preserve tracks and kits while adding flat FX defaul
     legacy.version = version;
     legacy.tracks[0].name = `LEGACY ${version}`;
     const restored = normalizeSession(legacy);
-    assert.equal(restored.version, 5);
+    assert.equal(restored.version, 6);
     assert.equal(restored.tracks[0].name, `LEGACY ${version}`);
     assert.equal(restored.tracks[0].fx.eq.enabled, false);
     assert.equal(restored.drumFx.eq.enabled, false);
