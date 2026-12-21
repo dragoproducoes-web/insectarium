@@ -6,7 +6,7 @@ const clamp = (value, minimum, maximum, fallback) => {
   return Number.isFinite(number) ? Math.max(minimum, Math.min(maximum, number)) : fallback;
 };
 
-export function normalizeMixerSends(sends, subgroupIds = null) {
+export function normalizeMixerSends(sends, subgroupIds = null, outputGroupId = null) {
   if (!Array.isArray(sends)) return [];
   const allowed = Array.isArray(subgroupIds) ? new Set(subgroupIds.map(String)) : null;
   const seen = new Set();
@@ -14,7 +14,7 @@ export function normalizeMixerSends(sends, subgroupIds = null) {
   for (const item of sends) {
     if (!item || typeof item !== 'object') continue;
     const groupId = String(item.groupId || '').trim();
-    if (!groupId || (allowed && !allowed.has(groupId)) || seen.has(groupId)) continue;
+    if (!groupId || groupId === outputGroupId || (allowed && !allowed.has(groupId)) || seen.has(groupId)) continue;
     seen.add(groupId);
     normalized.push({ groupId, level: clamp(item.level, 0, 1, 0) });
   }
@@ -63,7 +63,7 @@ export function createMixerSourceRegistry(session = {}) {
       solo: track.solo === true,
       fx: track.fx || createDefaultFxStrip(),
       outputGroupId: track.outputGroupId || null,
-      sends: normalizeMixerSends(track.sends, groups.map(group => group.id)),
+      sends: normalizeMixerSends(track.sends, groups.map(group => group.id), track.outputGroupId),
       volume: clamp(track.volume, 0, 1, 0.8),
       pan: clamp(track.params?.pan, -1, 1, 0),
     });
@@ -82,7 +82,7 @@ export function createMixerSourceRegistry(session = {}) {
       solo: slot.solo === true,
       fx: slot.fx || createDefaultFxStrip(),
       outputGroupId: slot.outputGroupId || null,
-      sends: normalizeMixerSends(slot.sends, groups.map(group => group.id)),
+      sends: normalizeMixerSends(slot.sends, groups.map(group => group.id), slot.outputGroupId),
       volume: clamp(slot.level, 0, 1, 0.82),
       pan: clamp(slot.pan, -1, 1, 0),
       defaultOutput: 'drum',
