@@ -33,15 +33,15 @@ test('the manual is reachable only from the Quick Help surface', () => {
 
 test('workspace tabs switch between separate work areas without keeping inactive panels visible', () => {
   for (const name of ['sequence', 'sound', 'mixer']) {
-    assert.match(html, new RegExp(`data-workspace-tab="${name}"`));
-    assert.match(html, new RegExp(`data-workspace="${name}"`));
+    assert.ok(html.includes(`data-workspace-tab="${name}"`));
+    assert.ok(html.includes(`data-workspace="${name}"`));
   }
-  assert.match(app, /function bindWorkspaceNavigation\\s*\\(/);
-  assert.match(app, /classList\\.toggle\\(['"]workspace-inactive['"]/);
-  assert.match(app, /bindWorkspaceNavigation\\(\\)/);
-  assert.match(app, /querySelectorAll\\('\\[data-workspace\\]'\\)/);
-  assert.match(css, /\\.workspace-inactive\\s*\\{[^}]*display:\\s*none/i);
-  assert.doesNotMatch(app, /scrollIntoView\\(/);
+  assert.ok(app.includes('function bindWorkspaceNavigation('));
+  assert.ok(app.includes("classList.toggle('workspace-inactive'"));
+  assert.ok(app.includes('bindWorkspaceNavigation()'));
+  assert.ok(app.includes("querySelectorAll('[data-workspace]')"));
+  assert.ok(css.includes('.workspace-inactive { display: none !important; }'));
+  assert.ok(!app.includes('scrollIntoView('));
 });
 
 test('selected instrument controls remain adjacent to the sequencer that owns them', () => {
