@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('versions the offline cache when adding the drum editor modules', () => {
-  assert.match(serviceWorker, /insectarium-iphone-v37/);
+  assert.match(serviceWorker, /insectarium-iphone-v38/);
 });
 
 test('pre-caches the DSP and editor modules required by the application shell', () => {
@@ -69,7 +69,7 @@ test('includes Djeridung and palette modules in syntax verification', async () =
 
 
 test('pre-caches the continuous granular scheduler in a fresh PWA cache version', () => {
-  assert.match(serviceWorker,/insectarium-iphone-v37/);
+  assert.match(serviceWorker,/insectarium-iphone-v38/);
   assert.match(serviceWorker,/\.\/src\/granular-layer\.js/);
 });
 
