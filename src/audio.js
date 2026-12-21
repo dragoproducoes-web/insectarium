@@ -454,6 +454,14 @@ export class InsectariumAudio {
     }
 
     for (const group of this.session?.subgroups || []) this.#ensureGroupBus(group);
+    if (this.drumBusGate && !this.drumBusVolume) {
+      this.drumBusVolume = this.ctx.createGain();
+      this.drumBusPanner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      try { this.drumBusGate.disconnect(); } catch { /* no previous route */ }
+      this.drumBusGate.connect(this.drumBusVolume);
+      if (this.drumBusPanner) { this.drumBusVolume.connect(this.drumBusPanner); this.drumBusPanner.connect(this.masterFxInput); }
+      else this.drumBusVolume.connect(this.masterFxInput);
+    }
     const drumState = this.session?.drumBusState || {};
     const busTime = this.ctx.currentTime || 0;
     const busVolume = Math.max(0, Math.min(1, Number(drumState.volume ?? 1)));
