@@ -184,6 +184,7 @@ export function normalizeTrack(track, index, stepCount = 16, { migrateLegacyDefa
     muted: Boolean(input.muted),
     solo: input.solo === true,
     outputGroupId: typeof input.outputGroupId === 'string' && subgroupIds.includes(input.outputGroupId) ? input.outputGroupId : null,
+    outputBus: input.outputBus === 'drum' ? 'drum' : 'master',
     sends: normalizeMixerSends(input.sends, subgroupIds, input.outputGroupId),
     volume: clamp(input.volume ?? 0.8, 0, 1),
     fx: normalizeFxStrip(input.fx),
