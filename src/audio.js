@@ -524,14 +524,14 @@ export class InsectariumAudio {
       this.djeridungBus = this.ctx.createGain();
       this.djeridungBus.gain.value = Number(djeridungConfig.volume ?? 1);
       const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      this.djeridungBus.panner = panner;
+      this.djeridungStrip = createFxStrip(this.ctx, djeridungConfig.fx || createDefaultFxStrip(), this.djeridungRoute.input, { bpm: this.session?.bpm || 120 });
       if (panner) {
         this.djeridungBus.connect(panner);
         panner.pan.value = Number(djeridungConfig.pan ?? 0);
-        panner.connect(this.djeridungRoute.input);
-      } else this.djeridungBus.connect(this.djeridungRoute.input);
-      this.djeridungBus.panner = panner;
-      this.djeridungStrip = createFxStrip(this.ctx, djeridungConfig.fx || createDefaultFxStrip(), this.djeridungBus, { bpm: this.session?.bpm || 120 });
-      this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.djeridungStrip.input });
+        panner.connect(this.djeridungStrip.input);
+      } else this.djeridungBus.connect(this.djeridungStrip.input);
+      this.djeridungEngine = new DjeridungGenerator({ context: this.ctx, destination: this.djeridungBus });
     } else {
       this.djeridungStrip.update(djeridungConfig.fx || createDefaultFxStrip(), this.session?.bpm || 120);
       this.djeridungBus.gain.setTargetAtTime?.(Math.max(0, Math.min(1, Number(djeridungConfig.volume ?? 1))), busTime, 0.015);
