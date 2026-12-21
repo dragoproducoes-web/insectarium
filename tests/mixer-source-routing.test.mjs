@@ -204,3 +204,40 @@ test('removing a source and a subgroup disposes only their routing graph', () =>
   assert.ok(removedGroup.nodes.every(node => node.disconnected));
   audio.destroy();
 });
+
+test('tracks and DJERIDUNG can choose Drum Bus as exclusive main output', () => {
+  const session = createDefaultSession();
+  session.tracks[0].outputBus = 'drum';
+  session.djeridungMixer = { volume: 0.7, pan: 0.2, muted: false, solo: false, outputBus: 'drum', outputGroupId: null, sends: [] };
+  const { audio } = prepareAudio(session);
+  assert.equal(audio.trackRoutes.get(session.tracks[0].id).mainGain.connections[0], audio.drumStrip.input);
+  assert.ok(audio.djeridungRoute);
+  assert.equal(audio.djeridungRoute.mainGain.connections[0], audio.drumStrip.input);
+  assert.equal(audio.djeridungEngine.destination, audio.djeridungRoute.input);
+  audio.destroy();
+});
+
+test('DJERIDUNG owns an isolated FX strip, source fader, pan and subgroup sends', () => {
+  const session = createDefaultSession();
+  session.subgroups = [{ id: 'textures', name: 'TEXTURES', muted: false, solo: false, volume: 1, pan: 0, fx: createDefaultFxStrip() }];
+  session.djeridungMixer = { volume: 0.63, pan: -0.4, muted: false, solo: false, outputBus: 'master', outputGroupId: null, sends: [{ groupId: 'textures', level: 0.35 }], fx: createDefaultFxStrip() };
+  const { audio } = prepareAudio(session);
+  assert.ok(audio.djeridungStrip);
+  assert.equal(audio.djeridungBus.gain.gain.value, 0.63);
+  assert.equal(audio.djeridungBus.panner.pan.value, -0.4);
+  assert.equal(audio.djeridungRoute.mainGain.connections[0], audio.masterFxInput);
+  assert.equal(audio.djeridungRoute.sends.get('textures').connections[0], audio.groupBuses.get('textures').input);
+  audio.destroy();
+});
+
+test('Drum Bus fader and pan are independent downstream of its FX strip', () => {
+  const session = createDefaultSession();
+  session.drumBusState = { muted: false, solo: false, volume: 0.58, pan: 0.25 };
+  const { audio } = prepareAudio(session);
+  assert.equal(audio.drumStrip.output.connections[0], audio.drumBusGate);
+  assert.equal(audio.drumBusGate.connections[0], audio.drumBusVolume);
+  assert.equal(audio.drumBusVolume.gain.value, 0.58);
+  assert.equal(audio.drumBusPanner.pan.value, 0.25);
+  assert.equal(audio.drumBusPanner.connections[0], audio.masterFxInput);
+  audio.destroy();
+});
