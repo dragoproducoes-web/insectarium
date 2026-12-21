@@ -31,17 +31,30 @@ test('the manual is reachable only from the Quick Help surface', () => {
   assert.match(app, /quickHelpController\?\.setEnabled\(false\); manualDialog\?\.showModal\?\.\(\)/);
 });
 
-test('workspace navigation scrolls to its section without hiding any functional panel', () => {
-  for (const [workspace, target] of [['sequence', 'drumKitPanel'], ['sound', 'presetPanel'], ['mixer', 'mixerPanel']]) {
-    assert.match(html, new RegExp(`data-workspace-tab="${workspace}"[^>]*aria-controls="${target}"`));
-    assert.match(html, new RegExp(`id="${target}"`));
+test('workspace tabs switch between separate work areas without keeping inactive panels visible', () => {
+  for (const name of ['sequence', 'sound', 'mixer']) {
+    assert.match(html, new RegExp(`data-workspace-tab="${name}"`));
+    assert.match(html, new RegExp(`data-workspace="${name}"`));
   }
-  assert.match(app, /function bindWorkspaceNavigation\s*\(/);
-  assert.match(app, /scrollIntoView\(/);
-  assert.match(app, /bindWorkspaceNavigation\(\)/);
-  assert.doesNotMatch(app, /classList\.toggle\(['"]workspace-inactive['"]/);
-  assert.doesNotMatch(css, /\.workspace-inactive\s*\{[^}]*display:\s*none/i);
-  assert.match(css, /scroll-margin-(?:top|block-start):\s*16px/);
+  assert.match(app, /function bindWorkspaceNavigation\\s*\\(/);
+  assert.match(app, /classList\\.toggle\\(['"]workspace-inactive['"]/);
+  assert.match(app, /bindWorkspaceNavigation\\(\\)/);
+  assert.match(app, /querySelectorAll\\('\\[data-workspace\\]'\\)/);
+  assert.match(css, /\\.workspace-inactive\\s*\\{[^}]*display:\\s*none/i);
+  assert.doesNotMatch(app, /scrollIntoView\\(/);
+});
+
+test('selected instrument controls remain adjacent to the sequencer that owns them', () => {
+  const drumKit = html.indexOf('id="drumKitPanel"');
+  const drumKitEnd = html.indexOf('</section>', drumKit);
+  const kitPiece = html.indexOf('id="kitPieceEditor"');
+  const matrix = html.indexOf('id="matrixPanel"');
+  const matrixEnd = html.indexOf('</section>', matrix);
+  const sourceParameters = html.indexOf('id="sourceParameterPanel"');
+  const inspector = html.indexOf('id="trackInspector"');
+
+  assert.ok(drumKit >= 0 && kitPiece > drumKitEnd && kitPiece < matrix, 'Drum Piece Lab follows Drum Kit Sequencer and precedes Pattern Matrix');
+  assert.ok(matrix >= 0 && sourceParameters > matrixEnd && sourceParameters < inspector, 'selected Pattern Matrix source controls sit immediately after Pattern Matrix');
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
@@ -64,7 +77,7 @@ test('workspace labels are translated into all seven supported languages', () =>
 test('responsive rules prevent page-wide horizontal overflow and handle short landscape screens', () => {
   assert.match(css, /overflow-x:\s*(?:clip|hidden)/);
   assert.match(css, /\.workspace-nav/);
-  assert.doesNotMatch(css, /\.workspace-inactive/);
+  assert.match(css, /\.workspace-inactive/);
   assert.match(css, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*520px\)/);
   assert.match(css, /\.matrix-scroll\s*\{[^}]*overflow-x:\s*auto/s);
   assert.match(css, /@media\s*\(max-width:\s*420px\)/);
