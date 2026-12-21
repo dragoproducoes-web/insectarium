@@ -36,12 +36,12 @@ test('workspace navigation scrolls to its section without hiding any functional 
     assert.match(html, new RegExp(`data-workspace-tab="${workspace}"[^>]*aria-controls="${target}"`));
     assert.match(html, new RegExp(`id="${target}"`));
   }
-  assert.match(app, /function bindWorkspaceNavigation\\s*\\(/);
-  assert.match(app, /scrollIntoView\\(/);
-  assert.match(app, /bindWorkspaceNavigation\\(\\)/);
-  assert.doesNotMatch(app, /classList\\.toggle\\(['"]workspace-inactive['"]/);
-  assert.doesNotMatch(css, /\\.workspace-inactive\\s*\\{[^}]*display:\\s*none/i);
-  assert.match(css, /scroll-margin-(?:top|block-start):\\s*16px/);
+  assert.match(app, /function bindWorkspaceNavigation\s*\(/);
+  assert.match(app, /scrollIntoView\(/);
+  assert.match(app, /bindWorkspaceNavigation\(\)/);
+  assert.doesNotMatch(app, /classList\.toggle\(['"]workspace-inactive['"]/);
+  assert.doesNotMatch(css, /\.workspace-inactive\s*\{[^}]*display:\s*none/i);
+  assert.match(css, /scroll-margin-(?:top|block-start):\s*16px/);
 });
 
 test('each workspace panel can be inspected through Quick Help', () => {
