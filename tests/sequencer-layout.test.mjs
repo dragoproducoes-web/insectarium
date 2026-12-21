@@ -5,13 +5,15 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 
-test('Pattern Matrix sits immediately beside Drum Kit Sequencer in page order', () => {
+test('Drum Piece Lab sits after Drum Kit Sequencer and Pattern Matrix follows the piece controls', () => {
   const kit = html.indexOf('id="drumKitPanel"');
+  const kitPiece = html.indexOf('id="kitPieceEditor"');
   const matrix = html.indexOf('id="matrixPanel"');
-  const nextSection = html.indexOf('<section ', kit + 1);
-  const matrixSection = html.lastIndexOf('<section ', matrix);
-  assert.ok(kit >= 0 && matrix >= 0, 'both sequencer panels have stable IDs');
-  assert.equal(matrixSection, nextSection, 'Pattern Matrix must be the very next section after Drum Kit Sequencer');
+  const nextSectionAfterKit = html.indexOf('<section ', kit + 1);
+  const nextSectionAfterPiece = html.indexOf('<section ', kitPiece + 1);
+  assert.ok(kit >= 0 && kitPiece > kit && matrix > kitPiece, 'kit and piece editor have stable ordered IDs');
+  assert.equal(html.lastIndexOf('<section ', kitPiece), nextSectionAfterKit, 'Drum Piece Lab must directly follow Drum Kit Sequencer');
+  assert.equal(html.lastIndexOf('<section ', matrix), nextSectionAfterPiece, 'Pattern Matrix must directly follow the kit-piece editor');
 });
 
 test('manual control remains visible on narrow portrait screens', () => {

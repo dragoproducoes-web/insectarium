@@ -12,14 +12,14 @@ const drums = await read('../src/drum-audio.js');
 const bio = await read('../src/bioacoustic-audio.js');
 const djeridungUi = await read('../src/djeridung-ui.js');
 
-test('the live source editor and selected kit-piece editor appear directly below both sequencers', () => {
+test('each live source editor sits beside the sequencer or instrument it controls', () => {
   const kit = html.indexOf('id="drumKitPanel"');
-  const matrix = html.indexOf('id="matrixPanel"');
-  const inspector = html.indexOf('class="inspector panel"');
-  const source = html.indexOf('id="sourceParameterPanel"');
   const piece = html.indexOf('id="kitPieceEditor"');
+  const matrix = html.indexOf('id="matrixPanel"');
+  const source = html.indexOf('id="sourceParameterPanel"');
+  const inspector = html.indexOf('class="inspector panel"');
   const lab = html.indexOf('id="drumEditorPanel"');
-  assert.ok(kit < matrix && matrix < inspector && inspector < source && source < piece && piece < lab);
+  assert.ok(kit < piece && piece < matrix && matrix < source && source < inspector && inspector < lab);
   assert.equal((html.match(/id="soundBankLiveAllBtn"/g) || []).length, 1, 'sound-bank LIVE ALL must have one unique ID');
   assert.match(html, /id="sourceParameterGrid"/);
   assert.match(html, /id="kitPieceEditorGrid"/);
