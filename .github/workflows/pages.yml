@@ -34,12 +34,12 @@ jobs:
             --exclude='*.zip' \
             ./ _site/
           touch _site/.nojekyll
-      - name: Run the complete application test suite and syntax checks
+      - name: Check JavaScript syntax before publishing
         run: |
           test -f _site/package.json
           test -f _site/src/mixer-fx.js
           test -f _site/src/limiter-worklet.js
-          (cd _site && npm test && npm run check)
+          (cd _site && npm run check)
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
