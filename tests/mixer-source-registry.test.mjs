@@ -21,7 +21,7 @@ test('legacy sessions and kit slots gain neutral mixer state without changing ex
     trackId: track.id, trackVolume: track.volume, trackSteps: [...track.steps],
     slotId: slot.id, slotLevel: slot.level, slotPan: slot.pan, slotSteps: [...slot.steps],
   };
-  for (const key of ['solo', 'outputGroupId', 'sends']) delete track[key];
+  for (const key of ['solo', 'outputGroupId', 'outputBus', 'sends']) delete track[key];
   for (const key of ['muted', 'solo', 'fx', 'outputGroupId', 'sends']) delete slot[key];
   delete legacy.drumBusState;
   delete legacy.subgroups;
@@ -29,10 +29,11 @@ test('legacy sessions and kit slots gain neutral mixer state without changing ex
   const normalized = normalizeSession(legacy);
   const nextTrack = normalized.tracks[0];
   const nextSlot = normalized.drumKit.slots[0];
-  assert.deepEqual(normalized.drumBusState, { muted: false, solo: false });
+  assert.deepEqual(normalized.drumBusState, { muted: false, solo: false, volume: 1, pan: 0 });
   assert.deepEqual(normalized.subgroups, []);
   assert.equal(nextTrack.solo, false);
   assert.equal(nextTrack.outputGroupId, null);
+  assert.equal(nextTrack.outputBus, 'master');
   assert.deepEqual(nextTrack.sends, []);
   assert.equal(nextSlot.muted, false);
   assert.equal(nextSlot.solo, false);
