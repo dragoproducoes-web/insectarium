@@ -152,10 +152,11 @@ test('muted subgroup and Drum Bus silence their downstream outputs even when a s
   session.tracks[0].outputGroupId = 'textures';
   session.tracks[0].solo = true;
   session.drumKit.slots[0].solo = true;
+  session.drumBusState = { muted: true, solo: false };
   const registry = createMixerSourceRegistry(session);
   const audibility = resolveMixerAudibility(registry, session);
   assert.equal(audibility.get('group:textures'), false);
-  assert.equal(audibility.get('route:track:track-1:main'), true);
+  assert.equal(audibility.get('route:track:track-1:main'), false);
   assert.equal(audibility.get('drum'), false);
-  assert.equal(audibility.get('route:drum-piece:kick:main'), true);
+  assert.equal(audibility.get('route:drum-piece:kick:main'), false);
 });
