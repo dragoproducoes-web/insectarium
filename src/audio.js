@@ -357,10 +357,8 @@ export class InsectariumAudio {
       const input = this.ctx.createGain();
       const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
       const outputGate = this.ctx.createGain();
-      if (panner) { input.connect(panner); panner.connect(null); }
-      const stripInputTarget = outputGate;
-      const strip = createFxStrip(this.ctx, group.fx || createDefaultFxStrip(), stripInputTarget, { bpm: this.session?.bpm || 120 });
-      if (panner) panner.connections?.length === 0 ? panner.connect(strip.input) : null;
+      const strip = createFxStrip(this.ctx, group.fx || createDefaultFxStrip(), outputGate, { bpm: this.session?.bpm || 120 });
+      if (panner) { input.connect(panner); panner.connect(strip.input); }
       else input.connect(strip.input);
       outputGate.connect(this.masterFxInput);
       bus = { input, gain: input, panner, outputGate, strip, nodes: [input, ...(panner ? [panner] : []), outputGate] };
