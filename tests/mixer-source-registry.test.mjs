@@ -78,6 +78,10 @@ test('mixer sends keep only valid unique subgroup targets and clamp level to 0..
     { groupId: 'drums', level: 0.35 },
     { groupId: 'textures', level: 1 },
   ]);
+  assert.deepEqual(normalizeMixerSends([
+    { groupId: 'drums', level: 0.7 },
+    { groupId: 'textures', level: 0.4 },
+  ], ['drums', 'textures'], 'drums'), [{ groupId: 'textures', level: 0.4 }]);
 });
 
 test('source registry includes every live track, kit piece, subgroup, Drum Bus and Master exactly once', () => {
