@@ -223,7 +223,7 @@ test('DJERIDUNG owns an isolated FX strip, source fader, pan and subgroup sends'
   session.djeridungMixer = { volume: 0.63, pan: -0.4, muted: false, solo: false, outputBus: 'master', outputGroupId: null, sends: [{ groupId: 'textures', level: 0.35 }], fx: createDefaultFxStrip() };
   const { audio } = prepareAudio(session);
   assert.ok(audio.djeridungStrip);
-  assert.equal(audio.djeridungBus.gain.gain.value, 0.63);
+  assert.equal(audio.djeridungBus.gain.value, 0.63);
   assert.equal(audio.djeridungBus.panner.pan.value, -0.4);
   assert.equal(audio.djeridungRoute.mainGain.connections[0], audio.masterFxInput);
   assert.equal(audio.djeridungRoute.sends.get('textures').connections[0], audio.groupBuses.get('textures').input);
