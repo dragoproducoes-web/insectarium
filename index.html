@@ -466,6 +466,10 @@
         <button class="btn btn-quiet" id="mixerMuteBtn" type="button" disabled aria-pressed="false">MUTE</button>
         <button class="btn btn-quiet" id="mixerSoloBtn" type="button" disabled aria-pressed="false">SOLO</button>
       </div>
+      <section class="mixer-source-mix-controls" id="mixerSourceMixControls" hidden aria-label="Selected source level and pan">
+        <label for="mixerSourceVolume">CHANNEL LEVEL <output id="mixerSourceVolumeValue">100%</output><input id="mixerSourceVolume" type="range" min="0" max="1" step="0.01" value="1"></label>
+        <label for="mixerSourcePan">PAN <output id="mixerSourcePanValue">0</output><input id="mixerSourcePan" type="range" min="-1" max="1" step="0.01" value="0"></label>
+      </section>
       <section class="mixer-routing-controls" id="mixerRoutingControls" hidden aria-label="Source routing">
         <label class="mixer-route-output" for="mixerOutputGroupSelect">MAIN OUTPUT<select id="mixerOutputGroupSelect"></select></label>
         <div class="mixer-send-controls" id="mixerSendControls"></div>
