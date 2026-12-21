@@ -958,7 +958,7 @@ function updateMixerSend(input) {
   queueSave();
 }
 
-function updateMixerGroup() {
+function updateMixerGroup(event) {
   const target = mixerSourceModel();
   if (!selectedMixerChannel?.startsWith('group:') || !target) return;
   target.name = ($('#mixerGroupName').value || target.id).trim().slice(0, 32) || target.id;
@@ -968,7 +968,7 @@ function updateMixerGroup() {
   $('#mixerGroupPanValue').textContent = target.pan.toFixed(2);
   audio.setSession(session);
   queueSave();
-  if (document.activeElement !== $('#mixerGroupName')) renderMixerPanel();
+  if (event?.target?.id === 'mixerGroupName') renderMixerPanel();
 }
 
 function addMixerSubgroup() {
