@@ -1,8 +1,8 @@
-const CACHE_NAME = 'insectarium-iphone-v35';
+const CACHE_NAME = 'insectarium-iphone-v36';
 const APP_SHELL = [
-  './', './index.html', './styles.css?v=32', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=33', './manifest.webmanifest',
   './src/app.js', './src/piano-roll.js', './src/piano-roll-ui.js', './src/piano-roll-scheduler.js', './src/i18n.js', './src/quick-help.js', './src/djeridung.js', './src/djeridung-ui.js', './src/palette.js', './manual.html', './src/audio.js', './src/granular-layer.js', './src/core.js', './src/music-theory.js', './src/presets.js', './src/storage.js', './src/recorder-worklet.js', './src/mic-capture.js', './src/mic-recorder-worklet.js', './src/rhythm-studies.js',
-  './src/mixer-fx.js', './src/mixer-fx-audio.js', './src/mixer-fx-ui.js', './src/limiter-core.js', './src/limiter-worklet.js', './src/peak-meter.js',
+  './src/mixer-fx.js', './src/mixer-fx-audio.js', './src/mixer-fx-ui.js', './src/mixer-source-registry.js', './src/limiter-core.js', './src/limiter-worklet.js', './src/peak-meter.js',
   './src/drums.js', './src/drum-editor.js', './src/drum-kit.js', './src/drum-audio.js', './src/bioacoustics.js', './src/bioacoustic-audio.js', './src/sound-banks.js',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
