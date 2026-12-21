@@ -166,7 +166,7 @@ test('mixer selector resolves DJERIDUNG as an independent source without selecti
   assert.deepEqual(picked, ['djeridung']);
 });
 
-test('mixer exposes explicit Master and Drum Bus destinations for every source', () => {
+test('mixer exposes explicit Master and Drum Bus destinations for every source', async () => {
   assert.match(html, /id="mixerOutputGroupSelect"/);
   assert.match(html, /id="mixerSourceVolume"/);
   assert.match(html, /id="mixerSourcePan"/);
