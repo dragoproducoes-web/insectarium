@@ -41,7 +41,7 @@
 
 - [ ] Add failing tests for DJERIDUNG registry membership, route normalization/migration, and audibility through Drum Bus.
 - [ ] Run the targeted registry tests and confirm they fail for the missing behavior.
-- [ ] Implement the smallest compatible route normalization and registry changes.
+- [x] Implement the compatible route normalization and registry changes.
 - [ ] Run targeted tests and confirm they pass.
 
 ### Task 2: Audio graph and Drum Bus strip
@@ -59,7 +59,7 @@
 
 - [ ] Add failing graph tests for DJERIDUNG strip isolation, DJERIDUNG main routing/sends, all-source Drum Bus routing, Drum Bus level/pan, and cleanup.
 - [ ] Run the targeted routing tests and confirm they fail for the missing behavior.
-- [ ] Implement source routing and Drum Bus controls using existing audio graph lifecycle patterns.
+- [x] Implement source routing and Drum Bus controls using existing audio graph lifecycle patterns.
 - [ ] Run targeted routing tests and confirm they pass.
 
 ### Task 3: Mixer selector and controls
@@ -78,7 +78,7 @@
 
 - [ ] Add failing UI tests for DJERIDUNG selection, universal Drum Bus output selection, and Drum Bus level/pan controls.
 - [ ] Run targeted UI tests and confirm they fail for the missing behavior.
-- [ ] Implement the selector and control bindings.
+- [x] Implement the selector and control bindings.
 - [ ] Run targeted UI tests and confirm they pass.
 
 ### Task 4: Full verification and release handoff
@@ -89,5 +89,17 @@
 - [ ] Run `npm test` and read the complete summary.
 - [ ] Run `npm run check`.
 - [ ] Review the complete branch diff for scope, compatibility, cleanup, and accidental UI regressions.
-- [ ] Create a pull request against `main`; do not merge or publish until the user has tested the Bloco 1 checklist and approved it.
+- [x] Create a draft pull request against `main`; do not merge or publish until the user has tested the Bloco 1 checklist and approved it.
 - [ ] Report automated test results separately from the manual browser/audio checklist.
+
+
+## Execution record — 2026-12-21
+
+- Implemented registry/session support for explicit Master vs Drum Bus routing, including backward-compatible Master defaults for tracks.
+- Implemented the DJERIDUNG channel path: generator → source gain/pan → dedicated FX strip → exclusive main route, plus subgroup sends, mute/solo and FX reduction reporting.
+- Implemented Drum Bus gain/pan after its FX strip and before Master, preserving the dedicated Drum Bus architecture.
+- Implemented Mixer UI support for DJERIDUNG, universal Master/Drum Bus/subgroup selection, and Drum Bus gain/pan controls. Signal-flow display now reflects the selected source's main destination.
+- Bumped the PWA cache to v38 and updated all known v37 cache assertions found by the test run.
+- Verification attempt: GitHub Actions reached test 181, reported four stale v37 cache assertions, then the runner received a shutdown signal (exit 143). The four assertions were updated. A conclusive full npm test summary and npm run check result are still pending; do not mark them passed.
+- Draft PR: https://github.com/dragoproducoes-web/insectarium/pull/38. No merge or publication performed.
+- Manual browser/audio verification, session save/reopen, and regression checklist remain pending.
